@@ -29,8 +29,18 @@ final class AnalyzeCommand extends Command
     /** @throws JsonException */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $output->writeln($this->renderer->render(new Report((string) $input->getArgument('target'))));
+        $target = (string) $input->getArgument('target');
+        if (trim($target) === '') {
+            $output->writeln('The target must not be empty.');
 
-        return Command::SUCCESS;
+            return ExitCode::InvalidInput->value;
+        }
+
+        $output->writeln(
+            $this->renderer->render(new Report($target)),
+            OutputInterface::OUTPUT_RAW,
+        );
+
+        return ExitCode::AnalysisFailed->value;
     }
 }

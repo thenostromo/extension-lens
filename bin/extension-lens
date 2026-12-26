@@ -5,6 +5,24 @@ declare(strict_types=1);
 
 use ExtensionLens\Application\ApplicationFactory;
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+$autoloadPath = null;
+for ($directory = __DIR__; ; $directory = dirname($directory)) {
+    $candidate = $directory . '/vendor/autoload.php';
+    if (is_file($candidate)) {
+        $autoloadPath = $candidate;
+        break;
+    }
+
+    if (dirname($directory) === $directory) {
+        break;
+    }
+}
+
+if ($autoloadPath === null) {
+    fwrite(STDERR, "Composer autoloader not found. Run composer install first.\n");
+    exit(3);
+}
+
+require $autoloadPath;
 
 exit((new ApplicationFactory())->create()->run());

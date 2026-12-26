@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "report-v1.schema.json",
+  "$id": "urn:extension-lens:report-schema:1.0.0",
   "title": "ExtensionLens Report v1",
   "type": "object",
   "additionalProperties": false,
@@ -18,6 +18,6 @@
         "message": { "type": "string", "minLength": 1 }
       }
     },
-    "evidence": { "type": "array", "items": true }
+    "evidence": { "type": "array", "maxItems": 0 }
   }
 }

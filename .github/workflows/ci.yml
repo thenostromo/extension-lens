@@ -27,6 +27,15 @@ jobs:
           key: composer-${{ runner.os }}-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
           restore-keys: composer-${{ runner.os }}-${{ matrix.php }}-
       - run: composer install --no-interaction --prefer-dist
+      - run: composer validate --strict
+      - run: composer audit --locked
+      - name: PHP syntax check
+        run: |
+          find src tests tools fixtures -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          php -l bin/extension-lens
       - run: composer test
       - run: composer analyse
       - run: composer style
+      - run: composer validate-schema
+      - run: bash tools/cli-smoke-tests.sh
+      - run: bash tools/test-installed-binary.sh
