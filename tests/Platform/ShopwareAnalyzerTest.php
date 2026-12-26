@@ -410,7 +410,7 @@ class Task extends \Shopware\Core\Framework\MessageQueue\ScheduledTask\Scheduled
 }
 
 #[\Symfony\Component\Messenger\Attribute\AsMessageHandler(handles: Task::class)]
-class TaskHandler extends \Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTaskHandler {}
+class TaskHandler extends \Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTaskHandler { public function run(): void {} }
 
 class Migration extends \Shopware\Core\Framework\Migration\MigrationStep
 {
@@ -449,6 +449,7 @@ PHP);
             self::assertCount(1, $platform->commands);
             self::assertSame('fixture.task', $platform->scheduledTasks[0]['technical_name']);
             self::assertContains('Fixture\\TaskHandler', $platform->scheduledTasks[0]['handler_classes']);
+            self::assertSame('run', $platform->scheduledTaskHandlers[0]['method']);
             self::assertSame(['CREATE'], $platform->migrations[0]['operation_categories']);
             self::assertSame('fixture_entity', $platform->dal[0]['entity_name']);
             self::assertSame('StringField', $platform->dal[0]['fields'][0]['type']);

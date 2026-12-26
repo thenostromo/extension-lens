@@ -22,6 +22,7 @@ final readonly class AdvancedPlatformReport
         $report['analysis']['stage'] = $this->platform->selection->value === 'none' ? 'SOURCE_INDEX' : 'SHOPWARE_INTEGRATION_ANALYSIS';
         $report['platform']['routes'] = $this->platform->routes;
         $report['platform']['route_imports'] = $this->platform->routeImports;
+        $report['platform']['scheduled_task_handlers'] = $this->platform->scheduledTaskHandlers;
         $report['platform']['services'] = array_map(static function (array $service): array {
             foreach ($service['tags'] as &$tag) {
                 $tag['attributes'] = (object) $tag['attributes'];

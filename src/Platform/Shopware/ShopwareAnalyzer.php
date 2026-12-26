@@ -39,7 +39,7 @@ final readonly class ShopwareAnalyzer
         $configuration = [];
         $subscribers = [];
         $systemConfigAccesses = [];
-        $integrationPoints = ['routes' => [], 'route_imports' => [], 'commands' => [], 'scheduled_tasks' => [], 'migrations' => [], 'dal' => [], 'lifecycle' => []];
+        $integrationPoints = ['routes' => [], 'route_imports' => [], 'scheduled_task_handlers' => [], 'commands' => [], 'scheduled_tasks' => [], 'migrations' => [], 'dal' => [], 'lifecycle' => []];
         if ($shouldAnalyze) {
             $serviceResult = (new ServiceConfigurationAnalyzer())->analyze($files, $parser, $context);
             $services = $serviceResult['services'];
@@ -104,6 +104,7 @@ final readonly class ShopwareAnalyzer
             $context->limitExceeded(),
             $integrationPoints['routes'],
             $integrationPoints['route_imports'],
+            $integrationPoints['scheduled_task_handlers'],
             $integrationPoints['commands'],
             $integrationPoints['scheduled_tasks'],
             $integrationPoints['migrations'],

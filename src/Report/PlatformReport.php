@@ -167,7 +167,7 @@ final readonly class PlatformReport
         foreach ($this->platform->systemConfigAccesses as $access) {
             $records[] = [$access['fact_id'], $access['path'], $access['line']];
         }
-        foreach ([$this->platform->routes, $this->platform->routeImports, $this->platform->commands, $this->platform->scheduledTasks, $this->platform->migrations, $this->platform->dal, $this->platform->lifecycle] as $group) {
+        foreach ([$this->platform->routes, $this->platform->routeImports, $this->platform->scheduledTaskHandlers, $this->platform->commands, $this->platform->scheduledTasks, $this->platform->migrations, $this->platform->dal, $this->platform->lifecycle] as $group) {
             foreach ($group as $record) {
                 $records[] = [$record['fact_id'] ?? '', null, null];
                 foreach ($record['fields'] ?? [] as $field) {

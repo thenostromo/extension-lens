@@ -398,7 +398,8 @@
         "migrations",
         "dal",
         "lifecycle",
-        "route_imports"
+        "route_imports",
+        "scheduled_task_handlers"
       ],
       "properties": {
         "selection": {
@@ -1409,6 +1410,49 @@
               "fact_id": {
                 "type": "string",
                 "pattern": "^fact-[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "scheduled_task_handlers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "task_class",
+              "handler_class",
+              "method",
+              "fact_id",
+              "service_tag_fact_id"
+            ],
+            "properties": {
+              "task_class": {
+                "type": "string"
+              },
+              "handler_class": {
+                "type": "string"
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              },
+              "service_tag_fact_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^fact-[a-f0-9]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             }
           }

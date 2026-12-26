@@ -16,11 +16,11 @@ final class IntegrationPointAnalyzer
 {
     /** @param list<IndexedFile> $files
      *  @param list<array<string, mixed>> $services
-     *  @return array{routes: list<array<string, mixed>>, route_imports: list<array<string, mixed>>, commands: list<array<string, mixed>>, scheduled_tasks: list<array<string, mixed>>, migrations: list<array<string, mixed>>, dal: list<array<string, mixed>>, lifecycle: list<array<string, mixed>>}
+     *  @return array{routes: list<array<string, mixed>>, route_imports: list<array<string, mixed>>, scheduled_task_handlers: list<array<string, mixed>>, commands: list<array<string, mixed>>, scheduled_tasks: list<array<string, mixed>>, migrations: list<array<string, mixed>>, dal: list<array<string, mixed>>, lifecycle: list<array<string, mixed>>}
      */
     public function analyze(array $files, array $services, ShopwarePhpParser $parser, PlatformAnalysisContext $context): array
     {
-        $result = ['routes' => [], 'route_imports' => [], 'commands' => [], 'scheduled_tasks' => [], 'migrations' => [], 'dal' => [], 'lifecycle' => []];
+        $result = ['routes' => [], 'route_imports' => [], 'scheduled_task_handlers' => [], 'commands' => [], 'scheduled_tasks' => [], 'migrations' => [], 'dal' => [], 'lifecycle' => []];
         $serviceTags = [];
         $taskHandlers = [];
         foreach ($services as $service) {
@@ -174,7 +174,10 @@ final class IntegrationPointAnalyzer
                     if ($taskClass !== null) {
                         $id = $this->factRecord('SCHEDULED_TASK_HANDLER_DECLARATION', $taskClass, $file, $node, ['handler_class' => $class], $context);
                         if ($id !== null) {
-                            $taskHandlers[] = ['task_class' => $taskClass, 'handler_class' => $class, 'method' => 'handle', 'fact_id' => $id, 'service_tag_fact_id' => $serviceTags[$class]['messenger.message_handler']['fact_id'] ?? null];
+                            $method = isset($methods['run']) ? 'run' : (isset($methods['handle']) ? 'handle' : (isset($methods['__invoke']) ? '__invoke' : null));
+                            $handler = ['task_class' => $taskClass, 'handler_class' => $class, 'method' => $method, 'fact_id' => $id, 'service_tag_fact_id' => $serviceTags[$class]['messenger.message_handler']['fact_id'] ?? null];
+                            $taskHandlers[] = $handler;
+                            $result['scheduled_task_handlers'][] = $handler;
                         }
                     } else {
                         $context->addUnresolved('DYNAMIC_SCHEDULED_TASK_HANDLER', $file, max(1, $node->getStartLine()), 'Scheduled task handler target is not a class constant in a supported message handler attribute.');
@@ -343,7 +346,7 @@ final class IntegrationPointAnalyzer
         return $id === null ? null : ['controller' => $class, 'method' => $method, 'name' => is_string($name) ? $name : null, 'path' => $path, 'methods' => is_array($methods) ? array_values(array_filter($methods, 'is_string')) : [], 'scope' => $scope, 'fact_id' => $id];
     }
 
-    /** @param array{routes: list<array<string, mixed>>, route_imports: list<array<string, mixed>>, commands: list<array<string, mixed>>, scheduled_tasks: list<array<string, mixed>>, migrations: list<array<string, mixed>>, dal: list<array<string, mixed>>, lifecycle: list<array<string, mixed>>} $result */
+    /** @param array{routes: list<array<string, mixed>>, route_imports: list<array<string, mixed>>, scheduled_task_handlers: list<array<string, mixed>>, commands: list<array<string, mixed>>, scheduled_tasks: list<array<string, mixed>>, migrations: list<array<string, mixed>>, dal: list<array<string, mixed>>, lifecycle: list<array<string, mixed>>} $result */
     private function xmlRoutes(IndexedFile $file, PlatformAnalysisContext $context, array &$result): void
     {
         $bytes = $file->sourceBytes();

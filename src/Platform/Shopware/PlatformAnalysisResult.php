@@ -43,6 +43,8 @@ final readonly class PlatformAnalysisResult
         /** @var list<array<string, mixed>> */
         public array $routeImports = [],
         /** @var list<array<string, mixed>> */
+        public array $scheduledTaskHandlers = [],
+        /** @var list<array<string, mixed>> */
         public array $commands = [],
         /** @var list<array<string, mixed>> */
         public array $scheduledTasks = [],

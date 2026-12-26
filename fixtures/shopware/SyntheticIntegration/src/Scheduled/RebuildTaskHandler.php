@@ -10,4 +10,7 @@ use Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTaskHandler;
 #[AsMessageHandler(handles: RebuildTask::class)]
 final class RebuildTaskHandler extends ScheduledTaskHandler
 {
+    public function run(): void
+    {
+    }
 }
