@@ -1,6 +1,6 @@
 # JSON Report Contract 3.0.0
 
-Contract 3.0.0 adds platform interpretation to the source report. Contracts 1.0.0 and 2.0.0 and their schemas remain unchanged. The Draft 2020-12 schema is `docs/schemas/report-v3.schema.json`.
+Contract 3.0.0 adds platform interpretation to the source report. This accepted contract and its schema are frozen. Contracts 1.0.0 and 2.0.0 and their schemas remain unchanged. The Draft 2020-12 schema is `docs/schemas/report-v3.schema.json`.
 
 The CLI accepts `--platform=auto` (default), `--platform=shopware`, or `--platform=none`. `auto` runs Shopware analysis when an indicator is present or source coverage is incomplete; otherwise it reports `ABSENT`. `NOT_ANALYZED` source results always produce `INCOMPLETE` detection with `coverage_complete: false`, never definitive absence. `shopware` runs the adapter even when indicators are absent. `none` returns source-index findings without platform interpretation.
 
@@ -27,4 +27,4 @@ JSON is decoded from the indexed `composer.json` snapshot. Duplicate object keys
 
 `analysis.stage` is `PLATFORM_ANALYSIS` unless platform analysis is disabled. `COMPLETE` means the supported static subset completed within scanner policy. `PARTIAL` means useful output has unresolved, malformed, unsupported declarations, incomplete source coverage, or an output cap. `coverage.platform_limit_issues` is zero or one and records whether a platform fact or unresolved output limit was reached. `NOT_ANALYZED` remains the no-source result and contains no facts, evidence, or unresolved entries. Runtime configuration values, actual dependency resolution, service instantiation, and event execution are outside this contract.
 
-Contract versions are exact. Consumers must select the schema matching `schema_version`; unknown versions are unsupported.
+Contract versions are exact and accepted contracts are immutable. Consumers must select the schema matching `schema_version`; unknown versions are unsupported. Any future structural or semantic change requires a new contract version and schema.

@@ -4,6 +4,7 @@ All notable changes to ExtensionLens are documented here.
 
 ## Unreleased
 
+- EL-004A final acceptance: remove the out-of-schema alias property, validate XML factories with explicit boolean logic, and freeze accepted report contracts and schemas 1.0.0, 2.0.0, and 3.0.0.
 - EL-004A-FIX-001: harden Shopware subscriber recognition, Symfony service registration evidence, configuration parsing, SystemConfigService access detection, XML safety, output limits, and Composer evidence locations.
 - EL-004A: add platform detection and static Shopware analysis for Composer metadata, XML services, event subscribers, and plugin configuration; add report contract 3.0.0.
 - Preserve report schemas 1.0.0 and 2.0.0 unchanged.

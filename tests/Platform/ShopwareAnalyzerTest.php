@@ -179,6 +179,63 @@ final class ShopwareAnalyzerTest extends TestCase
         self::assertTrue((new Validator())->validate($report, $schema)->isValid());
     }
 
+    public function testFullReportSerializationWithAliasesAndFactoriesMatchesVersionThreeSchema(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/Resources/config', 0777, true);
+        file_put_contents($directory . '/composer.json', '{"name":"fixture/contracts","require":{"shopware/core":"^6.7"}}');
+        file_put_contents($directory . '/Resources/config/services.xml', <<<'XML'
+<?xml version="1.0"?>
+<container xmlns="http://symfony.com/schema/dic/services">
+  <services>
+    <service id="fixture.alias" alias="fixture.target" />
+    <service id="fixture.factory"><factory class="Fixture\\Factory" method="build" /></service>
+    <service id="fixture.factory.service"><factory service="fixture.creator" method="build" /></service>
+  </services>
+</container>
+XML);
+        try {
+            $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware);
+            $json = (new JsonReportRenderer())->render(new PlatformReport($directory, $source, $platform));
+            $report = json_decode($json, flags: JSON_THROW_ON_ERROR);
+            $schema = json_decode(file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v3.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+            self::assertTrue((new Validator())->validate($report, $schema)->isValid());
+            self::assertSame(['ALIAS', 'FACTORY', 'FACTORY'], array_column($report->platform->services, 'kind'));
+            self::assertFalse(property_exists($report->platform->services[0], 'abstract'));
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testFactoryValidationRejectsBothSourcesAndMissingOrDynamicMethods(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/Resources/config', 0777, true);
+        file_put_contents($directory . '/Resources/config/services.xml', <<<'XML'
+<?xml version="1.0"?>
+<container xmlns="http://symfony.com/schema/dic/services">
+  <services>
+    <service id="fixture.both"><factory class="Fixture\\Factory" service="fixture.creator" method="build" /></service>
+    <service id="fixture.missing"><factory class="Fixture\\Factory" /></service>
+    <service id="fixture.dynamic"><factory service="fixture.creator" method="%factory_method%" /></service>
+  </services>
+</container>
+XML);
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            self::assertCount(3, $result->services);
+            foreach ($result->services as $service) {
+                self::assertSame('FACTORY', $service['kind']);
+                self::assertNull($service['factory']);
+            }
+            self::assertContains('UNSUPPORTED_SERVICE_FACTORY', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
     public function testRootRelativeConfigurationAndChildNameAreReadWithoutReportingDefaultValue(): void
     {
         foreach (['Resources/config/config.xml', 'src/Resources/config/config.xml'] as $relativePath) {

@@ -106,7 +106,7 @@ final class XmlServiceAnalyzer
                     $factoryClass = trim($factoryNode->getAttribute('class'));
                     $factoryService = trim($factoryNode->getAttribute('service'));
                     $factoryMethod = trim($factoryNode->getAttribute('method'));
-                    if (($factoryClass !== '') xor ($factoryService !== '') && $factoryMethod !== ''
+                    if ((($factoryClass !== '') !== ($factoryService !== '')) && $factoryMethod !== ''
                         && !str_contains($factoryClass . $factoryService . $factoryMethod, '%')
                         && !str_contains($factoryClass . $factoryService . $factoryMethod, '$')) {
                         $factory = $factoryClass !== '' ? 'static:' . ltrim($factoryClass, '\\') . '::' . $factoryMethod : 'service:' . $factoryService . '::' . $factoryMethod;
@@ -237,7 +237,7 @@ final class XmlServiceAnalyzer
         if ($fact === null) {
             return;
         }
-        $services[] = ['id' => $id, 'kind' => 'ALIAS', 'class' => null, 'alias_target' => $target, 'factory' => null, 'abstract' => false, 'autoconfigure' => false, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'path' => $file->path, 'line' => $line, 'fact_id' => $fact->id, 'registration_fact_ids' => [], 'registration_declarations' => []];
+        $services[] = ['id' => $id, 'kind' => 'ALIAS', 'class' => null, 'alias_target' => $target, 'factory' => null, 'autoconfigure' => false, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'path' => $file->path, 'line' => $line, 'fact_id' => $fact->id, 'registration_fact_ids' => [], 'registration_declarations' => []];
     }
 
     private function literalBoolean(string $value): ?bool

@@ -8,7 +8,7 @@
 - Scanner paths must remain under the canonical root; skip symlinks and non-regular files before reading.
 - Reject stream wrappers before any filesystem call. A root symlink is canonicalized and accepted; all nested symlinks are skipped.
 - Keep directory enumeration, file reads, facts, and unresolved references within configured limits. Do not claim atomic filesystem isolation; identity checks only detect some concurrent changes.
-- Keep `docs/report-contract-v1.md` and `report-v1.schema.json` unchanged. Report changes belong in a new versioned contract and schema.
+- Treat every accepted report contract and schema as immutable, including versions 1.0.0, 2.0.0, and 3.0.0. Do not change their field meanings, requirements, or accepted payloads in place. Structural or semantic changes require a new exact contract version and schema; compatibility-safe corrections must not broaden or reinterpret an accepted payload.
 - Use one scanner-read byte snapshot for file hashing and PHP parsing. Do not retain source bytes in report output.
 - Treat NameResolver errors as incomplete PHP analysis. Preserve original and resolved names when static resolution is unique; represent ambiguous names explicitly. First-class callables are references, not invoked calls.
 - Every extracted fact must be `DIRECT_CODE_FACT` and link to validated relative-path evidence with a matching digest and line range.
