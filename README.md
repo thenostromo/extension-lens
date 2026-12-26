@@ -5,7 +5,7 @@ ExtensionLens is an open-source CLI foundation for investigating extension funct
 ## Requirements
 
 - PHP 8.4 or newer
-- Composer
+- Composer with Runtime API 2.2 or newer
 
 ## Install and run
 

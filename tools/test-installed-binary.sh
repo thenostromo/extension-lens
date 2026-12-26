@@ -16,6 +16,7 @@ cat > "$temp_project/composer.json" <<JSON
       "versions": {"thenostromo/extension-lens": "dev-main"}
     }
   }],
+  "config": {"vendor-dir": "custom_vendor"},
   "require": {"thenostromo/extension-lens": "dev-main"}
 }
 JSON
@@ -23,7 +24,7 @@ JSON
 composer install --working-dir "$temp_project" --no-interaction --no-progress --prefer-dist
 
 set +e
-output="$("$temp_project/vendor/bin/extension-lens" analyze 'installed/<comment>target</comment>' 2>&1)"
+output="$("$temp_project/custom_vendor/bin/extension-lens" analyze 'installed/<comment>target</comment>' 2>&1)"
 exit_code=$?
 set -e
 

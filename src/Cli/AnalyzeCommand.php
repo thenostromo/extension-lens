@@ -11,6 +11,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'analyze', description: 'Create a report that states source analysis is not yet available.')]
@@ -31,7 +32,8 @@ final class AnalyzeCommand extends Command
     {
         $target = (string) $input->getArgument('target');
         if (trim($target) === '') {
-            $output->writeln('The target must not be empty.');
+            $errorOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+            $errorOutput->writeln('The target must not be empty.');
 
             return ExitCode::InvalidInput->value;
         }
