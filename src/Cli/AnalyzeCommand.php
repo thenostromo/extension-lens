@@ -11,6 +11,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[AsCommand(name: 'analyze', description: 'Create a report that states source analysis is not yet available.')]
@@ -29,8 +30,19 @@ final class AnalyzeCommand extends Command
     /** @throws JsonException */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $output->writeln($this->renderer->render(new Report((string) $input->getArgument('target'))));
+        $target = (string) $input->getArgument('target');
+        if (trim($target) === '') {
+            $errorOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+            $errorOutput->writeln('The target must not be empty.');
 
-        return Command::SUCCESS;
+            return ExitCode::InvalidInput->value;
+        }
+
+        $output->writeln(
+            $this->renderer->render(new Report($target)),
+            OutputInterface::OUTPUT_RAW,
+        );
+
+        return ExitCode::AnalysisFailed->value;
     }
 }

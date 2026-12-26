@@ -6,13 +6,12 @@ namespace ExtensionLens\Application;
 
 use ExtensionLens\Cli\AnalyzeCommand;
 use ExtensionLens\Report\JsonReportRenderer;
-use Symfony\Component\Console\Application;
 
 final class ApplicationFactory
 {
-    public function create(): Application
+    public function create(): ExtensionLensApplication
     {
-        $application = new Application('ExtensionLens', '0.1.0');
+        $application = new ExtensionLensApplication('ExtensionLens', '0.1.0');
         $application->setAutoExit(false);
         $application->addCommand(new AnalyzeCommand(new JsonReportRenderer()));
 

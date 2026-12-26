@@ -4,5 +4,7 @@ All notable changes to ExtensionLens are documented here.
 
 ## Unreleased
 
+- EL-002-FIX-001: define CLI exit codes, preserve raw JSON output, validate the report schema, and harden Composer binary loading.
+- Add CI checks for Composer metadata and advisories, PHP syntax, schema validation, CLI smoke tests, and installed binary execution on PHP 8.4 and 8.5.
 - Establish the Composer project, CLI shell, versioned JSON report envelope, synthetic Shopware fixture, quality tooling, and project documentation.
 - Report source analysis as `NOT_ANALYZED`; no source inspection is implemented.
