@@ -21,16 +21,6 @@ final class XmlServiceAnalyzer
         $inventory = [];
         foreach ($files as $file) {
             $lower = strtolower($file->path);
-            if ($file->type === SourceFileType::Php && basename($lower) === 'services.php') {
-                $inventory[] = ['path' => $file->path, 'type' => 'PHP', 'status' => 'UNSUPPORTED_STATIC_CONSTRUCTION'];
-
-                continue;
-            }
-            if ($file->type === SourceFileType::Yaml && preg_match('~(^|/)services\.ya?ml$~i', $file->path) === 1) {
-                $inventory[] = ['path' => $file->path, 'type' => 'YAML', 'status' => 'UNSUPPORTED_DECLARATIONS'];
-
-                continue;
-            }
             if ($file->type !== SourceFileType::Xml || (basename($lower) !== 'services.xml' && preg_match('~^(?:src/)?resources/config/config\.xml$~i', $file->path) !== 1)) {
                 continue;
             }
@@ -121,9 +111,16 @@ final class XmlServiceAnalyzer
                 if ($factory !== '') {
                     $context->addUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, $line, 'Factory declarations are recorded without inferring their runtime return type.');
                 }
+                if ($factoryNode !== null && $factory === '') {
+                    continue;
+                }
                 if ($class !== '' && (str_contains($class, '%') || str_contains($class, '$'))) {
                     $context->addUnresolved('DYNAMIC_SERVICE_CLASS', $file, $line, 'Service class contains a parameter or dynamic expression.');
                     $class = '';
+                }
+                $abstract = $serviceNode->hasAttribute('abstract') ? $this->literalBoolean($serviceNode->getAttribute('abstract')) : false;
+                if ($abstract === null) {
+                    $context->addUnresolved('DYNAMIC_ABSTRACT_SERVICE', $file, $line, 'Abstract service setting is not a literal boolean.');
                 }
                 if ($class === '' && $factory === '') {
                     $context->addUnresolved('SERVICE_WITHOUT_LITERAL_CLASS', $file, $line, 'Service has no literal class and its ID is not a fully qualified class name.');
@@ -176,7 +173,7 @@ final class XmlServiceAnalyzer
                         if ($tagFact === null) {
                             continue;
                         }
-                        if ($tagName === 'kernel.event_subscriber' && $kind === 'SERVICE' && $this->literalBoolean($serviceNode->getAttribute('abstract')) !== true) {
+                        if ($tagName === 'kernel.event_subscriber' && $kind === 'SERVICE' && $abstract === false) {
                             $registrationFactIds[] = $tagFact->id;
                             $registrationDeclarations[] = ['kind' => 'EXPLICIT_SERVICE_TAG', 'path' => $file->path, 'line' => max(1, $child->getLineNo()), 'fact_id' => $tagFact->id];
                         }
@@ -194,11 +191,11 @@ final class XmlServiceAnalyzer
                         $endLine = max($endLine, $serviceChild->getLineNo());
                     }
                 }
-                $serviceFact = $context->addFact('SERVICE_DECLARATION', $id, $file, $line, $endLine, ['service_kind' => $kind, 'class' => $class ?: null]);
+                $serviceFact = $context->addFact('SERVICE_DECLARATION', $id, $file, $line, $endLine, ['service_kind' => $kind, 'class' => $class ?: null, 'abstract' => $abstract]);
                 if ($serviceFact === null) {
                     continue;
                 }
-                if ($serviceAutoconfigure === true && $kind === 'SERVICE' && $this->literalBoolean($serviceNode->getAttribute('abstract')) !== true) {
+                if ($serviceAutoconfigure === true && $kind === 'SERVICE' && $abstract === false) {
                     $autoconfigureNode = $this->literalBoolean($serviceNode->getAttribute('autoconfigure')) === true
                         ? $serviceNode
                         : ($defaults !== null && $this->literalBoolean($defaults->getAttribute('autoconfigure')) === true ? $defaults : $servicesNode);
@@ -208,7 +205,7 @@ final class XmlServiceAnalyzer
                         $registrationDeclarations[] = ['kind' => 'AUTOCONFIGURATION', 'path' => $file->path, 'line' => max(1, $autoconfigureNode->getLineNo()), 'fact_id' => $autoFact->id];
                     }
                 }
-                $services[] = ['id' => $id, 'kind' => $kind, 'class' => $class ?: null, 'alias_target' => null, 'factory' => $factory ?: null, 'autoconfigure' => $serviceAutoconfigure, 'arguments' => $arguments, 'tags' => $tags, 'decorates' => $serviceNode->getAttribute('decorates') ?: null, 'decoration_priority' => $priority, 'path' => $file->path, 'line' => $line, 'fact_id' => $serviceFact->id, 'registration_fact_ids' => $registrationFactIds, 'registration_declarations' => $registrationDeclarations];
+                $services[] = ['id' => $id, 'kind' => $kind, 'class' => $class ?: null, 'alias_target' => null, 'factory' => $factory ?: null, 'abstract' => $abstract, 'autoconfigure' => $serviceAutoconfigure, 'arguments' => $arguments, 'tags' => $tags, 'decorates' => $serviceNode->getAttribute('decorates') ?: null, 'decoration_priority' => $priority, 'path' => $file->path, 'line' => $line, 'fact_id' => $serviceFact->id, 'registration_fact_ids' => $registrationFactIds, 'registration_declarations' => $registrationDeclarations];
             }
         }
         usort($services, static fn (array $a, array $b): int => [$a['path'], $a['id']] <=> [$b['path'], $b['id']]);

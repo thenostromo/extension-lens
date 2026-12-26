@@ -40,7 +40,7 @@ final readonly class ShopwareAnalyzer
         $subscribers = [];
         $systemConfigAccesses = [];
         if ($shouldAnalyze) {
-            $serviceResult = (new XmlServiceAnalyzer())->analyze($files, $context);
+            $serviceResult = (new ServiceConfigurationAnalyzer())->analyze($files, $parser, $context);
             $services = $serviceResult['services'];
             $configurationFiles = $serviceResult['configuration_files'];
             $configuration = (new PluginConfigurationAnalyzer())->analyze($files, $context);
