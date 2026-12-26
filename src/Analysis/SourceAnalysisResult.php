@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ExtensionLens\Analysis;
 
 use ExtensionLens\Report\AnalysisStatus;
+use ExtensionLens\Source\ScanLimits;
 
 /**
  * Final outcome of a local source analysis pass.
@@ -21,6 +22,7 @@ final readonly class SourceAnalysisResult
         public AstAnalysisResult $ast,
         public AnalysisStatus $status,
         public array $coverage,
+        public ScanLimits $limits = new ScanLimits(),
     ) {
     }
 }

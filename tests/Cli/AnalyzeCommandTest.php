@@ -14,7 +14,7 @@ final class AnalyzeCommandTest extends TestCase
     {
         $description = (new ApplicationFactory())->create()->find('analyze')->getDescription();
 
-        self::assertStringContainsString('Index a local extension directory', $description);
+        self::assertStringContainsString('statically supported platform declarations', $description);
         self::assertStringNotContainsString('not yet available', $description);
     }
 
@@ -26,9 +26,9 @@ final class AnalyzeCommandTest extends TestCase
         $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame(0, $exitCode);
-        self::assertSame('2.0.0', $report['schema_version']);
-        self::assertSame('SOURCE_INDEX', $report['analysis']['stage']);
-        self::assertSame('COMPLETE', $report['analysis']['status']);
+        self::assertSame('3.0.0', $report['schema_version']);
+        self::assertSame('PLATFORM_ANALYSIS', $report['analysis']['stage']);
+        self::assertSame('PARTIAL', $report['analysis']['status']);
         self::assertSame('fixtures/shopware/SyntheticPromotion', $report['target']);
         self::assertNotEmpty($report['source_index']['files']);
         self::assertNotEmpty($report['facts']);
@@ -39,6 +39,29 @@ final class AnalyzeCommandTest extends TestCase
         $tester = new ApplicationTester((new ApplicationFactory())->create());
 
         self::assertSame(2, $tester->run(['command' => 'analyze', 'target' => " \t"]));
+    }
+
+    public function testPlatformCanBeDisabledAndUnknownPlatformIsInvalidInput(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $exitCode = $tester->run([
+            'command' => 'analyze',
+            'target' => 'fixtures/shopware/SyntheticPromotion',
+            '--platform' => 'none',
+        ]);
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(0, $exitCode);
+        self::assertSame('none', $report['platform']['selection']);
+        self::assertSame('SOURCE_INDEX', $report['analysis']['stage']);
+        self::assertSame([], $report['platform']['services']);
+
+        $invalid = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(2, $invalid->run([
+            'command' => 'analyze',
+            'target' => 'fixtures/shopware/SyntheticPromotion',
+            '--platform' => 'unknown',
+        ]));
+        self::assertStringContainsString('platform must be one of', $invalid->getDisplay());
     }
 
     public function testTargetIsPreservedAsRawJsonWithAnsiEnabled(): void

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns="http://www.shopware.com/schemas/config">
+    <card>
+        <title>Promotion</title>
+        <input-field type="bool">
+            <name>promotionEnabled</name>
+            <label lang="en-GB">Enable promotion</label>
+            <label lang="de-DE">Aktion aktivieren</label>
+            <defaultValue>true</defaultValue>
+        </input-field>
+    </card>
+</config>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<container xmlns="http://symfony.com/schema/dic/services">
+    <services>
+        <service id="SyntheticPromotion\Subscriber\SyntheticPromotionSubscriber">
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+        <service id="SyntheticPromotion\Cart\PromotedCartProcessor" class="SyntheticPromotion\Cart\PromotedCartProcessor" decorates="Shopware\Core\Checkout\Cart\Processor" decoration-priority="40">
+            <argument type="service" id="SyntheticPromotion\Cart\PromotedCartProcessor.inner" />
+            <tag name="shopware.cart.processor" priority="40" />
+        </service>
+    </services>
+</container>

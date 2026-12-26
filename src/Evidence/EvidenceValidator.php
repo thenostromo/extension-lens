@@ -41,7 +41,7 @@ final class EvidenceValidator
                 throw new LogicException('Evidence line range is outside the indexed source file.');
             }
             if (isset($evidenceById[$item->id])) {
-                throw new LogicException('Evidence identifiers must be unique.');
+                throw new LogicException(sprintf('Evidence identifiers must be unique; duplicate %s at %s:%d-%d.', $item->id, $item->path, $item->startLine, $item->endLine));
             }
             $evidenceById[$item->id] = true;
         }

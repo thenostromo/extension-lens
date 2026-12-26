@@ -1,0 +1,16 @@
+{
+  "name": "fixture/synthetic-promotion",
+  "type": "shopware-platform-plugin",
+  "version": "1.2.3",
+  "require": {
+    "php": ">=8.4",
+    "shopware/core": "~6.6.0 || ~6.7.0"
+  },
+  "extra": {
+    "shopware-plugin-class": "SyntheticPromotion\\SyntheticPromotion",
+    "label": {
+      "en-GB": "Synthetic promotion",
+      "de-DE": "Synthetische Aktion"
+    }
+  }
+}

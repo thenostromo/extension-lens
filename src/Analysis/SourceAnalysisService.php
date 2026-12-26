@@ -109,6 +109,6 @@ final readonly class SourceAnalysisService
             'limit_issues' => $limitIssues,
             'facts' => count($ast->facts),
             'unresolved_references' => count($ast->unresolved),
-        ]);
+        ], $this->scanner->limits());
     }
 }
