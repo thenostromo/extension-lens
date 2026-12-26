@@ -6,11 +6,20 @@ namespace ExtensionLens\Tests\Analysis;
 
 use ExtensionLens\Analysis\PhpAstAnalyzer;
 use ExtensionLens\Analysis\SourceAnalysisService;
+use ExtensionLens\Evidence\Evidence;
 use ExtensionLens\Evidence\EvidenceValidator;
+use ExtensionLens\Evidence\Fact;
+use ExtensionLens\Evidence\UnresolvedReference;
 use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Report\JsonReportRenderer;
 use ExtensionLens\Report\SourceReport;
 use ExtensionLens\Source\FileProcessingState;
+use ExtensionLens\Source\IndexedFile;
+use ExtensionLens\Source\ScanIssue;
+use ExtensionLens\Source\ScanIssueKind;
+use ExtensionLens\Source\ScanLimits;
+use ExtensionLens\Source\SourceFileType;
+use ExtensionLens\Source\SourceIndex;
 use ExtensionLens\Source\SourceScanner;
 use FilesystemIterator;
 use Opis\JsonSchema\Errors\ValidationError;
@@ -49,7 +58,7 @@ class Example extends ParentClass implements Runnable
     public function run(): void
     {
         if (true) {
-            strlen('x');
+            \strlen('x');
             $this->handle();
             static::make();
         } else {
@@ -58,7 +67,6 @@ class Example extends ParentClass implements Runnable
         }
     }
 }
-
 interface Runnable {}
 trait Shared {}
 enum Mode { case Ready; }
@@ -85,9 +93,216 @@ PHP);
         self::assertContains('METHOD_CALL', $kinds);
         self::assertContains('STATIC_METHOD_CALL', $kinds);
         self::assertContains('strlen', $names);
-        self::assertContains('make', $names);
+        self::assertContains('static::make', $names);
+        self::assertContains('Demo\\Plugin\\Example', $names);
+        self::assertContains('Demo\\Plugin\\Runnable', $names);
+        self::assertContains('Demo\\Plugin\\Shared', $names);
+        self::assertContains('Demo\\Plugin\\Mode', $names);
+        self::assertContains('Demo\\Plugin\\helper', $names);
         self::assertContains('DYNAMIC_FUNCTION_CALL', array_map(static fn ($item): string => $item->kind, $result->ast->unresolved));
         self::assertContains('DYNAMIC_METHOD_CALL', array_map(static fn ($item): string => $item->kind, $result->ast->unresolved));
+    }
+
+
+    public function testNameResolverProducesFullyQualifiedNamesAliasesAndAttributeOwners(): void
+    {
+        $this->write('Names.php', <<<'PHP'
+<?php
+namespace First\Area;
+use Shopware\Core\Framework\Context as ShopContext;
+use function Shared\Tools\work as runWork;
+#[ShopContext]
+class SharedName extends ShopContext implements \Countable
+{
+    #[ShopContext]
+    public function execute(#[ShopContext] ShopContext $context): int
+    {
+        runWork();
+        \strlen('x');
+        return count([]);
+    }
+}
+function helper(): void {}
+namespace Second\Area;
+function helper(): void {}
+class SharedName {}
+PHP);
+
+        $result = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($this->root);
+        $facts = $result->ast->facts;
+        $find = static fn (string $kind, string $name): array => array_values(array_filter($facts, static fn (Fact $fact): bool => $fact->kind === $kind && $fact->name === $name));
+
+        self::assertContains('First\\Area\\SharedName', array_map(static fn (Fact $fact): string => $fact->name, $find('CLASS', 'First\\Area\\SharedName')));
+        self::assertContains('Second\\Area\\SharedName', array_map(static fn (Fact $fact): string => $fact->name, $find('CLASS', 'Second\\Area\\SharedName')));
+        self::assertNotEmpty($find('FUNCTION', 'First\\Area\\helper'));
+        self::assertNotEmpty($find('FUNCTION', 'Second\\Area\\helper'));
+        self::assertNotEmpty($find('INHERITANCE', 'Shopware\\Core\\Framework\\Context'));
+        self::assertNotEmpty($find('IMPLEMENTS', 'Countable'));
+        self::assertNotEmpty($find('IMPORT_CLASS', 'Shopware\\Core\\Framework\\Context'));
+        self::assertNotEmpty($find('IMPORT_FUNCTION', 'Shared\\Tools\\work'));
+        self::assertNotEmpty($find('FUNCTION_CALL', 'Shared\\Tools\\work'));
+        self::assertNotEmpty($find('FUNCTION_CALL', 'strlen'));
+        self::assertSame('runWork', $find('FUNCTION_CALL', 'Shared\\Tools\\work')[0]->details['original_name']);
+        self::assertSame('STATIC', $find('FUNCTION_CALL', 'Shared\\Tools\\work')[0]->details['resolution']);
+
+        $attributes = $find('ATTRIBUTE', 'Shopware\\Core\\Framework\\Context');
+        self::assertCount(3, $attributes);
+        self::assertContains('CLASS', array_map(static fn (Fact $fact): ?string => $fact->details['owner_kind'] ?? null, $attributes));
+        self::assertContains('METHOD', array_map(static fn (Fact $fact): ?string => $fact->details['owner_kind'] ?? null, $attributes));
+        self::assertContains('PARAMETER', array_map(static fn (Fact $fact): ?string => $fact->details['owner_kind'] ?? null, $attributes));
+    }
+
+    public function testAmbiguousFunctionNameIsUnresolvedAndFirstClassCallableIsNotAFunctionCall(): void
+    {
+        $this->write('Callable.php', <<<'PHP'
+<?php
+namespace CallableCase;
+function helper(): void {}
+function useNames(): void
+{
+    helper();
+    $a = strlen(...);
+    $b = $this->run(...);
+    $c = \CallableCase\Factory::make(...);
+}
+PHP);
+
+        $result = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($this->root);
+        $calls = array_values(array_filter($result->ast->facts, static fn (Fact $fact): bool => $fact->kind === 'FUNCTION_CALL'));
+        $references = array_values(array_filter($result->ast->facts, static fn (Fact $fact): bool => str_ends_with($fact->kind, 'CALLABLE_REFERENCE')));
+
+        self::assertSame([], $calls);
+        self::assertCount(2, $references);
+        self::assertContains('AMBIGUOUS_FUNCTION_NAME', array_map(static fn (UnresolvedReference $reference): string => $reference->kind, $result->ast->unresolved));
+        self::assertContains('AMBIGUOUS_FUNCTION_CALLABLE_REFERENCE', array_map(static fn (UnresolvedReference $reference): string => $reference->kind, $result->ast->unresolved));
+        self::assertNotContains('STATIC_METHOD_CALL', array_map(static fn (Fact $fact): string => $fact->kind, $result->ast->facts));
+    }
+
+    public function testNameResolutionErrorsDiscardFileFactsAndMakeResultPartial(): void
+    {
+        $this->write('ConflictingAliases.php', "<?php\nnamespace Conflicts;\nuse Vendor\\Thing as Item;\nuse Other\\Thing as Item;\nclass BrokenName extends Item {}\n");
+        $this->write('Good.php', "<?php\nclass GoodName {}\n");
+
+        $result = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($this->root);
+
+        self::assertSame(AnalysisStatus::Partial, $result->status);
+        self::assertNotContains('BrokenName', array_map(static fn (Fact $fact): string => $fact->name, $result->ast->facts));
+        self::assertContains('GoodName', array_map(static fn (Fact $fact): string => $fact->name, $result->ast->facts));
+        self::assertContains(ScanIssueKind::PhpNameResolutionError, array_map(static fn (ScanIssue $issue): ScanIssueKind => $issue->kind, $result->ast->sourceIndex->issues));
+    }
+
+    public function testInvalidUtf8SourceProducesSafePartialReport(): void
+    {
+        $this->write('Binary.php', "<?php\nclass Binary { // \xFF\n}\n");
+        $this->write("invalid-\xFF.php", "<?php class Hidden {}\n");
+
+        $analysis = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($this->root);
+        $json = (new JsonReportRenderer())->render(new SourceReport($this->root, $analysis));
+        $report = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame(AnalysisStatus::Partial, $analysis->status);
+        self::assertSame('PARTIAL', $report['analysis']['status']);
+        self::assertContains(ScanIssueKind::InvalidSourceEncoding, array_map(static fn (ScanIssue $issue): ScanIssueKind => $issue->kind, $analysis->ast->sourceIndex->issues));
+        self::assertContains(ScanIssueKind::InvalidPathEncoding, array_map(static fn (ScanIssue $issue): ScanIssueKind => $issue->kind, $analysis->ast->sourceIndex->issues));
+        self::assertSame([], $analysis->ast->facts);
+        self::assertSame([], $analysis->ast->evidence);
+    }
+
+    public function testFactAndUnresolvedLimitsBoundReportCollections(): void
+    {
+        $this->write('Dense.php', <<<'PHP'
+<?php
+function dense(): void { $this->a(); $this->{$method}(); $this->b(); $this->{$other}(); }
+PHP);
+        $limits = new ScanLimits(maxFacts: 2, maxUnresolved: 1);
+        $analysis = (new SourceAnalysisService(new SourceScanner($limits), new PhpAstAnalyzer($limits), new EvidenceValidator()))->analyze($this->root);
+
+        self::assertCount(2, $analysis->ast->facts);
+        self::assertCount(1, $analysis->ast->unresolved);
+        self::assertSame(AnalysisStatus::Partial, $analysis->status);
+        self::assertContains(ScanIssueKind::FactsLimit, array_map(static fn (ScanIssue $issue): ScanIssueKind => $issue->kind, $analysis->ast->sourceIndex->issues));
+        self::assertContains(ScanIssueKind::UnresolvedLimit, array_map(static fn (ScanIssue $issue): ScanIssueKind => $issue->kind, $analysis->ast->sourceIndex->issues));
+    }
+
+    public function testEvidenceValidatorRejectsBrokenReferencesAndPaths(): void
+    {
+        $bytes = "<?php\nclass Checked {}\n";
+        $file = new IndexedFile('Checked.php', SourceFileType::Php, strlen($bytes), hash('sha256', $bytes), 2, FileProcessingState::Parsed, $bytes);
+        $index = new SourceIndex($this->root, [$file], [], 1, strlen($bytes));
+        $good = new Evidence('ev-' . str_repeat('a', 64), 'Checked.php', 2, 2, $file->sha256);
+        $fact = new Fact('fact-' . str_repeat('b', 64), 'CLASS', 'Checked', 'DIRECT_CODE_FACT', 'ev-' . str_repeat('c', 64));
+        $validator = new EvidenceValidator();
+
+        foreach ([
+            [[$good], [$fact]],
+            [[new Evidence('ev-' . str_repeat('d', 64), 'Checked.php', 2, 2, str_repeat('0', 64))], []],
+            [[new Evidence('ev-' . str_repeat('e', 64), 'Checked.php', 0, 3, $file->sha256)], []],
+            [[$good, $good], []],
+            [[new Evidence('ev-' . str_repeat('f', 64), '../Checked.php', 2, 2, $file->sha256)], []],
+            [[new Evidence('ev-' . str_repeat('1', 64), '\\\\server\\share.php', 2, 2, $file->sha256)], []],
+        ] as [$evidence, $facts]) {
+            try {
+                $validator->validate($index, $evidence, $facts);
+                self::fail('Expected evidence integrity validation to reject malformed data.');
+            } catch (\LogicException) {
+                self::assertTrue(true);
+            }
+        }
+
+        try {
+            $validator->validate($index, [$good], [], [new UnresolvedReference('DYNAMIC', 'missing.php', 1, 'unresolved')]);
+            self::fail('Expected unresolved reference validation to reject a missing file.');
+        } catch (\LogicException) {
+            self::assertTrue(true);
+        }
+        try {
+            $validator->validate($index, [$good], [], [new UnresolvedReference('DYNAMIC', 'Checked.php', 3, 'unresolved')]);
+            self::fail('Expected unresolved reference validation to reject an invalid line.');
+        } catch (\LogicException) {
+            self::assertTrue(true);
+        }
+        try {
+            $validator->validate($index, [$good], [], [new UnresolvedReference('DYNAMIC', '../Checked.php', 1, 'unresolved')]);
+            self::fail('Expected unresolved reference validation to reject a parent path.');
+        } catch (\LogicException) {
+            self::assertTrue(true);
+        }
+    }
+
+    public function testReportIntegrityRejectsNotAnalyzedPayloadAndCoverageMismatch(): void
+    {
+        $index = new SourceIndex($this->root, [], [], 0, 0);
+        $fact = new Fact('fact-invalid', 'CLASS', 'Ghost', 'DIRECT_CODE_FACT', 'ev-invalid');
+        $evidence = new Evidence('ev-invalid', 'Ghost.php', 1, 1, str_repeat('0', 64));
+        $ast = new \ExtensionLens\Analysis\AstAnalysisResult($index, [$fact], [$evidence], []);
+        $coverage = [
+            'visited_entries' => 0,
+            'indexed_files' => 0,
+            'indexed_bytes' => 0,
+            'php_files' => 0,
+            'parsed_php_files' => 0,
+            'parse_error_php_files' => 0,
+            'excluded_entries' => 0,
+            'limit_issues' => 0,
+            'facts' => 1,
+            'unresolved_references' => 0,
+        ];
+        $invalid = new \ExtensionLens\Analysis\SourceAnalysisResult($ast, AnalysisStatus::NotAnalyzed, $coverage);
+
+        $this->expectException(\LogicException::class);
+        (new SourceReport($this->root, $invalid))->toArray();
+    }
+
+    public function testReportIntegrityRejectsCoverageThatDisagreesWithIndexedFiles(): void
+    {
+        $this->write('Valid.php', "<?php\nclass Valid {}\n");
+        $analysis = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($this->root);
+        $coverage = $analysis->coverage;
+        $coverage['indexed_files'] = 0;
+        $invalid = new \ExtensionLens\Analysis\SourceAnalysisResult($analysis->ast, $analysis->status, $coverage);
+
+        $this->expectException(\LogicException::class);
+        (new SourceReport($this->root, $invalid))->toArray();
     }
 
     public function testMalformedPhpDoesNotStopAnalysisOfOtherFiles(): void

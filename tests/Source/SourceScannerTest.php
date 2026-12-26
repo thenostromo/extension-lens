@@ -14,6 +14,18 @@ use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
+final class CountingTestStreamWrapper
+{
+    public static int $urlStatCalls = 0;
+
+    public function url_stat(string $path, int $flags): array|false
+    {
+        ++self::$urlStatCalls;
+
+        return false;
+    }
+}
+
 final class SourceScannerTest extends TestCase
 {
     private string $root;
@@ -129,11 +141,62 @@ final class SourceScannerTest extends TestCase
         self::assertContains(ScanIssueKind::DirectoryDepthLimit, array_map(static fn ($issue) => $issue->kind, $depth->issues));
     }
 
+    public function testDirectoryOverflowIsBoundedExplicitAndDeterministic(): void
+    {
+        for ($index = 0; $index < 20; ++$index) {
+            $this->write(sprintf('file-%02d.php', $index), '<?php');
+        }
+        $scanner = new SourceScanner(new ScanLimits(maxVisitedEntries: 4));
+        $first = $scanner->scan($this->root);
+        $second = $scanner->scan($this->root);
+
+        self::assertLessThanOrEqual(4, $first->visitedEntries);
+        self::assertContains(ScanIssueKind::VisitedEntriesLimit, array_map(static fn ($issue) => $issue->kind, $first->issues));
+        self::assertSame($first->toArray(), $second->toArray());
+    }
+
     public function testMissingDirectoryIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
 
         (new SourceScanner())->scan($this->root . '/missing');
+    }
+
+    public function testRejectsStreamWrappersBeforeUrlStat(): void
+    {
+        CountingTestStreamWrapper::$urlStatCalls = 0;
+        self::assertTrue(stream_wrapper_register('extensionlens-test', CountingTestStreamWrapper::class));
+        try {
+            try {
+                (new SourceScanner())->scan('extensionlens-test://remote/extension');
+                self::fail('Expected stream wrapper path to be rejected.');
+            } catch (InvalidArgumentException) {
+                self::assertSame(0, CountingTestStreamWrapper::$urlStatCalls);
+            }
+        } finally {
+            stream_wrapper_unregister('extensionlens-test');
+        }
+    }
+
+    public function testAllowsCanonicalRootSymlinkButSkipsNestedSymlinksAndPrefixSibling(): void
+    {
+        $outside = $this->root . '-sibling';
+        self::assertTrue(mkdir($outside));
+        file_put_contents($outside . '/Outside.php', "<?php class Outside {}\n");
+        self::assertTrue(symlink($outside, $this->root . '/linked-directory'));
+        self::assertTrue(symlink($outside . '/Outside.php', $this->root . '/linked-file.php'));
+
+        $rootLink = $this->root . '-root-link';
+        self::assertTrue(symlink($this->root, $rootLink));
+        try {
+            $index = (new SourceScanner())->scan($rootLink);
+            self::assertSame([], $index->files);
+            self::assertSame(2, count(array_filter($index->issues, static fn ($issue): bool => $issue->kind === ScanIssueKind::ExcludedSymlink)));
+            self::assertNotContains('Outside.php', array_map(static fn ($file): string => $file->path, $index->files));
+        } finally {
+            unlink($rootLink);
+            self::removeTree($outside);
+        }
     }
 
     private function write(string $relativePath, string $contents): void

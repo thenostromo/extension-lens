@@ -5,6 +5,12 @@
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "product", "target", "analysis", "coverage", "source_index", "evidence", "facts", "unresolved"],
+  "allOf": [
+    {
+      "if": { "properties": { "analysis": { "properties": { "status": { "const": "NOT_ANALYZED" } }, "required": ["status"] } }, "required": ["analysis"] },
+      "then": { "properties": { "evidence": { "maxItems": 0 }, "facts": { "maxItems": 0 }, "unresolved": { "maxItems": 0 } } }
+    }
+  ],
   "properties": {
     "schema_version": { "const": "2.0.0" },
     "product": { "const": "ExtensionLens" },
@@ -22,7 +28,7 @@
     "coverage": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["visited_entries", "indexed_files", "indexed_bytes", "php_files", "parsed_php_files", "parse_error_php_files", "excluded_entries", "limit_issues"],
+      "required": ["visited_entries", "indexed_files", "indexed_bytes", "php_files", "parsed_php_files", "parse_error_php_files", "excluded_entries", "limit_issues", "facts", "unresolved_references"],
       "properties": {
         "visited_entries": { "type": "integer", "minimum": 0 },
         "indexed_files": { "type": "integer", "minimum": 0 },
@@ -31,7 +37,9 @@
         "parsed_php_files": { "type": "integer", "minimum": 0 },
         "parse_error_php_files": { "type": "integer", "minimum": 0 },
         "excluded_entries": { "type": "integer", "minimum": 0 },
-        "limit_issues": { "type": "integer", "minimum": 0 }
+        "limit_issues": { "type": "integer", "minimum": 0 },
+        "facts": { "type": "integer", "minimum": 0 },
+        "unresolved_references": { "type": "integer", "minimum": 0 }
       }
     },
     "source_index": {
@@ -106,12 +114,15 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind", "path", "line", "reason"],
+      "required": ["kind", "path", "line", "reason", "resolution", "original_name", "resolved_name"],
         "properties": {
           "kind": { "type": "string", "minLength": 1 },
           "path": { "$ref": "#/$defs/relativePath" },
           "line": { "type": "integer", "minimum": 1 },
-          "reason": { "type": "string", "minLength": 1 }
+        "reason": { "type": "string", "minLength": 1 },
+        "resolution": { "enum": ["AMBIGUOUS", "DYNAMIC"] },
+        "original_name": { "type": ["string", "null"] },
+        "resolved_name": { "type": ["string", "null"] }
         }
       }
     }

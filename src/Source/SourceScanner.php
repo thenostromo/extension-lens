@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace ExtensionLens\Source;
 
+use FilesystemIterator;
 use InvalidArgumentException;
+use SplFileInfo;
+use UnexpectedValueException;
 
 final class SourceScanner
 {
@@ -25,8 +28,17 @@ final class SourceScanner
     {
     }
 
+    public function limits(): ScanLimits
+    {
+        return $this->limits;
+    }
+
     public function scan(string $directory): SourceIndex
     {
+        if ($this->hasStreamScheme($directory)) {
+            throw new InvalidArgumentException('Only local filesystem paths are supported.');
+        }
+
         $canonicalRoot = realpath($directory);
         if ($canonicalRoot === false || !is_dir($canonicalRoot)) {
             throw new InvalidArgumentException('Source target must be an existing directory.');
@@ -43,7 +55,13 @@ final class SourceScanner
         $this->totalBytes = 0;
         $this->stopped = false;
 
-        $this->visitDirectory($canonicalRoot, '', 0);
+        $pendingDirectories = [[$canonicalRoot, '', 0]];
+        $directoryOffset = 0;
+        while (isset($pendingDirectories[$directoryOffset]) && !$this->stopped) {
+            [$path, $relativePath, $depth] = $pendingDirectories[$directoryOffset];
+            ++$directoryOffset;
+            $this->visitDirectory($path, $relativePath, $depth, $pendingDirectories);
+        }
 
         usort($this->files, static fn (IndexedFile $left, IndexedFile $right): int => strcmp($left->path, $right->path));
         usort($this->issues, static fn (ScanIssue $left, ScanIssue $right): int => [$left->path, $left->kind->value, $left->message] <=> [$right->path, $right->kind->value, $right->message]);
@@ -51,14 +69,29 @@ final class SourceScanner
         return new SourceIndex($canonicalRoot, $this->files, $this->issues, $this->visitedEntries, $this->totalBytes);
     }
 
-    private function visitDirectory(string $directory, string $relativeDirectory, int $depth): void
+    /** @param list<array{string, string, int}> $pendingDirectories */
+    private function visitDirectory(string $directory, string $relativeDirectory, int $depth, array &$pendingDirectories): void
     {
         if ($this->stopped) {
             return;
         }
 
-        $names = @scandir($directory);
-        if ($names === false) {
+        $remainingEntries = $this->limits->maxVisitedEntries - $this->visitedEntries;
+        $names = [];
+        $overflow = false;
+        try {
+            $iterator = new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS | FilesystemIterator::CURRENT_AS_FILEINFO);
+            foreach ($iterator as $entry) {
+                if (!$entry instanceof SplFileInfo) {
+                    continue;
+                }
+                if (count($names) >= $remainingEntries) {
+                    $overflow = true;
+                    break;
+                }
+                $names[] = $entry->getFilename();
+            }
+        } catch (UnexpectedValueException) {
             $this->issues[] = new ScanIssue(ScanIssueKind::ReadError, $relativeDirectory === '' ? '.' : $relativeDirectory, 'Could not list directory.');
 
             return;
@@ -72,12 +105,18 @@ final class SourceScanner
 
             $relativePath = $relativeDirectory === '' ? $name : $relativeDirectory . '/' . $name;
             if ($this->visitedEntries >= $this->limits->maxVisitedEntries) {
-                $this->issues[] = new ScanIssue(ScanIssueKind::VisitedEntriesLimit, $relativePath, 'The visited filesystem entry limit was reached.');
+                $this->issues[] = new ScanIssue(ScanIssueKind::VisitedEntriesLimit, $relativeDirectory === '' ? '.' : $relativeDirectory, 'The visited filesystem entry limit was reached; remaining entries in this directory were not visited.');
                 $this->stopped = true;
 
                 break;
             }
             ++$this->visitedEntries;
+
+            if (preg_match('//u', $relativePath) !== 1) {
+                $this->issues[] = new ScanIssue(ScanIssueKind::InvalidPathEncoding, 'invalid-utf8:' . base64_encode($relativePath), 'Filesystem entry path is not valid UTF-8 and was excluded.');
+
+                continue;
+            }
 
             if (str_starts_with($name, '.')) {
                 $this->issues[] = new ScanIssue(ScanIssueKind::ExcludedHidden, $relativePath, 'Hidden filesystem entries are excluded.');
@@ -121,10 +160,7 @@ final class SourceScanner
                     continue;
                 }
 
-                $this->visitDirectory($canonicalPath, $relativePath, $childDepth);
-                if ($this->stopped) {
-                    break;
-                }
+                $pendingDirectories[] = [$canonicalPath, $relativePath, $childDepth];
 
                 continue;
             }
@@ -162,7 +198,9 @@ final class SourceScanner
                 break;
             }
 
-            $sourceBytes = $this->readSnapshot($absolutePath, $relativePath, $stat);
+            $remainingBytes = $this->limits->maxTotalBytes - $this->totalBytes;
+            $maxBytesAllowed = min($this->limits->maxFileBytes, $remainingBytes);
+            $sourceBytes = $this->readSnapshot($absolutePath, $relativePath, $stat, $maxBytesAllowed);
             if ($sourceBytes === null) {
                 continue;
             }
@@ -192,10 +230,15 @@ final class SourceScanner
             );
             $this->totalBytes += $size;
         }
+
+        if ($overflow && !$this->stopped) {
+            $this->issues[] = new ScanIssue(ScanIssueKind::VisitedEntriesLimit, $relativeDirectory === '' ? '.' : $relativeDirectory, 'The visited filesystem entry limit was reached; remaining entries in this directory were not enumerated.');
+            $this->stopped = true;
+        }
     }
 
     /** @param array{dev: int, ino: int, mode: int, size: int} $initialStat */
-    private function readSnapshot(string $absolutePath, string $relativePath, array $initialStat): ?string
+    private function readSnapshot(string $absolutePath, string $relativePath, array $initialStat, int $maxBytesAllowed): ?string
     {
         $canonicalPath = realpath($absolutePath);
         if ($canonicalPath === false || !$this->isWithinRoot($canonicalPath)) {
@@ -234,7 +277,7 @@ final class SourceScanner
             }
 
             $sourceBytes = '';
-            $readLimit = $this->limits->maxFileBytes + 1;
+            $readLimit = $maxBytesAllowed + 1;
             while (!feof($handle) && strlen($sourceBytes) < $readLimit) {
                 $chunk = @fread($handle, max(1, min(8192, $readLimit - strlen($sourceBytes))));
                 if ($chunk === false || ($chunk === '' && !feof($handle))) {
@@ -274,6 +317,15 @@ final class SourceScanner
         }
 
         return $canonicalPath === $this->root || str_starts_with($canonicalPath, $this->root . DIRECTORY_SEPARATOR);
+    }
+
+    private function hasStreamScheme(string $path): bool
+    {
+        if (preg_match('/^[A-Za-z][A-Za-z0-9+.-]*:/', $path) !== 1) {
+            return false;
+        }
+
+        return !(strlen($path) >= 3 && ctype_alpha($path[0]) && $path[1] === ':' && ($path[2] === '/' || $path[2] === '\\'));
     }
 
     private static function countLines(string $sourceBytes): int

@@ -14,7 +14,7 @@ composer install
 php bin/extension-lens analyze path/to/extension
 ```
 
-The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed without format-specific analysis. The report uses schema `2.0.0` and declares `analysis.stage: SOURCE_INDEX`.
+The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed without format-specific analysis. The report uses schema `2.0.0` and declares `analysis.stage: SOURCE_INDEX`. Name facts include original and statically resolved names where resolution is unambiguous. Scanner limits also bound extracted facts and unresolved references.
 
 Scanner exclusions, limits, coverage, and the precise report fields are documented in [report contract v2](docs/report-contract-v2.md). The original [report contract v1](docs/report-contract-v1.md) and its schema remain available unchanged.
 
@@ -24,7 +24,7 @@ Exit codes are part of the CLI contract:
 | ---: | --- |
 | `0` | Analysis completed and a useful report was produced. |
 | `2` | Input is invalid, including an empty target. |
-| `3` | Analysis was not performed or failed. The current foundation returns this for `NOT_ANALYZED`. |
+| `3` | No useful source result was produced or analysis failed, including `NOT_ANALYZED`. |
 | `4` | Reserved for an explicitly requested AI provider failure. |
 
 ## Development checks

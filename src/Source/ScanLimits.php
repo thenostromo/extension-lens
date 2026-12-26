@@ -14,9 +14,11 @@ final readonly class ScanLimits
         public int $maxFileBytes = 1_048_576,
         public int $maxTotalBytes = 33_554_432,
         public int $maxDirectoryDepth = 32,
+        public int $maxFacts = 10_000,
+        public int $maxUnresolved = 10_000,
     ) {
-        if ($maxVisitedEntries < 1 || $maxIndexedFiles < 1 || $maxFileBytes < 1 || $maxTotalBytes < 1 || $maxDirectoryDepth < 0) {
-            throw new InvalidArgumentException('Scan limits must be positive, except directory depth which may be zero.');
+        if ($maxVisitedEntries < 1 || $maxIndexedFiles < 1 || $maxFileBytes < 1 || $maxTotalBytes < 1 || $maxDirectoryDepth < 0 || $maxFacts < 0 || $maxUnresolved < 0) {
+            throw new InvalidArgumentException('Entry and byte limits must be positive; depth, fact, and unresolved limits may be zero.');
         }
     }
 }

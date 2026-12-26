@@ -12,6 +12,7 @@ final readonly class SourceReport
         private string $target,
         private SourceAnalysisResult $result,
     ) {
+        (new ReportIntegrityValidator())->validate($result);
     }
 
     /** @return array<string, mixed> */

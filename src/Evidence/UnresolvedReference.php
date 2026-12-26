@@ -11,10 +11,13 @@ final readonly class UnresolvedReference
         public string $path,
         public int $line,
         public string $reason,
+        public string $resolution = 'DYNAMIC',
+        public ?string $originalName = null,
+        public ?string $resolvedName = null,
     ) {
     }
 
-    /** @return array{kind: string, path: string, line: int, reason: string} */
+    /** @return array{kind: string, path: string, line: int, reason: string, resolution: string, original_name: ?string, resolved_name: ?string} */
     public function toArray(): array
     {
         return [
@@ -22,6 +25,9 @@ final readonly class UnresolvedReference
             'path' => $this->path,
             'line' => $this->line,
             'reason' => $this->reason,
+            'resolution' => $this->resolution,
+            'original_name' => $this->originalName,
+            'resolved_name' => $this->resolvedName,
         ];
     }
 }

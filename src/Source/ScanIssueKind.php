@@ -18,4 +18,9 @@ enum ScanIssueKind: string
     case VisitedEntriesLimit = 'VISITED_ENTRIES_LIMIT';
     case DirectoryDepthLimit = 'DIRECTORY_DEPTH_LIMIT';
     case PhpParseError = 'PHP_PARSE_ERROR';
+    case PhpNameResolutionError = 'PHP_NAME_RESOLUTION_ERROR';
+    case InvalidPathEncoding = 'INVALID_PATH_ENCODING';
+    case InvalidSourceEncoding = 'INVALID_SOURCE_ENCODING';
+    case FactsLimit = 'FACTS_LIMIT';
+    case UnresolvedLimit = 'UNRESOLVED_LIMIT';
 }

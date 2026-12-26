@@ -1,6 +1,6 @@
 # ADR 0002: Mark the Foundation Report as Not Analyzed
 
-- Status: Accepted
+- Status: Superseded for the current CLI by EL-003 and report contract 2.0.0
 - Date: 2026-12-26
 
 ## Context
@@ -13,4 +13,4 @@ The first report contract uses `schema_version` `1.0.0`, and the CLI emits `anal
 
 ## Consequences
 
-The CLI is useful for exercising the report contract but does not answer functional questions about an extension. Later work can replace the status only when real analysis is implemented and tested.
+This ADR records the original foundation decision for report contract 1.0.0. The current CLI uses the separate 2.0.0 contract and reports `NOT_ANALYZED` only when no supported source file was indexed. Contract 1.0.0 and its schema remain unchanged for compatibility.

@@ -10,6 +10,14 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 
 final class AnalyzeCommandTest extends TestCase
 {
+    public function testHelpDescribesImplementedLocalSourceAnalysis(): void
+    {
+        $description = (new ApplicationFactory())->create()->find('analyze')->getDescription();
+
+        self::assertStringContainsString('Index a local extension directory', $description);
+        self::assertStringNotContainsString('not yet available', $description);
+    }
+
     public function testAnalyzeCommandPrintsSourceReportForExistingDirectory(): void
     {
         $tester = new ApplicationTester((new ApplicationFactory())->create());

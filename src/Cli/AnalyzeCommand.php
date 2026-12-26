@@ -8,6 +8,7 @@ use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Report\JsonReportRenderer;
 use ExtensionLens\Report\SourceReport;
+use InvalidArgumentException;
 use JsonException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -16,7 +17,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-#[AsCommand(name: 'analyze', description: 'Create a report that states source analysis is not yet available.')]
+#[AsCommand(name: 'analyze', description: 'Index a local extension directory and extract direct PHP syntax facts.')]
 final class AnalyzeCommand extends Command
 {
     public function __construct(
@@ -41,13 +42,13 @@ final class AnalyzeCommand extends Command
             return ExitCode::InvalidInput->value;
         }
 
-        if (!is_dir($target)) {
-            $this->writeDiagnostic($output, 'The target must be an existing directory.');
+        try {
+            $result = $this->analysisService->analyze($target);
+        } catch (InvalidArgumentException $exception) {
+            $this->writeDiagnostic($output, $exception->getMessage());
 
             return ExitCode::InvalidInput->value;
         }
-
-        $result = $this->analysisService->analyze($target);
 
         $output->writeln(
             $this->renderer->render(new SourceReport($target, $result)),

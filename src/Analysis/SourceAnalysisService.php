@@ -6,6 +6,7 @@ namespace ExtensionLens\Analysis;
 
 use ExtensionLens\Evidence\EvidenceValidator;
 use ExtensionLens\Report\AnalysisStatus;
+use ExtensionLens\Source\FileProcessingState;
 use ExtensionLens\Source\ScanIssueKind;
 use ExtensionLens\Source\SourceFileType;
 use ExtensionLens\Source\SourceScanner;
@@ -21,8 +22,8 @@ final readonly class SourceAnalysisService
 
     public function analyze(string $target): SourceAnalysisResult
     {
-        $ast = $this->phpAstAnalyzer->analyze($this->scanner->scan($target));
-        $this->evidenceValidator->validate($ast->sourceIndex, $ast->evidence, $ast->facts);
+        $ast = $this->phpAstAnalyzer->analyze($this->scanner->scan($target), $this->scanner->limits());
+        $this->evidenceValidator->validate($ast->sourceIndex, $ast->evidence, $ast->facts, $ast->unresolved);
 
         $phpFiles = 0;
         $parsedPhpFiles = 0;
@@ -32,9 +33,9 @@ final readonly class SourceAnalysisService
                 continue;
             }
             ++$phpFiles;
-            if ($file->state->value === 'PARSED') {
+            if ($file->state === FileProcessingState::Parsed) {
                 ++$parsedPhpFiles;
-            } elseif ($file->state->value === 'PARSE_ERROR') {
+            } elseif ($file->state === FileProcessingState::ParseError) {
                 ++$parseErrorPhpFiles;
             }
         }
@@ -49,6 +50,11 @@ final readonly class SourceAnalysisService
             ScanIssueKind::VisitedEntriesLimit,
             ScanIssueKind::DirectoryDepthLimit,
             ScanIssueKind::PhpParseError,
+            ScanIssueKind::PhpNameResolutionError,
+            ScanIssueKind::InvalidPathEncoding,
+            ScanIssueKind::InvalidSourceEncoding,
+            ScanIssueKind::FactsLimit,
+            ScanIssueKind::UnresolvedLimit,
         ];
         $isPartial = false;
         foreach ($ast->sourceIndex->issues as $issue) {
@@ -58,6 +64,7 @@ final readonly class SourceAnalysisService
                 ScanIssueKind::ExcludedSymlink,
                 ScanIssueKind::ExcludedSpecialFile,
                 ScanIssueKind::UnsupportedFile,
+                ScanIssueKind::InvalidPathEncoding,
             ], true)) {
                 ++$excludedEntries;
             }
@@ -67,6 +74,8 @@ final readonly class SourceAnalysisService
                 ScanIssueKind::IndexedFilesLimit,
                 ScanIssueKind::VisitedEntriesLimit,
                 ScanIssueKind::DirectoryDepthLimit,
+                ScanIssueKind::FactsLimit,
+                ScanIssueKind::UnresolvedLimit,
             ], true)) {
                 ++$limitIssues;
             }
@@ -88,6 +97,8 @@ final readonly class SourceAnalysisService
             'parse_error_php_files' => $parseErrorPhpFiles,
             'excluded_entries' => $excludedEntries,
             'limit_issues' => $limitIssues,
+            'facts' => count($ast->facts),
+            'unresolved_references' => count($ast->unresolved),
         ]);
     }
 }
