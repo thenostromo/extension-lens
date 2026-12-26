@@ -1,6 +1,6 @@
 # ADR 0006: Shopware Static Platform Adapter
 
-- Status: Accepted for EL-004A
+- Status: Updated for EL-004A-FIX-001 review
 - Date: 2026-12-26
 
 ## Context
@@ -13,7 +13,9 @@ Implement platform interpretation in `src/Platform/Shopware/`. The adapter consu
 
 The new report contract is 3.0.0. Contracts 1.0.0 and 2.0.0 remain unchanged. Detection distinguishes `CONFIRMED`, `INCOMPLETE`, `ABSENT`, and `NOT_REQUESTED`; even confirmed declarations are not claims of runtime compatibility.
 
-Common XML service declarations and `Resources/config/config.xml` are analyzed statically. PHP and YAML service configuration is inventoried as unsupported until EL-004B. Subscriber declarations, service registration, and runtime event execution are reported as distinct concepts.
+Dedicated analyzers cover platform detection, Composer metadata, Symfony XML services, Symfony event subscribers, Shopware plugin configuration, and SystemConfigService property accesses. Both `Resources/config/config.xml` and `src/Resources/config/config.xml` layouts are recognized. XML is validated structurally before extraction. PHP and YAML service configuration is inventoried as unsupported until EL-004B. Subscriber PHP declarations, DI service declarations, and static registration evidence are separate; none claims runtime container registration.
+
+The adapter consumes scanner-owned bytes. PHP ASTs are parsed one file at a time and are not retained across the project. Facts and unresolved entries share the remaining analysis output budgets; reaching a cap changes report coverage and status. JSON evidence locations are resolved structurally so duplicate member names in separate Composer objects cannot point to the wrong source line.
 
 ## Consequences
 

@@ -1,6 +1,6 @@
 # ExtensionLens
 
-ExtensionLens is an open-source CLI tool for building a source index and extracting directly visible PHP structure from an extension. Shopware 6 is the first planned platform adapter; this release stage is platform-independent and contains no Shopware-specific detectors.
+ExtensionLens is an open-source CLI tool for building a source index and extracting directly visible PHP and platform declarations from an extension. Its core is platform-independent; the first adapter statically inspects Shopware 6 plugin conventions.
 
 ## Requirements
 
@@ -14,7 +14,7 @@ composer install
 php bin/extension-lens analyze path/to/extension
 ```
 
-The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed. Shopware analysis reads indexed source snapshots and reports only supported static declarations. Select it with `--platform=auto` (default), force it with `--platform=shopware`, or skip platform interpretation with `--platform=none`. The report uses schema `3.0.0`; schemas `1.0.0` and `2.0.0` remain available unchanged.
+The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed. Shopware analysis reads the same indexed byte snapshots and reports only evidence-backed static declarations. XML services, Symfony event subscriber declarations, Shopware plugin config fields, and literal SystemConfigService keys are supported. PHP/YAML service configuration is inventoried but not interpreted. Select analysis with `--platform=auto` (default), force it with `--platform=shopware`, or skip platform interpretation with `--platform=none`. The report uses schema `3.0.0`; schemas `1.0.0` and `2.0.0` remain available unchanged.
 
 ```sh
 ./bin/extension-lens analyze ./plugin --platform=auto
@@ -48,7 +48,7 @@ See [architecture](docs/architecture.md), the [report contract](docs/report-cont
 
 ## Scope
 
-EL-003 provides a bounded local source index and direct PHP syntax facts with evidence links. It does not interpret business logic or provide Shopware-specific detection, AI analysis, or QA scenario generation. ExtensionLens complements code quality tools and does not replace them.
+EL-004A reports static declarations only. It does not execute target code, instantiate a container, prove runtime service registration or compatibility, infer effective configuration values, or interpret business logic. PHP service configuration analysis, AI, and QA scenario generation remain out of scope. ExtensionLens complements code quality tools and does not replace them.
 
 ## License
 

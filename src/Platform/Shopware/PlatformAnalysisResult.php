@@ -13,7 +13,7 @@ use ExtensionLens\Platform\PlatformSelection;
 final readonly class PlatformAnalysisResult
 {
     /**
-     * @param array{status: string, indicators: list<string>, missing: list<string>, fact_ids: array<string, string>} $detection
+     * @param array{status: string, indicators: list<string>, missing: list<string>, fact_ids: array<string, string>, coverage_complete: bool} $detection
      * @param array{package_name: ?string, declared_version: ?string, plugin_class: ?string, compatibility: array<string, string>, dependencies: array<string, string>, labels: array<string, string>, fact_ids: array<string, string>} $metadata
      * @param list<array<string, mixed>> $services
      * @param list<array<string, mixed>> $subscribers
@@ -23,6 +23,7 @@ final readonly class PlatformAnalysisResult
      * @param list<Fact> $facts
      * @param list<Evidence> $evidence
      * @param list<UnresolvedReference> $unresolved
+     * @param bool $limitExceeded Whether an output cap truncated platform findings.
      */
     public function __construct(
         public PlatformSelection $selection,
@@ -36,6 +37,7 @@ final readonly class PlatformAnalysisResult
         public array $facts,
         public array $evidence,
         public array $unresolved,
+        public bool $limitExceeded,
     ) {
     }
 }

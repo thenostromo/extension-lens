@@ -38,14 +38,30 @@ final readonly class PlatformReport
         usort($unresolved, static fn ($a, $b): int => [$a->path, $a->line, $a->kind] <=> [$b->path, $b->line, $b->kind]);
         $status = $this->source->status === AnalysisStatus::NotAnalyzed
             ? AnalysisStatus::NotAnalyzed
-            : (($this->source->status === AnalysisStatus::Partial || $this->platform->unresolved !== [] || $this->hasUnsupportedConfiguration()) ? AnalysisStatus::Partial : AnalysisStatus::Complete);
+            : (($this->source->status === AnalysisStatus::Partial || $this->platform->unresolved !== [] || $this->platform->limitExceeded || $this->hasUnsupportedConfiguration()) ? AnalysisStatus::Partial : AnalysisStatus::Complete);
         $coverage = $this->source->coverage;
         $coverage['facts'] = count($facts);
         $coverage['unresolved_references'] = count($unresolved);
         $coverage['platform_facts'] = count($this->platform->facts);
         $coverage['platform_unresolved'] = count($this->platform->unresolved);
         $coverage['configuration_files'] = count($this->platform->configurationFiles);
+        $coverage['platform_limit_issues'] = $this->platform->limitExceeded ? 1 : 0;
         $metadata = $this->platform->metadata;
+        foreach (array_keys($metadata['dependencies']) as $package) {
+            if (!isset($metadata['fact_ids']['dependency:' . $package])) {
+                unset($metadata['dependencies'][$package], $metadata['compatibility'][$package]);
+            }
+        }
+        foreach (array_keys($metadata['labels']) as $locale) {
+            if (!isset($metadata['fact_ids']['label:' . $locale])) {
+                unset($metadata['labels'][$locale]);
+            }
+        }
+        foreach (['name' => 'package_name', 'version' => 'declared_version', 'plugin_class' => 'plugin_class'] as $factKey => $valueKey) {
+            if (!isset($metadata['fact_ids'][$factKey])) {
+                $metadata[$valueKey] = null;
+            }
+        }
         foreach (['compatibility', 'dependencies', 'labels', 'fact_ids'] as $mapKey) {
             $metadata[$mapKey] = (object) $metadata[$mapKey];
         }
@@ -118,9 +134,23 @@ final readonly class PlatformReport
         }
         foreach ($this->platform->services as $service) {
             $records[] = [$service['fact_id'] ?? '', $service['path'] ?? null, $service['line'] ?? null];
+            foreach ($service['tags'] as $tag) {
+                if (is_string($tag['fact_id'] ?? null)) {
+                    $records[] = [$tag['fact_id'], $tag['path'], $tag['line']];
+                }
+            }
+            foreach ($service['registration_declarations'] as $registration) {
+                $records[] = [$registration['fact_id'], $registration['path'], $registration['line']];
+            }
         }
         foreach ($this->platform->subscribers as $subscriber) {
             $records[] = [$subscriber['fact_id'] ?? '', $subscriber['path'] ?? null, $subscriber['line'] ?? null];
+            foreach ($subscriber['service_declarations'] as $declaration) {
+                $records[] = [$declaration['fact_id'], $declaration['path'], $declaration['line']];
+            }
+            foreach ($subscriber['registration_declarations'] as $registration) {
+                $records[] = [$registration['fact_id'], $registration['path'], $registration['line']];
+            }
             foreach ($subscriber['subscriptions'] as $subscription) {
                 $records[] = [$subscription['fact_id'] ?? '', $subscription['path'] ?? null, $subscription['line'] ?? null];
             }

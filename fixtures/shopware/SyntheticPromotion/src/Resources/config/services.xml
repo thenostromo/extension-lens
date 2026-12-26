@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <container xmlns="http://symfony.com/schema/dic/services">
     <services>
-        <service id="SyntheticPromotion\Subscriber\SyntheticPromotionSubscriber" class="SyntheticPromotion\Subscriber\SyntheticPromotionSubscriber">
+        <service id="SyntheticPromotion\Subscriber\SyntheticPromotionSubscriber">
             <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService" />
             <tag name="kernel.event_subscriber" />
         </service>

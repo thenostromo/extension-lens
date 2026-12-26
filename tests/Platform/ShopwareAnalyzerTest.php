@@ -11,9 +11,13 @@ use ExtensionLens\Platform\PlatformSelection;
 use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
 use ExtensionLens\Report\JsonReportRenderer;
 use ExtensionLens\Report\PlatformReport;
+use ExtensionLens\Source\ScanLimits;
 use ExtensionLens\Source\SourceScanner;
+use FilesystemIterator;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
 
 final class CountingExternalXmlWrapper
 {
@@ -42,25 +46,33 @@ final class ShopwareAnalyzerTest extends TestCase
         self::assertSame('CONFIRMED', $result->detection['status']);
         self::assertSame('fixture/synthetic-promotion', $result->metadata['package_name']);
         self::assertSame('1.2.3', $result->metadata['declared_version']);
-        self::assertSame('~6.6.0', $result->metadata['compatibility']['shopware/core']);
+        self::assertSame('~6.6.0 || ~6.7.0', $result->metadata['compatibility']['shopware/core']);
+        self::assertSame('Synthetic promotion', $result->metadata['labels']['en-GB']);
         self::assertCount(2, $result->services);
         $decorator = array_values(array_filter($result->services, static fn (array $service): bool => $service['decorates'] !== null))[0];
         self::assertSame('Shopware\\Core\\Checkout\\Cart\\Processor', $decorator['decorates']);
         self::assertSame(40, $decorator['decoration_priority']);
         self::assertCount(1, $result->subscribers);
         self::assertTrue($result->subscribers[0]['registered']);
+        self::assertSame('STATIC_REGISTRATION_EVIDENCE', $result->subscribers[0]['registration_status']);
+        self::assertSame('EXPLICIT_SERVICE_TAG', $result->subscribers[0]['registration_declarations'][0]['kind']);
         $subscriptions = $result->subscribers[0]['subscriptions'];
         self::assertSame('Shopware\\Core\\Checkout\\Cart\\Event\\CartLoadedEvent', $subscriptions[0]['event']);
         self::assertSame(17, $subscriptions[1]['priority']);
         self::assertSame('synthetic.promotion.extra', $subscriptions[2]['event']);
+        self::assertSame(-23, $subscriptions[3]['priority']);
+        self::assertSame('synthetic.promotion.multiple', $subscriptions[4]['event']);
+        self::assertSame('onMultiSecond', $subscriptions[5]['handler']);
         self::assertContains('DYNAMIC_SUBSCRIBED_EVENT', array_map(static fn ($reference): string => $reference->kind, $result->unresolved));
         self::assertCount(1, $result->configuration);
         self::assertSame('promotionEnabled', $result->configuration[0]['name']);
         self::assertTrue($result->configuration[0]['has_default']);
         self::assertSame('SyntheticPromotion.config.promotionEnabled', $result->systemConfigAccesses[0]['key']);
+        self::assertSame(['get'], array_values(array_unique(array_column($result->systemConfigAccesses, 'method'))));
+        self::assertCount(1, $result->systemConfigAccesses, 'The literal read is kept; the first-class callable and unsupported method are ignored.');
         self::assertNotEmpty($result->unresolved, 'The dynamic config key is reported unresolved.');
-        self::assertContains(['path' => 'Resources/config/services.yaml', 'type' => 'YAML', 'status' => 'UNSUPPORTED_DECLARATIONS'], $result->configurationFiles);
-        self::assertContains(['path' => 'Resources/config/services.php', 'type' => 'PHP', 'status' => 'UNSUPPORTED_STATIC_CONSTRUCTION'], $result->configurationFiles);
+        self::assertContains(['path' => 'src/Resources/config/services.yaml', 'type' => 'YAML', 'status' => 'UNSUPPORTED_DECLARATIONS'], $result->configurationFiles);
+        self::assertContains(['path' => 'src/Resources/config/services.php', 'type' => 'PHP', 'status' => 'UNSUPPORTED_STATIC_CONSTRUCTION'], $result->configurationFiles);
 
         $factIds = array_fill_keys(array_map(static fn ($fact): string => $fact->id, $result->facts), true);
         foreach ([$result->services[0]['fact_id'], $result->subscribers[0]['fact_id'], $result->configuration[0]['fact_id'], $result->systemConfigAccesses[0]['fact_id']] as $id) {
@@ -138,6 +150,23 @@ final class ShopwareAnalyzerTest extends TestCase
         }
     }
 
+    public function testEmptyServiceXmlIsHandledAsMalformedWithoutStoppingOtherAnalysis(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/Resources/config', 0777, true);
+        file_put_contents($directory . '/composer.json', '{"name":"fixture/empty-xml","require":{"shopware/core":"^6.7"}}');
+        file_put_contents($directory . '/Resources/config/services.xml', '');
+        file_put_contents($directory . '/src.php', '<?php class StillIndexed {}');
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            self::assertSame('MALFORMED_OR_REJECTED', array_values(array_filter($result->configurationFiles, static fn (array $file): bool => $file['path'] === 'Resources/config/services.xml'))[0]['status']);
+            self::assertEmpty($result->services);
+            self::assertNotEmpty($result->facts, 'Composer metadata remains available after malformed XML.');
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
     public function testPlatformReportValidatesAgainstVersionThreeSchema(): void
     {
         $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($this->fixture);
@@ -147,6 +176,257 @@ final class ShopwareAnalyzerTest extends TestCase
 
         self::assertSame('3.0.0', $report->schema_version);
         self::assertTrue((new Validator())->validate($report, $schema)->isValid());
+    }
+
+    public function testRootRelativeConfigurationAndChildNameAreReadWithoutReportingDefaultValue(): void
+    {
+        foreach (['Resources/config/config.xml', 'src/Resources/config/config.xml'] as $relativePath) {
+            $directory = $this->temporaryDirectory();
+            mkdir(dirname($directory . '/' . $relativePath), 0777, true);
+            file_put_contents($directory . '/' . $relativePath, '<config><card><input-field type="password"><name>secretToken</name><defaultValue>do-not-report</defaultValue><label lang="en-GB">Token</label></input-field></card></config>');
+            try {
+                $result = $this->analyze($directory, PlatformSelection::Shopware);
+                self::assertCount(1, $result->configuration);
+                self::assertSame('secretToken', $result->configuration[0]['name']);
+                self::assertSame('password', $result->configuration[0]['type']);
+                self::assertTrue($result->configuration[0]['has_default']);
+                self::assertArrayNotHasKey('default_value', $result->configuration[0]);
+                self::assertNotContains('do-not-report', array_map(static fn ($fact): string => $fact->name, $result->facts));
+            } finally {
+                $this->removeTree($directory);
+            }
+        }
+    }
+
+    public function testServiceStructureAliasesFactoriesFqcnIdsAndAutoconfigureAreDistinguished(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/Resources/config', 0777, true);
+        file_put_contents($directory . '/Resources/config/services.xml', <<<'XML'
+<?xml version="1.0"?>
+<container xmlns="http://symfony.com/schema/dic/services">
+  <services>
+    <defaults autoconfigure="true" />
+    <service id="Fixture\Subscriber\AutomaticSubscriber" />
+    <service id="fixture.subscriber.alias" alias="Fixture\Subscriber\AutomaticSubscriber" />
+    <service id="fixture.factory" factory="%factory%" />
+    <service id="fixture.reference" class="Fixture\Reference"><argument type="service" id="%dynamic_target%" /></service>
+    <service id="%dynamic_id%" class="Fixture\Dynamic" />
+    <decorator><service id="Fixture\Subscriber\FakeSubscriber" /></decorator>
+  </services>
+  <outside><service id="Fixture\Subscriber\OutsideSubscriber" class="Fixture\Subscriber\OutsideSubscriber" /></outside>
+</container>
+XML);
+        file_put_contents($directory . '/src.php', '<?php');
+        mkdir($directory . '/src', 0777, true);
+        file_put_contents($directory . '/src/AutomaticSubscriber.php', <<<'PHP'
+<?php
+namespace Fixture\Subscriber;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface as Contract;
+final class AutomaticSubscriber implements Contract
+{
+    public static function getSubscribedEvents(): array { return ['fixture.event' => 'handle']; }
+    public function handle(object $event): void {}
+}
+PHP);
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            self::assertCount(4, $result->services);
+            self::assertSame('Fixture\\Subscriber\\AutomaticSubscriber', $result->services[0]['class']);
+            self::assertSame('ALIAS', array_values(array_filter($result->services, static fn (array $service): bool => $service['id'] === 'fixture.subscriber.alias'))[0]['kind']);
+            self::assertSame('FACTORY', array_values(array_filter($result->services, static fn (array $service): bool => $service['id'] === 'fixture.factory'))[0]['kind']);
+            self::assertCount(1, $result->subscribers);
+            self::assertTrue($result->subscribers[0]['registered']);
+            self::assertSame('AUTOCONFIGURATION', $result->subscribers[0]['registration_declarations'][0]['kind']);
+            self::assertContains('UNSUPPORTED_SERVICE_FACTORY', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+            self::assertContains('DYNAMIC_SERVICE_ID', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+            self::assertContains('INVALID_XML_SERVICE_REFERENCE', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testConditionalSubscriptionsRemainUnresolved(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/src', 0777, true);
+        file_put_contents($directory . '/src/Subscriber.php', <<<'PHP'
+<?php
+namespace Fixture;
+use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+final class Subscriber implements EventSubscriberInterface
+{
+    public static function getSubscribedEvents(): array
+    {
+        if (PHP_VERSION_ID > 0) { return ['conditional.event' => 'one']; }
+        return [ExternalEvents::EVENT => 'two'];
+    }
+}
+PHP);
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            self::assertSame([], $result->subscribers[0]['subscriptions']);
+            $kinds = array_map(static fn ($item): string => $item->kind, $result->unresolved);
+            self::assertContains('CONDITIONAL_SUBSCRIBED_EVENTS', $kinds);
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testResolvableClassConstantNamesAndExternalClassConstantsAreSeparated(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/src', 0777, true);
+        file_put_contents($directory . '/src/Subscriber.php', <<<'PHP'
+<?php
+namespace Fixture;
+final class KnownEvent {}
+final class Subscriber implements \Symfony\Component\EventDispatcher\EventSubscriberInterface
+{
+    public static function getSubscribedEvents(): array
+    {
+        return [KnownEvent::class => 'handle', ExternalEvents::EVENT_NAME => 'handleExternal'];
+    }
+}
+PHP);
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            self::assertCount(1, $result->subscribers[0]['subscriptions']);
+            self::assertSame('Fixture\\KnownEvent', $result->subscribers[0]['subscriptions'][0]['event']);
+            self::assertContains('DYNAMIC_SUBSCRIBED_EVENT', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testOnlyTypedPropertiesAndPromotedPropertiesInTheirDeclaringClassAreSystemConfigAccesses(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/src', 0777, true);
+        file_put_contents($directory . '/src/Access.php', <<<'PHP'
+<?php
+namespace Fixture;
+use Shopware\Core\System\SystemConfig\SystemConfigService as Config;
+final class Promoted
+{
+    public function __construct(private readonly Config $config) {}
+    public function read(): mixed { return $this->config->get('promoted.key'); }
+}
+final class Property
+{
+    private Config $config;
+    public function read(): mixed { return $this->config->get('property.key'); }
+}
+final class LocalOnly
+{
+    public function read(Config $config): mixed { return $config->get('must.not.appear'); }
+}
+final class SameNameDifferentScope
+{
+    private string $config;
+    public function read(): mixed { $config = new \stdClass(); return $config->get('also.not.appear'); }
+}
+PHP);
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            self::assertSame(['promoted.key', 'property.key'], array_column($result->systemConfigAccesses, 'key'));
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testPlatformOutputLimitsAreDeterministicAndMakeReportPartial(): void
+    {
+        $limits = new ScanLimits(maxFacts: 2, maxUnresolved: 1);
+        $source = (new SourceAnalysisService(new SourceScanner($limits), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($this->fixture);
+        $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware);
+        $report = (new PlatformReport($this->fixture, $source, $platform))->toArray();
+        $again = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware);
+        self::assertTrue($platform->limitExceeded);
+        self::assertSame('PARTIAL', $report['analysis']['status']);
+        self::assertLessThanOrEqual(2, count($report['facts']));
+        self::assertSame(1, $report['coverage']['platform_limit_issues']);
+        self::assertSame(array_map(static fn ($fact): string => $fact->id, $platform->facts), array_map(static fn ($fact): string => $fact->id, $again->facts));
+        self::assertTrue((new Validator())->validate(json_decode(json_encode($report), flags: JSON_THROW_ON_ERROR), json_decode(file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v3.schema.json'), flags: JSON_THROW_ON_ERROR))->isValid());
+    }
+
+    public function testComposerEvidenceUsesStructuralKeyLocationsWhenNamesRepeat(): void
+    {
+        $directory = $this->temporaryDirectory();
+        $composer = <<<'JSON'
+{
+  "name": "fixture/root-name",
+  "extra": {"nested": {"name": "fixture/nested-name"}, "shopware-plugin-class": "Fixture\\Plugin"},
+  "require": {"name": "1.0", "shopware/core": "~6.7.0"}
+}
+JSON;
+        file_put_contents($directory . '/composer.json', $composer);
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            $nameFact = array_values(array_filter($result->facts, static fn ($fact): bool => $fact->kind === 'COMPOSER_PACKAGE_NAME'))[0];
+            $dependencyFact = array_values(array_filter($result->facts, static fn ($fact): bool => $fact->kind === 'COMPOSER_DEPENDENCY' && str_starts_with($fact->name, 'name ')))[0];
+            $evidence = array_column($result->evidence, null, 'id');
+            self::assertSame(2, $evidence[$nameFact->evidenceId]->startLine);
+            self::assertSame(4, $evidence[$dependencyFact->evidenceId]->startLine);
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testIncompleteSourceCoverageDoesNotReportPlatformAbsence(): void
+    {
+        $directory = $this->temporaryDirectory();
+        file_put_contents($directory . '/a.php', '<?php class Plain {}');
+        file_put_contents($directory . '/composer.json', '{"name":"fixture/plain","type":"library"}');
+        try {
+            $source = (new SourceAnalysisService(new SourceScanner(new ScanLimits(maxIndexedFiles: 1)), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            self::assertSame('PARTIAL', $source->status->value);
+            $result = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Auto);
+            self::assertSame('INCOMPLETE', $result->detection['status']);
+            self::assertFalse($result->detection['coverage_complete']);
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testUtf16DtdIsRejectedBeforeExternalEntityResolution(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/Resources/config', 0777, true);
+        $xml = '<!DOCTYPE config [<!ENTITY x SYSTEM "extensionlens-external://remote/secret">]><config>&x;</config>';
+        file_put_contents($directory . '/Resources/config/config.xml', "\xFF\xFE" . iconv('UTF-8', 'UTF-16LE', $xml));
+        self::assertTrue(stream_wrapper_register('extensionlens-external', CountingExternalXmlWrapper::class));
+        CountingExternalXmlWrapper::$openCalls = 0;
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            self::assertContains('XML_DTD_OR_ENTITY_REJECTED', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+            self::assertSame(0, CountingExternalXmlWrapper::$openCalls);
+        } finally {
+            stream_wrapper_unregister('extensionlens-external');
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testUnrelatedSubscriberLikeInterfaceDoesNotProduceShopwareSubscriber(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/src', 0777, true);
+        file_put_contents($directory . '/src/Plain.php', <<<'PHP'
+<?php
+namespace Fixture;
+interface EventSubscriberInterface {}
+final class PlainSubscriber implements EventSubscriberInterface
+{
+    public static function getSubscribedEvents(): array { return ['fake.event' => 'handle']; }
+}
+PHP);
+        try {
+            $result = $this->analyze($directory);
+            self::assertSame('ABSENT', $result->detection['status']);
+            self::assertSame([], $result->subscribers);
+        } finally {
+            $this->removeTree($directory);
+        }
     }
 
     private function analyze(string $directory, PlatformSelection $selection = PlatformSelection::Auto): \ExtensionLens\Platform\Shopware\PlatformAnalysisResult
@@ -160,5 +440,21 @@ final class ShopwareAnalyzerTest extends TestCase
         $directory = sys_get_temp_dir() . '/extension-lens-platform-' . bin2hex(random_bytes(6));
         self::assertTrue(mkdir($directory));
         return $directory;
+    }
+
+    private function removeTree(string $directory): void
+    {
+        if (!is_dir($directory)) {
+            @unlink($directory);
+            return;
+        }
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($iterator as $item) {
+            $item->isDir() && !$item->isLink() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
+        }
+        @rmdir($directory);
     }
 }
