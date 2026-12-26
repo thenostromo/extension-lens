@@ -34,11 +34,16 @@ final class ComposerMetadataAnalyzer
         foreach (['name', 'version', 'type'] as $key) {
             $metadata[$key] = is_string($decoded[$key] ?? null) ? $decoded[$key] : null;
             if ($metadata[$key] !== null && trim($metadata[$key]) !== '') {
+                $range = (new JsonSourceLocator())->propertyRange($file->sourceBytes(), $key);
+                if ($range === null) {
+                    $context->addUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded Composer property has no unambiguous source range.');
+                    continue;
+                }
                 $fact = $context->addFact(match ($key) {
                     'name' => 'COMPOSER_PACKAGE_NAME',
                     'version' => 'DECLARED_VERSION',
                     default => 'COMPOSER_PACKAGE_TYPE',
-                }, $metadata[$key], $file, (new JsonSourceLocator())->propertyLine($file->sourceBytes(), $key));
+                }, $metadata[$key], $file, $range['start_line'], $range['end_line']);
                 if ($fact !== null) {
                     $metadata['fact_ids'][$key] = $fact->id;
                 }
@@ -47,7 +52,11 @@ final class ComposerMetadataAnalyzer
         $extra = is_array($decoded['extra'] ?? null) ? $decoded['extra'] : [];
         $metadata['plugin_class'] = is_string($extra['shopware-plugin-class'] ?? null) ? $extra['shopware-plugin-class'] : null;
         if ($metadata['plugin_class'] !== null && trim($metadata['plugin_class']) !== '') {
-            $fact = $context->addFact('SHOPWARE_PLUGIN_CLASS_DECLARATION', $metadata['plugin_class'], $file, (new JsonSourceLocator())->propertyLine($file->sourceBytes(), 'extra', 'shopware-plugin-class'));
+            $range = (new JsonSourceLocator())->propertyRange($file->sourceBytes(), 'extra', 'shopware-plugin-class');
+            $fact = $range === null ? null : $context->addFact('SHOPWARE_PLUGIN_CLASS_DECLARATION', $metadata['plugin_class'], $file, $range['start_line'], $range['end_line']);
+            if ($range === null) {
+                $context->addUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded plugin class has no unambiguous source range.');
+            }
             if ($fact !== null) {
                 $metadata['fact_ids']['plugin_class'] = $fact->id;
             }
@@ -58,7 +67,11 @@ final class ComposerMetadataAnalyzer
                 continue;
             }
             $metadata['dependencies'][$package] = $constraint;
-            $fact = $context->addFact('COMPOSER_DEPENDENCY', $package . ' ' . $constraint, $file, (new JsonSourceLocator())->propertyLine($file->sourceBytes(), 'require', $package));
+            $range = (new JsonSourceLocator())->propertyRange($file->sourceBytes(), 'require', $package);
+            $fact = $range === null ? null : $context->addFact('COMPOSER_DEPENDENCY', $package . ' ' . $constraint, $file, $range['start_line'], $range['end_line']);
+            if ($range === null) {
+                $context->addUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded dependency has no unambiguous source range.');
+            }
             if ($fact !== null) {
                 $metadata['fact_ids']['dependency:' . $package] = $fact->id;
             }
@@ -74,7 +87,11 @@ final class ComposerMetadataAnalyzer
                 }
                 $metadata['labels'][$locale] = $label;
                 $labelPath = isset($extra['label']) ? ['extra', 'label', $locale] : ['extra', 'labels', $locale];
-                $fact = $context->addFact('PLUGIN_LABEL', 'label:' . $locale, $file, (new JsonSourceLocator())->propertyLine($file->sourceBytes(), ...$labelPath), details: ['value' => $label]);
+                $range = (new JsonSourceLocator())->propertyRange($file->sourceBytes(), ...$labelPath);
+                $fact = $range === null ? null : $context->addFact('PLUGIN_LABEL', 'label:' . $locale, $file, $range['start_line'], $range['end_line'], details: ['value' => $label]);
+                if ($range === null) {
+                    $context->addUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded label has no unambiguous source range.');
+                }
                 if ($fact !== null) {
                     $metadata['fact_ids']['label:' . $locale] = $fact->id;
                 }

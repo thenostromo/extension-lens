@@ -15,7 +15,7 @@ use PhpParser\Node\Stmt;
 final class SystemConfigAccessAnalyzer
 {
     private const string SERVICE_TYPE = 'Shopware\\Core\\System\\SystemConfig\\SystemConfigService';
-    private const array SUPPORTED_METHODS = ['get', 'getDomain', 'set', 'delete'];
+    private const array SUPPORTED_METHODS = ['get', 'getdomain', 'set', 'delete'];
 
     /** @param list<IndexedFile> $files
      *  @return list<array{method: string, key: string, path: string, line: int, fact_id: string}>
@@ -62,9 +62,9 @@ final class SystemConfigAccessAnalyzer
                         if (!in_array(strtolower($method), self::SUPPORTED_METHODS, true) || !$this->isInjectedProperty($node->var, $properties)) {
                             continue;
                         }
-                        $argument = $node->args[0]->value ?? null;
+                        $argument = $this->keyArgument($node, strtolower($method));
                         if (!$argument instanceof Node\Scalar\String_ || trim($argument->value) === '') {
-                            $context->addUnresolved('DYNAMIC_SYSTEM_CONFIG_KEY', $file, max(1, $node->getStartLine()), 'SystemConfigService key is not a non-empty string literal.');
+                            $context->addUnresolved('DYNAMIC_SYSTEM_CONFIG_KEY', $file, max(1, $node->getStartLine()), 'SystemConfigService key or domain argument is unsupported, ambiguous, or not a non-empty string literal.');
                             continue;
                         }
                         $fact = $context->addFact('SYSTEM_CONFIG_KEY_ACCESS', $argument->value, $file, max(1, $node->getStartLine()), max(1, $node->getEndLine()), ['method' => $method]);
@@ -78,6 +78,53 @@ final class SystemConfigAccessAnalyzer
         usort($result, static fn (array $a, array $b): int => [$a['path'], $a['line'], $a['key']] <=> [$b['path'], $b['line'], $b['key']]);
 
         return $result;
+    }
+
+    /** Selects the documented key/domain parameter without guessing positional layouts. */
+    private function keyArgument(Expr\MethodCall $call, string $method): ?Expr
+    {
+        $parameter = $method === 'getdomain' ? 'domain' : 'key';
+        $allowed = match ($method) {
+            'get', 'getdomain', 'delete' => [$parameter, 'salesChannelId'],
+            'set' => ['key', 'value', 'salesChannelId'],
+            default => [],
+        };
+        $maximumPositionals = $method === 'set' ? 3 : 2;
+        $selected = null;
+        $sawNamed = false;
+        foreach ($call->args as $index => $argument) {
+            if (!$argument instanceof Node\Arg) {
+                return null;
+            }
+            if ($argument->unpack) {
+                return null;
+            }
+            if ($argument->name === null) {
+                if ($sawNamed || $index >= $maximumPositionals) {
+                    return null;
+                }
+                if ($index === 0) {
+                    if ($selected !== null) {
+                        return null;
+                    }
+                    $selected = $argument->value;
+                }
+                continue;
+            }
+            $sawNamed = true;
+            $name = $argument->name->toString();
+            if (!in_array($name, $allowed, true)) {
+                return null;
+            }
+            if ($name === $parameter) {
+                if ($selected !== null) {
+                    return null;
+                }
+                $selected = $argument->value;
+            }
+        }
+
+        return $selected;
     }
 
     /** @param array<string, true> $properties */

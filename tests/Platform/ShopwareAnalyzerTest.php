@@ -63,6 +63,7 @@ final class ShopwareAnalyzerTest extends TestCase
         self::assertSame(-23, $subscriptions[3]['priority']);
         self::assertSame('synthetic.promotion.multiple', $subscriptions[4]['event']);
         self::assertSame('onMultiSecond', $subscriptions[5]['handler']);
+        self::assertSame(-3, $subscriptions[5]['priority']);
         self::assertContains('DYNAMIC_SUBSCRIBED_EVENT', array_map(static fn ($reference): string => $reference->kind, $result->unresolved));
         self::assertCount(1, $result->configuration);
         self::assertSame('promotionEnabled', $result->configuration[0]['name']);
@@ -204,14 +205,17 @@ final class ShopwareAnalyzerTest extends TestCase
         mkdir($directory . '/Resources/config', 0777, true);
         file_put_contents($directory . '/Resources/config/services.xml', <<<'XML'
 <?xml version="1.0"?>
-<container xmlns="http://symfony.com/schema/dic/services">
+<container xmlns="http://symfony.com/schema/dic/services" xmlns:x="urn:foreign">
   <services>
     <defaults autoconfigure="true" />
     <service id="Fixture\Subscriber\AutomaticSubscriber" />
     <service id="fixture.subscriber.alias" alias="Fixture\Subscriber\AutomaticSubscriber" />
-    <service id="fixture.factory" factory="%factory%" />
+    <service id="fixture.factory"><factory class="Fixture\Factory" method="create" /></service>
+    <service id="fixture.service_factory"><factory service="fixture.creator" method="create" /></service>
+    <service id="fixture.abstract" class="Fixture\Subscriber\AutomaticSubscriber" abstract="true"><tag name="kernel.event_subscriber" /></service>
     <service id="fixture.reference" class="Fixture\Reference"><argument type="service" id="%dynamic_target%" /></service>
     <service id="%dynamic_id%" class="Fixture\Dynamic" />
+    <x:service id="fixture.foreign" class="Fixture\Subscriber\AutomaticSubscriber" />
     <decorator><service id="Fixture\Subscriber\FakeSubscriber" /></decorator>
   </services>
   <outside><service id="Fixture\Subscriber\OutsideSubscriber" class="Fixture\Subscriber\OutsideSubscriber" /></outside>
@@ -231,14 +235,18 @@ final class AutomaticSubscriber implements Contract
 PHP);
         try {
             $result = $this->analyze($directory, PlatformSelection::Shopware);
-            self::assertCount(4, $result->services);
+            self::assertCount(6, $result->services);
             self::assertSame('Fixture\\Subscriber\\AutomaticSubscriber', $result->services[0]['class']);
             self::assertSame('ALIAS', array_values(array_filter($result->services, static fn (array $service): bool => $service['id'] === 'fixture.subscriber.alias'))[0]['kind']);
             self::assertSame('FACTORY', array_values(array_filter($result->services, static fn (array $service): bool => $service['id'] === 'fixture.factory'))[0]['kind']);
+            self::assertSame('static:Fixture\\Factory::create', array_values(array_filter($result->services, static fn (array $service): bool => $service['id'] === 'fixture.factory'))[0]['factory']);
+            self::assertSame('service:fixture.creator::create', array_values(array_filter($result->services, static fn (array $service): bool => $service['id'] === 'fixture.service_factory'))[0]['factory']);
+            self::assertSame(1, count($result->subscribers[0]['registration_declarations']), 'Factories and abstract services do not establish subscriber registration.');
             self::assertCount(1, $result->subscribers);
             self::assertTrue($result->subscribers[0]['registered']);
             self::assertSame('AUTOCONFIGURATION', $result->subscribers[0]['registration_declarations'][0]['kind']);
             self::assertContains('UNSUPPORTED_SERVICE_FACTORY', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+            self::assertContains('FOREIGN_NAMESPACE_SERVICE_DECLARATION', array_map(static fn ($item): string => $item->kind, $result->unresolved));
             self::assertContains('DYNAMIC_SERVICE_ID', array_map(static fn ($item): string => $item->kind, $result->unresolved));
             self::assertContains('INVALID_XML_SERVICE_REFERENCE', array_map(static fn ($item): string => $item->kind, $result->unresolved));
         } finally {
@@ -335,6 +343,74 @@ PHP);
         }
     }
 
+    public function testSystemConfigDomainMatchingIsCaseInsensitiveAndNamedArgumentsResolveCorrectly(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/src', 0777, true);
+        file_put_contents($directory . '/src/Access.php', <<<'PHP'
+<?php
+namespace Fixture;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
+final class Access
+{
+    public function __construct(private SystemConfigService $config) {}
+    public function read(): void
+    {
+        $this->config->GETDOMAIN('domain.key');
+        $this->config->GETDOMAIN('positional.domain', 'sales-channel');
+        $this->config->getDomain(domain: 'named.domain');
+        $this->config->get(key: 'named.key');
+        $this->config->get(...['unresolved.key']);
+    }
+}
+PHP);
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            self::assertSame(['domain.key', 'positional.domain', 'named.domain', 'named.key'], array_column($result->systemConfigAccesses, 'key'));
+            self::assertContains('DYNAMIC_SYSTEM_CONFIG_KEY', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testMalformedSubscriberHandlerShapesAreUnresolvedAndNotReportedAsSubscriptions(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/src', 0777, true);
+        file_put_contents($directory . '/src/Subscriber.php', <<<'PHP'
+<?php
+namespace Fixture;
+final class Subscriber implements \Symfony\Component\EventDispatcher\EventSubscriberInterface
+{
+    public static function getSubscribedEvents(): array
+    {
+        return ['malformed.one' => ['onOne', 'not-a-priority'], 'malformed.two' => ['onTwo', 'onAlso']];
+    }
+}
+PHP);
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            self::assertSame([], $result->subscribers[0]['subscriptions']);
+            self::assertContains('DYNAMIC_SUBSCRIBED_HANDLER', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testNotAnalyzedSourceNeverReportsDefinitivePlatformAbsence(): void
+    {
+        $directory = $this->temporaryDirectory();
+        try {
+            $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            self::assertSame('NOT_ANALYZED', $source->status->value);
+            $result = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Auto);
+            self::assertSame('INCOMPLETE', $result->detection['status']);
+            self::assertFalse($result->detection['coverage_complete']);
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
     public function testPlatformOutputLimitsAreDeterministicAndMakeReportPartial(): void
     {
         $limits = new ScanLimits(maxFacts: 2, maxUnresolved: 1);
@@ -355,7 +431,10 @@ PHP);
         $directory = $this->temporaryDirectory();
         $composer = <<<'JSON'
 {
-  "name": "fixture/root-name",
+  "name":
+    "fixture/first-name",
+  "name":
+    "fixture/root-name",
   "extra": {"nested": {"name": "fixture/nested-name"}, "shopware-plugin-class": "Fixture\\Plugin"},
   "require": {"name": "1.0", "shopware/core": "~6.7.0"}
 }
@@ -366,8 +445,10 @@ JSON;
             $nameFact = array_values(array_filter($result->facts, static fn ($fact): bool => $fact->kind === 'COMPOSER_PACKAGE_NAME'))[0];
             $dependencyFact = array_values(array_filter($result->facts, static fn ($fact): bool => $fact->kind === 'COMPOSER_DEPENDENCY' && str_starts_with($fact->name, 'name ')))[0];
             $evidence = array_column($result->evidence, null, 'id');
-            self::assertSame(2, $evidence[$nameFact->evidenceId]->startLine);
-            self::assertSame(4, $evidence[$dependencyFact->evidenceId]->startLine);
+            self::assertSame('fixture/root-name', $nameFact->name);
+            self::assertSame(4, $evidence[$nameFact->evidenceId]->startLine);
+            self::assertSame(5, $evidence[$nameFact->evidenceId]->endLine);
+            self::assertSame(7, $evidence[$dependencyFact->evidenceId]->startLine);
         } finally {
             $this->removeTree($directory);
         }

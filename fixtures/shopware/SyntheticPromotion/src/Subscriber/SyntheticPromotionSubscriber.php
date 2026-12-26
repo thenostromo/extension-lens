@@ -23,7 +23,7 @@ final class SyntheticPromotionSubscriber implements SubscriberContract
             'synthetic.promotion.literal' => ['onLiteralEvent', 17],
             self::EXTRA_EVENT => 'onExtraEvent',
             'synthetic.promotion.negative' => ['onNegativeEvent', -23],
-            'synthetic.promotion.multiple' => ['onMultiFirst', 'onMultiSecond'],
+            'synthetic.promotion.multiple' => [['onMultiFirst', 0], ['onMultiSecond', -3]],
             self::dynamicEventName() => 'onDynamicEvent',
         ];
     }

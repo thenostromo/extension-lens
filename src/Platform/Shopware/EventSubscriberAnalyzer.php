@@ -124,6 +124,7 @@ final class EventSubscriberAnalyzer
             foreach ($this->handlerSpecs($item->value) as [$handler, $priority, $resolved]) {
                 if (!$resolved) {
                     $context->addUnresolved('DYNAMIC_SUBSCRIBED_HANDLER', $file, max(1, $item->getStartLine()), 'Handler declaration or priority is not a supported literal.');
+                    continue;
                 }
                 $fact = $context->addFact('EVENT_SUBSCRIPTION_DECLARATION', $event, $file, max(1, $item->getStartLine()), max(1, $item->getEndLine()), ['handler' => $handler, 'priority' => $priority]);
                 if ($fact !== null) {
@@ -161,35 +162,81 @@ final class EventSubscriberAnalyzer
         if (!$value instanceof Expr\Array_) {
             return [[null, null, false]];
         }
-        $isHandlerTuple = count($value->items) >= 2
-            && $value->items[0]->value instanceof Node\Scalar\String_
-            && !$value->items[1]->value instanceof Node\Scalar\String_;
-        if ($isHandlerTuple || (isset($value->items[0]) && $value->items[0]->value instanceof Node\Scalar\String_ && count($value->items) === 1)) {
-            $handlerNode = $value->items[0]->value;
-            $priorityNode = $value->items[1]->value ?? null;
-            $handler = $handlerNode instanceof Node\Scalar\String_ && trim($handlerNode->value) !== '' ? $handlerNode->value : null;
-            $priority = $this->literalInteger($priorityNode);
-            $resolved = $handler !== null && ($priorityNode === null || $priority !== null);
-            return [[$handler, $priority, $resolved]];
+        $single = $this->singleHandlerSpec($value);
+        if ($single !== null) {
+            return [$single];
         }
         $result = [];
-        foreach ($value->items as $handlerSpec) {
-            if ($handlerSpec->value instanceof Node\Scalar\String_) {
-                $handler = trim($handlerSpec->value->value) !== '' ? $handlerSpec->value->value : null;
-                $result[] = [$handler, null, $handler !== null];
-                continue;
+        foreach ($value->items as $item) {
+            if ($item->key !== null || !$item->value instanceof Expr\Array_ || ($spec = $this->singleHandlerSpec($item->value)) === null || !$spec[2]) {
+                return [[null, null, false]];
             }
-            if ($handlerSpec->value instanceof Expr\Array_) {
-                $first = $handlerSpec->value->items[0]->value ?? null;
-                $second = $handlerSpec->value->items[1]->value ?? null;
-                $handler = $first instanceof Node\Scalar\String_ && trim($first->value) !== '' ? $first->value : null;
-                $priority = $this->literalInteger($second);
-                $result[] = [$handler, $priority, $handler !== null && ($second === null || $priority !== null)];
-                continue;
-            }
-            $result[] = [null, null, false];
+            $result[] = $spec;
         }
+
         return $result === [] ? [[null, null, false]] : $result;
+    }
+
+    /** @return array{?string, ?int, bool}|null */
+    private function singleHandlerSpec(Expr\Array_ $value): ?array
+    {
+        $items = $value->items;
+        if ($items === []) {
+            return null;
+        }
+        $named = false;
+        foreach ($items as $item) {
+            $named = $named || ($item->key instanceof Node\Scalar\String_);
+        }
+        if ($named) {
+            $values = [];
+            foreach ($items as $item) {
+                if (!$item->key instanceof Node\Scalar\String_ || isset($values[$item->key->value])) {
+                    return null;
+                }
+                $values[$item->key->value] = $item->value;
+            }
+            if (!isset($values['method']) || array_diff(array_keys($values), ['method', 'priority', 'before', 'after']) !== []) {
+                return null;
+            }
+            $method = $values['method'];
+            $priorityNode = $values['priority'] ?? null;
+            foreach (['before', 'after'] as $constraint) {
+                if (isset($values[$constraint]) && !$this->literalConstraint($values[$constraint])) {
+                    return [null, null, false];
+                }
+            }
+        } else {
+            if (count($items) > 2 || $items[0]->key !== null || (isset($items[1]) && $items[1]->key !== null)) {
+                return null;
+            }
+            $method = $items[0]->value;
+            if (!$method instanceof Node\Scalar\String_) {
+                return null;
+            }
+            $priorityNode = $items[1]->value ?? null;
+        }
+        $handler = $method instanceof Node\Scalar\String_ && trim($method->value) !== '' ? $method->value : null;
+        $priority = $priorityNode === null ? null : $this->literalInteger($priorityNode);
+
+        return [$handler, $priority, $handler !== null && ($priorityNode === null || $priority !== null)];
+    }
+
+    private function literalConstraint(Expr $expression): bool
+    {
+        if ($expression instanceof Node\Scalar\String_) {
+            return trim($expression->value) !== '';
+        }
+        if (!$expression instanceof Expr\Array_) {
+            return false;
+        }
+        foreach ($expression->items as $item) {
+            if (!$item->value instanceof Node\Scalar\String_ || trim($item->value->value) === '') {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @param array<string, string> $constants */

@@ -4,37 +4,42 @@ declare(strict_types=1);
 
 namespace ExtensionLens\Platform\Shopware;
 
-/** Locates a property by its structural JSON path instead of matching a repeated key globally. */
+/** Locates the last decoded JSON property value by structural path, including multiline ranges. */
 final class JsonSourceLocator
 {
-    public function propertyLine(string $json, string ...$path): int
+    /** @return ?array{start_line: int, end_line: int} */
+    public function propertyRange(string $json, string ...$path): ?array
     {
         if ($path === []) {
-            return 1;
+            return null;
         }
         $offset = 0;
-        $line = $this->find($json, $offset, array_values($path), 0);
 
-        return $line ?? 1;
+        return $this->find($json, $offset, array_values($path), 0);
     }
 
-    /** @param list<string> $path */
-    private function find(string $json, int &$offset, array $path, int $depth): ?int
+    /** @param list<string> $path
+     *  @return ?array{start_line: int, end_line: int}
+     */
+    private function find(string $json, int &$offset, array $path, int $depth): ?array
     {
-        if ($path === []) {
+        if ($path === [] || $depth > 32) {
             return null;
         }
         $this->space($json, $offset);
-        if (($json[$offset] ?? '') !== '{' || $depth > 32) {
+        if (($json[$offset] ?? '') !== '{') {
             return null;
         }
         ++$offset;
+        $matchStart = null;
+        $matchValueStart = null;
+        $matchEnd = null;
         $this->space($json, $offset);
         while (($json[$offset] ?? '') !== '}' && isset($json[$offset])) {
             if ($json[$offset] !== '"') {
                 return null;
             }
-            $keyOffset = $offset;
+            $propertyStart = $offset;
             $key = $this->readString($json, $offset);
             $this->space($json, $offset);
             if (($json[$offset] ?? '') !== ':') {
@@ -42,17 +47,14 @@ final class JsonSourceLocator
             }
             ++$offset;
             $this->space($json, $offset);
-            if ($key === $path[0]) {
-                if (count($path) === 1) {
-                    return substr_count(substr($json, 0, $keyOffset), "\n") + 1;
-                }
-                $nestedOffset = $offset;
-                $line = $this->find($json, $nestedOffset, array_slice($path, 1), $depth + 1);
-                if ($line !== null) {
-                    return $line;
-                }
-            }
+            $valueStart = $offset;
             $this->skipValue($json, $offset);
+            $valueEnd = $offset;
+            if ($key === $path[0]) {
+                $matchStart = $propertyStart;
+                $matchValueStart = $valueStart;
+                $matchEnd = $valueEnd;
+            }
             $this->space($json, $offset);
             if (($json[$offset] ?? '') === ',') {
                 ++$offset;
@@ -61,8 +63,19 @@ final class JsonSourceLocator
                 break;
             }
         }
+        if ($matchStart === null) {
+            return null;
+        }
+        if (count($path) > 1) {
+            $nestedOffset = $matchValueStart;
 
-        return null;
+            return $this->find($json, $nestedOffset, array_slice($path, 1), $depth + 1);
+        }
+
+        return [
+            'start_line' => substr_count(substr($json, 0, $matchStart), "\n") + 1,
+            'end_line' => substr_count(substr($json, 0, $matchEnd), "\n") + 1,
+        ];
     }
 
     private function readString(string $json, int &$offset): ?string
@@ -92,7 +105,6 @@ final class JsonSourceLocator
 
     private function skipValue(string $json, int &$offset): void
     {
-        $this->space($json, $offset);
         $first = $json[$offset] ?? '';
         if ($first === '"') {
             $this->readString($json, $offset);
@@ -107,17 +119,15 @@ final class JsonSourceLocator
                 $char = $json[$offset] ?? '';
                 if ($char === '"') {
                     $this->readString($json, $offset);
-                    continue;
-                }
-                if ($char === '{' || $char === '[') {
+                } elseif ($char === '{' || $char === '[') {
                     $stack[] = $char === '{' ? '}' : ']';
                     ++$offset;
-                    continue;
-                }
-                if ($char === '}' || $char === ']') {
+                } elseif ($char === '}' || $char === ']') {
                     array_pop($stack);
+                    ++$offset;
+                } else {
+                    ++$offset;
                 }
-                ++$offset;
             }
 
             return;

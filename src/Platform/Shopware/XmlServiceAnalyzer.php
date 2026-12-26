@@ -49,19 +49,25 @@ final class XmlServiceAnalyzer
 
                 continue;
             }
-            $servicesNode = ShopwareXml::childElement($root, 'services');
+            $servicesNode = $this->childElement($root, 'services');
             if ($servicesNode === null) {
                 $context->addUnresolved('UNSUPPORTED_SERVICE_DOCUMENT_STRUCTURE', $file, max(1, $root->getLineNo()), 'Service XML container has no direct services element.');
 
                 continue;
             }
-            $defaults = ShopwareXml::childElement($servicesNode, 'defaults');
+            $defaults = $this->childElement($servicesNode, 'defaults');
             $servicesAutoconfigure = $this->readAutoconfigure($servicesNode, $file, $context);
             $defaultAutoconfigure = $defaults !== null && $defaults->hasAttribute('autoconfigure')
                 ? $this->readAutoconfigure($defaults, $file, $context)
                 : $servicesAutoconfigure;
             foreach ($servicesNode->childNodes as $serviceNode) {
                 if (!$serviceNode instanceof DOMElement) {
+                    continue;
+                }
+                if ($serviceNode->namespaceURI !== $root->namespaceURI) {
+                    if (in_array($serviceNode->localName, ['service', 'alias'], true)) {
+                        $context->addUnresolved('FOREIGN_NAMESPACE_SERVICE_DECLARATION', $file, max(1, $serviceNode->getLineNo()), 'A service-like element in a foreign namespace is not treated as a Symfony DI declaration.');
+                    }
                     continue;
                 }
                 if ($serviceNode->localName === 'alias') {
@@ -94,10 +100,26 @@ final class XmlServiceAnalyzer
                 if ($class === '' && $this->isFqcn($id)) {
                     $class = ltrim($id, '\\');
                 }
-                $factory = trim($serviceNode->getAttribute('factory'));
-                $kind = $factory !== '' ? 'FACTORY' : 'SERVICE';
+                $factoryNode = $this->childElement($serviceNode, 'factory');
+                $factory = '';
+                if ($factoryNode !== null) {
+                    $factoryClass = trim($factoryNode->getAttribute('class'));
+                    $factoryService = trim($factoryNode->getAttribute('service'));
+                    $factoryMethod = trim($factoryNode->getAttribute('method'));
+                    if (($factoryClass !== '') xor ($factoryService !== '') && $factoryMethod !== ''
+                        && !str_contains($factoryClass . $factoryService . $factoryMethod, '%')
+                        && !str_contains($factoryClass . $factoryService . $factoryMethod, '$')) {
+                        $factory = $factoryClass !== '' ? 'static:' . ltrim($factoryClass, '\\') . '::' . $factoryMethod : 'service:' . $factoryService . '::' . $factoryMethod;
+                    } else {
+                        $context->addUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, max(1, $factoryNode->getLineNo()), 'Factory must use one literal class or service and a literal method.');
+                    }
+                } elseif ($serviceNode->hasAttribute('factory')) {
+                    $factory = trim($serviceNode->getAttribute('factory'));
+                    $context->addUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, $line, 'The legacy factory attribute is opaque; structured factory declarations use Symfony child elements.');
+                }
+                $kind = ($factoryNode !== null || $factory !== '') ? 'FACTORY' : 'SERVICE';
                 if ($factory !== '') {
-                    $context->addUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, $line, 'Factory declarations are recorded but are not resolved to a concrete service class.');
+                    $context->addUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, $line, 'Factory declarations are recorded without inferring their runtime return type.');
                 }
                 if ($class !== '' && (str_contains($class, '%') || str_contains($class, '$'))) {
                     $context->addUnresolved('DYNAMIC_SERVICE_CLASS', $file, $line, 'Service class contains a parameter or dynamic expression.');
@@ -115,6 +137,15 @@ final class XmlServiceAnalyzer
                 $registrationDeclarations = [];
                 foreach ($serviceNode->childNodes as $child) {
                     if (!$child instanceof DOMElement) {
+                        continue;
+                    }
+                    if ($child->namespaceURI !== $root->namespaceURI) {
+                        if (in_array($child->localName, ['factory', 'argument', 'tag'], true)) {
+                            $context->addUnresolved('FOREIGN_NAMESPACE_SERVICE_DECLARATION', $file, max(1, $child->getLineNo()), 'A child declaration in a foreign namespace is not interpreted as Symfony DI.');
+                        }
+                        continue;
+                    }
+                    if ($child->localName === 'factory') {
                         continue;
                     }
                     if ($child->localName === 'argument') {
@@ -145,7 +176,7 @@ final class XmlServiceAnalyzer
                         if ($tagFact === null) {
                             continue;
                         }
-                        if ($tagName === 'kernel.event_subscriber') {
+                        if ($tagName === 'kernel.event_subscriber' && $kind === 'SERVICE' && $this->literalBoolean($serviceNode->getAttribute('abstract')) !== true) {
                             $registrationFactIds[] = $tagFact->id;
                             $registrationDeclarations[] = ['kind' => 'EXPLICIT_SERVICE_TAG', 'path' => $file->path, 'line' => max(1, $child->getLineNo()), 'fact_id' => $tagFact->id];
                         }
@@ -167,7 +198,7 @@ final class XmlServiceAnalyzer
                 if ($serviceFact === null) {
                     continue;
                 }
-                if ($serviceAutoconfigure === true) {
+                if ($serviceAutoconfigure === true && $kind === 'SERVICE' && $this->literalBoolean($serviceNode->getAttribute('abstract')) !== true) {
                     $autoconfigureNode = $this->literalBoolean($serviceNode->getAttribute('autoconfigure')) === true
                         ? $serviceNode
                         : ($defaults !== null && $this->literalBoolean($defaults->getAttribute('autoconfigure')) === true ? $defaults : $servicesNode);
@@ -206,7 +237,7 @@ final class XmlServiceAnalyzer
         if ($fact === null) {
             return;
         }
-        $services[] = ['id' => $id, 'kind' => 'ALIAS', 'class' => null, 'alias_target' => $target, 'factory' => null, 'autoconfigure' => false, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'path' => $file->path, 'line' => $line, 'fact_id' => $fact->id, 'registration_fact_ids' => [], 'registration_declarations' => []];
+        $services[] = ['id' => $id, 'kind' => 'ALIAS', 'class' => null, 'alias_target' => $target, 'factory' => null, 'abstract' => false, 'autoconfigure' => false, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'path' => $file->path, 'line' => $line, 'fact_id' => $fact->id, 'registration_fact_ids' => [], 'registration_declarations' => []];
     }
 
     private function literalBoolean(string $value): ?bool
@@ -234,5 +265,16 @@ final class XmlServiceAnalyzer
     private function isFqcn(string $id): bool
     {
         return preg_match('/^\\\\?[A-Za-z_][A-Za-z0-9_]*(?:\\\\[A-Za-z_][A-Za-z0-9_]*)+$/', $id) === 1;
+    }
+
+    private function childElement(DOMElement $parent, string $localName): ?DOMElement
+    {
+        foreach ($parent->childNodes as $child) {
+            if ($child instanceof DOMElement && $child->localName === $localName && $child->namespaceURI === $parent->namespaceURI) {
+                return $child;
+            }
+        }
+
+        return null;
     }
 }

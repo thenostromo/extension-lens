@@ -52,7 +52,7 @@ final class PlatformDetectionAnalyzer
                 $indicators[] = $name;
             }
         }
-        $completeCoverage = $source->status !== AnalysisStatus::Partial;
+        $completeCoverage = $source->status === AnalysisStatus::Complete;
         $composerReadable = ($metadata['composer_readable'] ?? false) === true;
         $status = $typeDeclared && $pluginDeclared && $matchingDeclaredClass
             ? 'CONFIRMED'
@@ -84,7 +84,11 @@ final class PlatformDetectionAnalyzer
                     continue;
                 }
                 $path = $kind === 'SHOPWARE_CORE_DEPENDENCY' ? ['require', 'shopware/core'] : ($kind === 'COMPOSER_PLUGIN_CLASS' ? ['extra', 'shopware-plugin-class'] : ['type']);
-                $fact = $context->addFact('PLATFORM_INDICATOR', $kind, $composer, $locator->propertyLine($composer->sourceBytes(), ...$path));
+                $range = $locator->propertyRange($composer->sourceBytes(), ...$path);
+                if ($range === null) {
+                    continue;
+                }
+                $fact = $context->addFact('PLATFORM_INDICATOR', $kind, $composer, $range['start_line'], $range['end_line']);
                 if ($fact !== null) {
                     $factIds[$kind] = $fact->id;
                 }
