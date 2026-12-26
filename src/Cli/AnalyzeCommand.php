@@ -32,7 +32,11 @@ final class AnalyzeCommand extends Command
         $this->addArgument('target', InputArgument::REQUIRED, 'Path or identifier of the extension to report on.');
     }
 
-    /** @throws JsonException */
+    /**
+     * Emit one raw JSON report on stdout and send invalid-input diagnostics to stderr.
+     *
+     * @throws JsonException If report data cannot be encoded as JSON.
+     */
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $target = (string) $input->getArgument('target');

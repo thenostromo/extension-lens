@@ -9,6 +9,13 @@ use InvalidArgumentException;
 use SplFileInfo;
 use UnexpectedValueException;
 
+/**
+ * Builds a deterministic index of supported files below one canonical local directory.
+ *
+ * Nested symlinks, hidden entries, excluded directories, and non-regular files are skipped. The
+ * canonical root is accepted when the supplied root itself is a symlink. Identity checks reduce
+ * path substitution risk but do not provide atomic filesystem isolation against concurrent changes.
+ */
 final class SourceScanner
 {
     private const array EXCLUDED_DIRECTORIES = ['vendor', 'node_modules', '.git', 'cache', 'caches', '__pycache__'];
@@ -33,6 +40,14 @@ final class SourceScanner
         return $this->limits;
     }
 
+    /**
+     * Scan a local directory and retain bounded file snapshots for downstream analysis.
+     *
+     * Stream wrappers are rejected before filesystem access. File hashes and later PHP parsing
+     * use the same in-memory bytes, so evidence refers to the indexed snapshot.
+     *
+     * @throws InvalidArgumentException If the target uses a stream wrapper or is not an existing directory.
+     */
     public function scan(string $directory): SourceIndex
     {
         if ($this->hasStreamScheme($directory)) {
@@ -69,7 +84,14 @@ final class SourceScanner
         return new SourceIndex($canonicalRoot, $this->files, $this->issues, $this->visitedEntries, $this->totalBytes);
     }
 
-    /** @param list<array{string, string, int}> $pendingDirectories */
+    /**
+     * Enumerate at most the remaining visited-entry budget plus one overflow lookahead.
+     *
+     * The lookahead is not counted as visited and is used only to emit a deterministic limit issue.
+     * Directory names are sorted only after the bounded collection is complete.
+     *
+     * @param list<array{string, string, int}> $pendingDirectories FIFO queue of canonical path, relative path, and depth.
+     */
     private function visitDirectory(string $directory, string $relativeDirectory, int $depth, array &$pendingDirectories): void
     {
         if ($this->stopped) {
@@ -237,7 +259,15 @@ final class SourceScanner
         }
     }
 
-    /** @param array{dev: int, ino: int, mode: int, size: int} $initialStat */
+    /**
+     * Read one regular-file snapshot without exceeding either byte budget.
+     *
+     * The open handle's identity and current path are checked against the initial lstat data. These
+     * checks detect common replacement races but cannot make path lookup and reading atomic.
+     *
+     * @param array{dev: int, ino: int, mode: int, size: int} $initialStat
+     * @return string|null The complete bounded snapshot, or null when it could not be safely read.
+     */
     private function readSnapshot(string $absolutePath, string $relativePath, array $initialStat, int $maxBytesAllowed): ?string
     {
         $canonicalPath = realpath($absolutePath);

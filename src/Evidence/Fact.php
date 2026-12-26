@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ExtensionLens\Evidence;
 
+/** A bounded, directly observable source fact linked to exactly one evidence identifier. */
 final readonly class Fact
 {
     /** @param array<string, mixed> $details */

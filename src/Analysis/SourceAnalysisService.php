@@ -11,6 +11,7 @@ use ExtensionLens\Source\ScanIssueKind;
 use ExtensionLens\Source\SourceFileType;
 use ExtensionLens\Source\SourceScanner;
 
+/** Coordinates local scanning, PHP syntax extraction, evidence validation, and status calculation. */
 final readonly class SourceAnalysisService
 {
     public function __construct(
@@ -20,6 +21,15 @@ final readonly class SourceAnalysisService
     ) {
     }
 
+    /**
+     * Analyze a local directory within the configured scanner limits.
+     *
+     * The target is treated as source data only. It is never executed, and scanner or parser
+     * limitations are reflected in the returned status and coverage.
+     *
+     * @throws \InvalidArgumentException If the target is not an allowed existing local directory.
+     * @throws \LogicException If generated evidence violates an integrity invariant.
+     */
     public function analyze(string $target): SourceAnalysisResult
     {
         $ast = $this->phpAstAnalyzer->analyze($this->scanner->scan($target), $this->scanner->limits());

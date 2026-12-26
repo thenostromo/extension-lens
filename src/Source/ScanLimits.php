@@ -6,6 +6,13 @@ namespace ExtensionLens\Source;
 
 use InvalidArgumentException;
 
+/**
+ * Resource ceilings applied while indexing and extracting PHP syntax facts.
+ *
+ * Entry, file, and byte limits must be positive. Depth and output-count limits may be zero to
+ * disable descent or the corresponding report records. These are workload bounds, not a guarantee
+ * of atomic isolation from concurrent filesystem mutation.
+ */
 final readonly class ScanLimits
 {
     public function __construct(

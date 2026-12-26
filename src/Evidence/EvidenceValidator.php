@@ -7,11 +7,23 @@ namespace ExtensionLens\Evidence;
 use ExtensionLens\Source\SourceIndex;
 use LogicException;
 
+/** Enforces the source-reference invariants required before evidence can enter a report. */
 final class EvidenceValidator
 {
     /** @param list<Evidence> $evidence
      *  @param list<Fact> $facts
      *  @param list<UnresolvedReference> $unresolved
+     */
+    /**
+     * Validate evidence identity, source digest, line bounds, fact links, and unresolved locations.
+     *
+     * Every fact must reference exactly one evidence item whose relative path and digest match an
+     * indexed file. A violation is an internal integrity error and prevents report serialization.
+     *
+     * @param list<Evidence> $evidence
+     * @param list<Fact> $facts
+     * @param list<UnresolvedReference> $unresolved
+     * @throws \LogicException If an evidence or unresolved reference invariant is violated.
      */
     public function validate(SourceIndex $index, array $evidence, array $facts, array $unresolved = []): void
     {

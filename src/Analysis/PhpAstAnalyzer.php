@@ -17,12 +17,23 @@ use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use Throwable;
 
+/**
+ * Extracts bounded, syntax-level PHP facts from the exact byte snapshots held by the source index.
+ *
+ * Name resolution failures and parser errors are recorded as file issues; they do not stop later
+ * files from being analyzed and never produce facts for the affected file.
+ */
 final class PhpAstAnalyzer
 {
     public function __construct(private readonly ScanLimits $limits = new ScanLimits())
     {
     }
 
+    /**
+     * Analyze indexed PHP files without loading or executing extension code.
+     *
+     * @return AstAnalysisResult Facts, evidence, and unresolved references in deterministic order.
+     */
     public function analyze(SourceIndex $sourceIndex, ?ScanLimits $limits = null): AstAnalysisResult
     {
         $limits ??= $this->limits;

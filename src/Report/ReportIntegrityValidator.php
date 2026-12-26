@@ -11,12 +11,21 @@ use ExtensionLens\Source\ScanIssueKind;
 use ExtensionLens\Source\SourceFileType;
 use LogicException;
 
+/** Checks consistency between analysis status, coverage, indexed files, and report references. */
 final readonly class ReportIntegrityValidator
 {
     public function __construct(private EvidenceValidator $evidenceValidator = new EvidenceValidator())
     {
     }
 
+    /**
+     * Reject a result that cannot be represented truthfully by the current report contract.
+     *
+     * COMPLETE requires a parse outcome for every indexed PHP file and no partial-analysis issue;
+     * it does not assert that business behavior has been inferred.
+     *
+     * @throws LogicException If status, coverage, evidence, or source-index invariants disagree.
+     */
     public function validate(SourceAnalysisResult $result): void
     {
         $index = $result->ast->sourceIndex;

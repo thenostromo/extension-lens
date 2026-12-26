@@ -16,6 +16,13 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
 use PhpParser\NodeVisitorAbstract;
 
+/**
+ * Converts PHP parser nodes into bounded direct syntax facts and source evidence.
+ *
+ * The visitor records names only when the parser can resolve them statically. Ambiguous or
+ * dynamic references become unresolved entries; first-class callables remain references rather
+ * than being represented as invocations. The class/callable stacks define attribute ownership.
+ */
 final class PhpFactVisitor extends NodeVisitorAbstract
 {
     /** @var list<Fact> */
@@ -36,6 +43,10 @@ final class PhpFactVisitor extends NodeVisitorAbstract
     private bool $factsLimited = false;
     private bool $unresolvedLimited = false;
 
+    /**
+     * @param int $maxFacts Maximum facts to retain for this visitor; zero disables fact output.
+     * @param int $maxUnresolved Maximum unresolved references to retain; zero disables that output.
+     */
     public function __construct(
         private readonly IndexedFile $source,
         private readonly EvidenceFactory $evidenceFactory,

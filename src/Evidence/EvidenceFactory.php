@@ -6,13 +6,21 @@ namespace ExtensionLens\Evidence;
 
 use ExtensionLens\Source\IndexedFile;
 
+/** Creates stable evidence identifiers from source locations and normalized fact identity. */
 final class EvidenceFactory
 {
     /** @var array<string, int> */
     private array $occurrences = [];
 
-    /** @param array<string, mixed> $details
-     *  @return array{Fact, Evidence}
+    /**
+     * Create a fact and its uniquely identified source evidence as one pair.
+     *
+ * Repeated facts at the same source span receive stable distinct identifiers according to their
+ * normalized location, kind, name, and occurrence order within this factory. Detail data is part
+ * of the resulting fact identifier.
+     *
+     * @param array<string, mixed> $details Fact details included in the fact identity.
+     * @return array{Fact, Evidence}
      */
     public function create(
         IndexedFile $source,

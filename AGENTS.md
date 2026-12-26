@@ -16,4 +16,7 @@
 - Add tests for functional changes and run all three Composer checks.
 - Run `composer validate --strict`, `composer audit --locked`, `composer validate-schema`, and both CLI binary smoke scripts.
 - Use English for project documentation and Conventional Commits for commit messages.
+- Write PHPDoc for architectural contracts, non-obvious invariants, complex method behavior, and meaningful exceptions or security limits. Do not restate native parameter/return types or document behavior that is obvious from the method name and body.
+- Keep PHPDoc compatible with PHPStan. Describe collection element types and array shapes where native PHP types cannot express them; use `@phpstan-type` and `@phpstan-import-type` when a complex shape is reused. Keep annotations aligned with runtime behavior.
+- Public PHP APIs should document caller-relevant preconditions, result semantics, and thrown exceptions when these are not clear from native types. Explain security boundaries and their limitations without claiming stronger guarantees than the implementation provides.
 - Do not add AI source transmission without explicit user consent in the product design.
