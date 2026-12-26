@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<container xmlns="http://symfony.com/schema/dic/services">
+  <services>
+    <service id="Fixture\SyntheticIntegration\Controller" />
+    <service id="Fixture\SyntheticIntegration\CommandFixture">
+      <tag name="console.command" command="fixture:inspect" />
+    </service>
+    <service id="Fixture\SyntheticIntegration\Scheduled\RebuildTask">
+      <tag name="shopware.scheduled.task" />
+    </service>
+    <service id="Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler">
+      <tag name="messenger.message_handler" />
+    </service>
+    <service id="Fixture\SyntheticIntegration\Data\RecordDefinition">
+      <tag name="shopware.entity.definition" />
+    </service>
+    <service id="Fixture\SyntheticIntegration\Data\RecordExtension">
+      <tag name="shopware.entity.extension" />
+    </service>
+  </services>
+</container>

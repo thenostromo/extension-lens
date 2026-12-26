@@ -13,6 +13,7 @@ use ExtensionLens\Platform\PlatformSelection;
 use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
 use ExtensionLens\Source\SourceScanner;
 use ExtensionLens\Report\PlatformReport;
+use ExtensionLens\Report\AdvancedPlatformReport;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -30,10 +31,13 @@ $platform = (new ShopwareAnalyzer())->analyze($analysis, PlatformSelection::Auto
 $platformSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v3.schema.json'), flags: JSON_THROW_ON_ERROR);
 $platformReport = json_decode($renderer->render(new PlatformReport('schema-validation-fixture', $analysis, $platform)), flags: JSON_THROW_ON_ERROR);
 $platformResult = $validator->validate($platformReport, $platformSchema);
+$advancedSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v4.schema.json'), flags: JSON_THROW_ON_ERROR);
+$advancedReport = json_decode($renderer->render(new AdvancedPlatformReport('schema-validation-fixture', $analysis, $platform)), flags: JSON_THROW_ON_ERROR);
+$advancedResult = $validator->validate($advancedReport, $advancedSchema);
 
-if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid()) {
+if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid() || !$advancedResult->isValid()) {
     fwrite(STDERR, "A generated report does not satisfy its Draft 2020-12 schema.\n");
     exit(1);
 }
 
-fwrite(STDOUT, "Report schemas 1.0.0, 2.0.0, and 3.0.0 validate against Draft 2020-12.\n");
+fwrite(STDOUT, "Report schemas 1.0.0, 2.0.0, 3.0.0, and 4.0.0 validate against Draft 2020-12.\n");

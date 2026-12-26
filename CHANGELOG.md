@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — EL-004B
+
+- Add static Symfony YAML and PHP `ContainerConfigurator` service declarations to the common service model.
+- Add evidence-backed Shopware route, console command, scheduled task, migration, DAL, and plugin lifecycle records in report contract 4.0.0.
+- Preserve accepted report schemas 1.0.0, 2.0.0, and 3.0.0 unchanged.
+
 All notable changes to ExtensionLens are documented here.
 
 ## Unreleased

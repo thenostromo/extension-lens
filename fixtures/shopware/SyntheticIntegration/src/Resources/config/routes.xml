@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<routes xmlns="http://symfony.com/schema/routing">
+  <import resource="../Controller/*.php" type="attribute" />
+  <route id="fixture.synthetic.xml" path="/fixture/synthetic" methods="GET">
+    <default key="_controller">Fixture\SyntheticIntegration\Controller::show</default>
+    <default key="_routeScope">store-api</default>
+  </route>
+</routes>

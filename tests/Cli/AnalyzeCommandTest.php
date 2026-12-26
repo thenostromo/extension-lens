@@ -26,8 +26,8 @@ final class AnalyzeCommandTest extends TestCase
         $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame(0, $exitCode);
-        self::assertSame('3.0.0', $report['schema_version']);
-        self::assertSame('PLATFORM_ANALYSIS', $report['analysis']['stage']);
+        self::assertSame('4.0.0', $report['schema_version']);
+        self::assertSame('SHOPWARE_INTEGRATION_ANALYSIS', $report['analysis']['stage']);
         self::assertSame('PARTIAL', $report['analysis']['status']);
         self::assertSame('fixtures/shopware/SyntheticPromotion', $report['target']);
         self::assertNotEmpty($report['source_index']['files']);
@@ -53,6 +53,9 @@ final class AnalyzeCommandTest extends TestCase
         self::assertSame(0, $exitCode);
         self::assertSame('none', $report['platform']['selection']);
         self::assertSame('SOURCE_INDEX', $report['analysis']['stage']);
+        self::assertSame([], $report['platform']['services']);
+        self::assertSame([], $report['platform']['routes']);
+        self::assertSame([], $report['platform']['scheduled_tasks']);
         self::assertSame([], $report['platform']['services']);
 
         $invalid = new ApplicationTester((new ApplicationFactory())->create());

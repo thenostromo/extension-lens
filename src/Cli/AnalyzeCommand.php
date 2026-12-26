@@ -7,9 +7,9 @@ namespace ExtensionLens\Cli;
 use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Platform\PlatformSelection;
 use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
+use ExtensionLens\Report\AdvancedPlatformReport;
 use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Report\JsonReportRenderer;
-use ExtensionLens\Report\PlatformReport;
 use InvalidArgumentException;
 use JsonException;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -70,7 +70,7 @@ final class AnalyzeCommand extends Command
         $platform = $this->shopwareAnalyzer->analyze($result, $selection);
 
         $output->writeln(
-            $this->renderer->render(new PlatformReport($target, $result, $platform)),
+            $this->renderer->render(new AdvancedPlatformReport($target, $result, $platform)),
             OutputInterface::OUTPUT_RAW,
         );
 

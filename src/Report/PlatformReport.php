@@ -67,13 +67,19 @@ final readonly class PlatformReport
         }
         $detection = $this->platform->detection;
         $detection['fact_ids'] = (object) $detection['fact_ids'];
+        $services = array_values(array_filter($this->platform->services, static fn (array $service): bool => is_int($service['line'] ?? null) && (($service['source_format'] ?? 'XML') === 'XML')));
         $services = array_map(static function (array $service): array {
             $service['tags'] = array_map(static function (array $tag): array {
                 $tag['attributes'] = (object) $tag['attributes'];
                 return $tag;
-            }, $service['tags']);
-            return $service;
-        }, $this->platform->services);
+            }, array_values(array_filter($service['tags'], static fn (array $tag): bool => is_int($tag['line'] ?? null))));
+            return array_intersect_key($service, array_fill_keys(['id', 'class', 'arguments', 'tags', 'decorates', 'decoration_priority', 'path', 'line', 'fact_id', 'kind', 'alias_target', 'factory', 'autoconfigure', 'registration_fact_ids', 'registration_declarations'], true));
+        }, $services);
+        $subscribers = array_map(static function (array $subscriber): array {
+            $subscriber['service_declarations'] = array_values(array_filter($subscriber['service_declarations'], static fn (array $item): bool => is_int($item['line'] ?? null)));
+            $subscriber['registration_declarations'] = array_values(array_filter($subscriber['registration_declarations'], static fn (array $item): bool => is_int($item['line'] ?? null)));
+            return $subscriber;
+        }, $this->platform->subscribers);
         $configuration = array_map(static function (array $field): array {
             $field['labels'] = (object) $field['labels'];
             return $field;
@@ -97,7 +103,7 @@ final readonly class PlatformReport
                 'detection' => $detection,
                 'plugin_metadata' => $metadata,
                 'services' => $services,
-                'subscribers' => $this->platform->subscribers,
+                'subscribers' => $subscribers,
                 'configuration' => $configuration,
                 'system_config_accesses' => $this->platform->systemConfigAccesses,
                 'configuration_files' => $this->platform->configurationFiles,
@@ -161,6 +167,17 @@ final readonly class PlatformReport
         foreach ($this->platform->systemConfigAccesses as $access) {
             $records[] = [$access['fact_id'], $access['path'], $access['line']];
         }
+        foreach ([$this->platform->routes, $this->platform->routeImports, $this->platform->commands, $this->platform->scheduledTasks, $this->platform->migrations, $this->platform->dal, $this->platform->lifecycle] as $group) {
+            foreach ($group as $record) {
+                $records[] = [$record['fact_id'] ?? '', null, null];
+                foreach ($record['fields'] ?? [] as $field) {
+                    $records[] = [$field['fact_id'] ?? '', null, null];
+                }
+                foreach ($record['handler_fact_ids'] ?? [] as $factId) {
+                    $records[] = [$factId, null, null];
+                }
+            }
+        }
         $evidence = [];
         foreach ([...$this->source->ast->evidence, ...$this->platform->evidence] as $item) {
             $evidence[$item->id] = $item;
@@ -168,7 +185,7 @@ final readonly class PlatformReport
         foreach ($records as [$factId, $path, $line]) {
             $fact = $facts[$factId] ?? null;
             $item = $fact === null ? null : ($evidence[$fact->evidenceId] ?? null);
-            if ($item === null || ($path !== null && ($item->path !== $path || $line < $item->startLine || $line > $item->endLine))) {
+            if ($item === null || ($path !== null && ($item->path !== $path || ($line !== null && ($line < $item->startLine || $line > $item->endLine))))) {
                 throw new LogicException('Platform records must link to facts with matching source evidence.');
             }
         }
