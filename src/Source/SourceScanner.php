@@ -53,6 +53,9 @@ final class SourceScanner
         if ($this->hasStreamScheme($directory)) {
             throw new InvalidArgumentException('Only local filesystem paths are supported.');
         }
+        if (preg_match('//u', $directory) !== 1) {
+            throw new InvalidArgumentException('Source target must be valid UTF-8.');
+        }
 
         $canonicalRoot = realpath($directory);
         if ($canonicalRoot === false || !is_dir($canonicalRoot)) {
@@ -115,6 +118,13 @@ final class SourceScanner
             }
         } catch (UnexpectedValueException) {
             $this->issues[] = new ScanIssue(ScanIssueKind::ReadError, $relativeDirectory === '' ? '.' : $relativeDirectory, 'Could not list directory.');
+
+            return;
+        }
+
+        if ($overflow) {
+            $this->issues[] = new ScanIssue(ScanIssueKind::VisitedEntriesLimit, $relativeDirectory === '' ? '.' : $relativeDirectory, 'The visited filesystem entry limit was reached; this directory was not partially indexed because it contains more entries than the remaining budget.');
+            $this->stopped = true;
 
             return;
         }
@@ -253,10 +263,6 @@ final class SourceScanner
             $this->totalBytes += $size;
         }
 
-        if ($overflow && !$this->stopped) {
-            $this->issues[] = new ScanIssue(ScanIssueKind::VisitedEntriesLimit, $relativeDirectory === '' ? '.' : $relativeDirectory, 'The visited filesystem entry limit was reached; remaining entries in this directory were not enumerated.');
-            $this->stopped = true;
-        }
     }
 
     /**

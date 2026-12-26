@@ -10,10 +10,6 @@ use LogicException;
 /** Enforces the source-reference invariants required before evidence can enter a report. */
 final class EvidenceValidator
 {
-    /** @param list<Evidence> $evidence
-     *  @param list<Fact> $facts
-     *  @param list<UnresolvedReference> $unresolved
-     */
     /**
      * Validate evidence identity, source digest, line bounds, fact links, and unresolved locations.
      *

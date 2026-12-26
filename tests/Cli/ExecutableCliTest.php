@@ -46,6 +46,15 @@ final class ExecutableCliTest extends TestCase
         self::assertStringContainsString('existing directory', $result['stderr']);
     }
 
+    public function testInvalidUtf8TargetReturnsTwoWithoutJsonOutput(): void
+    {
+        $result = $this->runCli(['analyze', "invalid-\xFF-target"]);
+
+        self::assertSame(2, $result['exitCode']);
+        self::assertSame('', $result['stdout']);
+        self::assertStringContainsString('valid UTF-8', $result['stderr']);
+    }
+
     public function testNotAnalyzedReportIsJsonOnStdoutAndReturnsThree(): void
     {
         $parent = sys_get_temp_dir() . '/extension-lens-<error>café<';

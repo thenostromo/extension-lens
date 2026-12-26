@@ -2,7 +2,7 @@
 
 Schema 2.0.0 is a new, incompatible structural contract. The 1.0.0 document and schema remain unchanged. The machine-readable Draft 2020-12 schema is `docs/schemas/report-v2.schema.json`; automated tests validate reports against both schemas.
 
-This contract remains under review with PR #2. It will be treated as final only after that PR is accepted.
+Contract 2.0.0 is fixed for the source-index stage and remains unchanged. Platform analysis introduces a separate versioned contract; it does not revise the meaning or shape defined here.
 
 ## Stage and status
 

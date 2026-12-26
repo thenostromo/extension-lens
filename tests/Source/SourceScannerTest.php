@@ -122,7 +122,7 @@ final class SourceScannerTest extends TestCase
         $this->write('b.php', '5678');
 
         $visited = (new SourceScanner(new ScanLimits(maxVisitedEntries: 1)))->scan($this->root);
-        self::assertSame(1, $visited->visitedEntries);
+        self::assertSame(0, $visited->visitedEntries, 'An overflowing directory is not indexed as an arbitrary partial listing.');
         self::assertSame(ScanIssueKind::VisitedEntriesLimit, $visited->issues[0]->kind);
 
         $indexed = (new SourceScanner(new ScanLimits(maxIndexedFiles: 1)))->scan($this->root);
@@ -153,6 +153,37 @@ final class SourceScannerTest extends TestCase
         self::assertLessThanOrEqual(4, $first->visitedEntries);
         self::assertContains(ScanIssueKind::VisitedEntriesLimit, array_map(static fn ($issue) => $issue->kind, $first->issues));
         self::assertSame($first->toArray(), $second->toArray());
+    }
+
+    public function testDirectoryOverflowDoesNotDependOnFilesystemEnumerationOrder(): void
+    {
+        $firstRoot = $this->root . '-first';
+        $secondRoot = $this->root . '-second';
+        self::assertTrue(mkdir($firstRoot));
+        self::assertTrue(mkdir($secondRoot));
+        foreach (['a.php', 'b.php', 'c.php'] as $name) {
+            file_put_contents($firstRoot . '/' . $name, '<?php');
+        }
+        foreach (['c.php', 'b.php', 'a.php'] as $name) {
+            file_put_contents($secondRoot . '/' . $name, '<?php');
+        }
+
+        try {
+            $limits = new ScanLimits(maxVisitedEntries: 2);
+            $first = (new SourceScanner($limits))->scan($firstRoot);
+            $second = (new SourceScanner($limits))->scan($secondRoot);
+
+            self::assertSame([], $first->files);
+            self::assertSame([], $second->files);
+            self::assertSame($first->visitedEntries, $second->visitedEntries);
+            self::assertSame(
+                array_map(static fn ($issue): array => [$issue->kind, $issue->path], $first->issues),
+                array_map(static fn ($issue): array => [$issue->kind, $issue->path], $second->issues),
+            );
+        } finally {
+            self::removeTree($firstRoot);
+            self::removeTree($secondRoot);
+        }
     }
 
     public function testMissingDirectoryIsRejected(): void
