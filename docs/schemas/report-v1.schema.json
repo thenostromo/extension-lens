@@ -18,6 +18,6 @@
         "message": { "type": "string", "minLength": 1 }
       }
     },
-    "evidence": { "type": "array", "maxItems": 0 }
+    "evidence": { "type": "array", "items": true }
   }
 }
