@@ -22,9 +22,10 @@ cat > "$temp_project/composer.json" <<JSON
 JSON
 
 composer install --working-dir "$temp_project" --no-interaction --no-progress --prefer-dist
+mkdir "$temp_project/target"
 
 set +e
-output="$("$temp_project/custom_vendor/bin/extension-lens" analyze 'installed/<comment>target</comment>' 2>&1)"
+output="$("$temp_project/custom_vendor/bin/extension-lens" analyze "$temp_project/target" 2>&1)"
 exit_code=$?
 set -e
 
@@ -34,6 +35,6 @@ if [[ "$exit_code" -ne 3 ]]; then
     exit 1
 fi
 
-php -r '$r = json_decode($argv[1], true, flags: JSON_THROW_ON_ERROR); if ($r["target"] !== "installed/<comment>target</comment>" || $r["analysis"]["status"] !== "NOT_ANALYZED") { exit(1); }' "$output"
+php -r '$r = json_decode($argv[1], true, flags: JSON_THROW_ON_ERROR); if ($r["target"] !== $argv[2] || $r["analysis"]["status"] !== "NOT_ANALYZED") { exit(1); }' "$output" "$temp_project/target"
 
 echo "Installed Composer binary test passed."

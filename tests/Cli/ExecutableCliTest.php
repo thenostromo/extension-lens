@@ -37,16 +37,33 @@ final class ExecutableCliTest extends TestCase
         self::assertStringContainsString('target must not be empty', $result['stderr']);
     }
 
+    public function testMissingDirectoryReturnsTwoAndWritesDiagnosticToStderr(): void
+    {
+        $result = $this->runCli(['analyze', sys_get_temp_dir() . '/extension-lens-missing-' . bin2hex(random_bytes(6))]);
+
+        self::assertSame(2, $result['exitCode']);
+        self::assertSame('', $result['stdout']);
+        self::assertStringContainsString('existing directory', $result['stderr']);
+    }
+
     public function testNotAnalyzedReportIsJsonOnStdoutAndReturnsThree(): void
     {
-        $target = 'fixture/<error>target</error>';
-        $result = $this->runCli(['analyze', $target, '--ansi']);
-        $report = json_decode($result['stdout'], true, flags: JSON_THROW_ON_ERROR);
+        $parent = sys_get_temp_dir() . '/extension-lens-<error>café<';
+        $target = $parent . '/error>-ansi-\u{001B}-' . bin2hex(random_bytes(6));
+        self::assertTrue(mkdir($parent));
+        self::assertTrue(mkdir($target));
+        try {
+            $result = $this->runCli(['analyze', $target, '--ansi']);
+            $report = json_decode($result['stdout'], true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertSame(3, $result['exitCode']);
-        self::assertSame('', $result['stderr']);
-        self::assertSame($target, $report['target']);
-        self::assertSame([], $report['evidence']);
+            self::assertSame(3, $result['exitCode']);
+            self::assertSame('', $result['stderr']);
+            self::assertSame($target, $report['target']);
+            self::assertSame([], $report['evidence']);
+        } finally {
+            rmdir($target);
+            rmdir($parent);
+        }
     }
 
     /** @param list<string> $arguments

@@ -1,13 +1,17 @@
 # Architecture
 
-## EL-002 boundary
+## Source scan and AST boundary
 
-This foundation separates a Symfony Console entry point from a platform-neutral report model. `ApplicationFactory` wires the CLI command and JSON renderer. `Report` owns the initial serialized report shape, while `AnalysisStatus` provides the explicit `NOT_ANALYZED` state.
+The platform-neutral `SourceScanner` walks a canonical local directory, rejects symlinks and special files, filters unsupported and excluded entries, and stores each accepted file's read bytes with its metadata. Its SHA-256 digest, line count, and subsequent PHP parse all derive from that same in-memory byte snapshot.
 
-The `analyze` command currently accepts a target string as report context. It does not inspect the path, read files, or run extension code. Shopware files in `fixtures/` are illustrative synthetic inputs only.
+The index includes relative paths, types, sizes, digests, line counts, processing states, and scan issues. Bounds are configurable for tests and default to 10,000 visited entries, 1,000 indexed files, 1 MiB per file, 32 MiB total, and 32 directory levels.
 
-## Intended component seams
+`PhpAstAnalyzer` parses only PHP. It extracts declared namespaces and symbols, relationships, methods, functions, attributes, control-flow conditions, and statically named calls. Dynamic call names remain unresolved. It does not infer business purpose. Parse errors are local to their files.
 
-Future work may add a safe source scanner and index, platform adapters, evidence records, optional semantic intelligence, report generation, and QA scenario recommendations. Those components are not implemented here. Platform-specific interpretation belongs behind adapter boundaries and must not become a dependency of the core report contract.
+Each fact has a stable identifier and an evidence item with a relative path, source line range, and digest. `EvidenceValidator` checks that evidence belongs to the source index and that fact links resolve. Report output contains metadata and facts, never whole source files.
 
-Static analysis is intended to work without AI. Any future AI feature must require explicit user authorization before sending selected source to a provider.
+## Report and platform seams
+
+The CLI emits report schema `2.0.0` at stage `SOURCE_INDEX`; schema `1.0.0` remains unchanged. `COMPLETE` means the declared scan policy and PHP extraction finished, not that business behavior is fully understood. `PARTIAL` indicates useful results with limits or parse/read failures. `NOT_ANALYZED` means no supported source file was indexed.
+
+Platform-specific interpretation belongs behind future analyzer boundaries. Static analysis works without AI. Any future AI feature must require explicit user authorization before sending selected source to a provider.

@@ -10,17 +10,20 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 
 final class AnalyzeCommandTest extends TestCase
 {
-    public function testAnalyzeCommandPrintsJsonAndReturnsAnalysisNotPerformedExitCode(): void
+    public function testAnalyzeCommandPrintsSourceReportForExistingDirectory(): void
     {
         $tester = new ApplicationTester((new ApplicationFactory())->create());
         $exitCode = $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticPromotion']);
 
         $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertSame(3, $exitCode);
-        self::assertSame('NOT_ANALYZED', $report['analysis']['status']);
+        self::assertSame(0, $exitCode);
+        self::assertSame('2.0.0', $report['schema_version']);
+        self::assertSame('SOURCE_INDEX', $report['analysis']['stage']);
+        self::assertSame('COMPLETE', $report['analysis']['status']);
         self::assertSame('fixtures/shopware/SyntheticPromotion', $report['target']);
-        self::assertSame([], $report['evidence']);
+        self::assertNotEmpty($report['source_index']['files']);
+        self::assertNotEmpty($report['facts']);
     }
 
     public function testEmptyTargetReturnsInvalidInputExitCode(): void
@@ -32,17 +35,25 @@ final class AnalyzeCommandTest extends TestCase
 
     public function testTargetIsPreservedAsRawJsonWithAnsiEnabled(): void
     {
-        $target = "extension/<error>risk & café</error>/\u{001B}[31mred\u{001B}[0m";
+        $parent = sys_get_temp_dir() . '/extension-<error>risk & café<';
+        $target = $parent . '/error>-\u{001B}[31m-' . bin2hex(random_bytes(6));
+        self::assertTrue(mkdir($parent));
+        self::assertTrue(mkdir($target));
         $tester = new ApplicationTester((new ApplicationFactory())->create());
-        $exitCode = $tester->run([
-            'command' => 'analyze',
-            'target' => $target,
-            '--ansi' => true,
-        ]);
+        try {
+            $exitCode = $tester->run([
+                'command' => 'analyze',
+                'target' => $target,
+                '--ansi' => true,
+            ]);
 
-        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertSame(3, $exitCode);
-        self::assertSame($target, $report['target']);
+            self::assertSame(3, $exitCode);
+            self::assertSame($target, $report['target']);
+        } finally {
+            rmdir($target);
+            rmdir($parent);
+        }
     }
 }

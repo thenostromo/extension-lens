@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:extension-lens:report-schema:2.0.0",
+  "title": "ExtensionLens Report 2.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "product", "target", "analysis", "coverage", "source_index", "evidence", "facts", "unresolved"],
+  "properties": {
+    "schema_version": { "const": "2.0.0" },
+    "product": { "const": "ExtensionLens" },
+    "target": { "type": "string", "minLength": 1 },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "status", "message"],
+      "properties": {
+        "stage": { "const": "SOURCE_INDEX" },
+        "status": { "enum": ["COMPLETE", "PARTIAL", "NOT_ANALYZED"] },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["visited_entries", "indexed_files", "indexed_bytes", "php_files", "parsed_php_files", "parse_error_php_files", "excluded_entries", "limit_issues"],
+      "properties": {
+        "visited_entries": { "type": "integer", "minimum": 0 },
+        "indexed_files": { "type": "integer", "minimum": 0 },
+        "indexed_bytes": { "type": "integer", "minimum": 0 },
+        "php_files": { "type": "integer", "minimum": 0 },
+        "parsed_php_files": { "type": "integer", "minimum": 0 },
+        "parse_error_php_files": { "type": "integer", "minimum": 0 },
+        "excluded_entries": { "type": "integer", "minimum": 0 },
+        "limit_issues": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "source_index": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "issues"],
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "type", "size", "sha256", "line_count", "state"],
+            "properties": {
+              "path": { "$ref": "#/$defs/relativePath" },
+              "type": { "enum": ["PHP", "XML", "JSON", "YAML", "JAVASCRIPT", "TYPESCRIPT", "TWIG"] },
+              "size": { "type": "integer", "minimum": 0 },
+              "sha256": { "$ref": "#/$defs/sha256" },
+              "line_count": { "type": "integer", "minimum": 0 },
+              "state": { "enum": ["INDEXED", "PARSED", "PARSE_ERROR"] }
+            }
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "path", "message"],
+            "properties": {
+              "kind": { "type": "string", "minLength": 1 },
+              "path": { "type": "string", "minLength": 1 },
+              "message": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path", "start_line", "end_line", "sha256"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^ev-[a-f0-9]{64}$" },
+          "path": { "$ref": "#/$defs/relativePath" },
+          "start_line": { "type": "integer", "minimum": 1 },
+          "end_line": { "type": "integer", "minimum": 1 },
+          "sha256": { "$ref": "#/$defs/sha256" }
+        }
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "name", "classification", "evidence_id", "details"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^fact-[a-f0-9]{64}$" },
+          "kind": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "classification": { "const": "DIRECT_CODE_FACT" },
+          "evidence_id": { "type": "string", "pattern": "^ev-[a-f0-9]{64}$" },
+          "details": { "type": "object" }
+        }
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "path", "line", "reason"],
+        "properties": {
+          "kind": { "type": "string", "minLength": 1 },
+          "path": { "$ref": "#/$defs/relativePath" },
+          "line": { "type": "integer", "minimum": 1 },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?![A-Za-z]:[\\\\/])(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+    },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}

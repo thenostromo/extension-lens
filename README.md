@@ -1,6 +1,6 @@
 # ExtensionLens
 
-ExtensionLens is an open-source CLI foundation for investigating extension functionality. The first planned platform adapter is Shopware 6. The current version provides project structure and a versioned report envelope; it does not analyze source code.
+ExtensionLens is an open-source CLI tool for building a source index and extracting directly visible PHP structure from an extension. Shopware 6 is the first planned platform adapter; this release stage is platform-independent and contains no Shopware-specific detectors.
 
 ## Requirements
 
@@ -14,7 +14,9 @@ composer install
 php bin/extension-lens analyze path/to/extension
 ```
 
-The command emits JSON with `analysis.status` set to `NOT_ANALYZED`. It records the target argument only. It does not read or execute target files.
+The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed without format-specific analysis. The report uses schema `2.0.0` and declares `analysis.stage: SOURCE_INDEX`.
+
+Scanner exclusions, limits, coverage, and the precise report fields are documented in [report contract v2](docs/report-contract-v2.md). The original [report contract v1](docs/report-contract-v1.md) and its schema remain available unchanged.
 
 Exit codes are part of the CLI contract:
 
@@ -36,11 +38,11 @@ composer validate-schema
 
 CI also validates Composer metadata and advisories, lints PHP, and smoke-tests the binary from the repository and an installed temporary Composer project.
 
-See [architecture](docs/architecture.md), [report contract](docs/report-contract-v1.md), and [ADRs](docs/adr/).
+See [architecture](docs/architecture.md), the [report contract](docs/report-contract-v2.md), and [ADRs](docs/adr/).
 
 ## Scope
 
-EL-002 establishes the project foundation. Source scanning, AST inspection, Shopware-specific interpretation, evidence collection, AI integration, and QA scenario generation are future work. ExtensionLens complements code quality tools and does not replace them.
+EL-003 provides a bounded local source index and direct PHP syntax facts with evidence links. It does not interpret business logic or provide Shopware-specific detection, AI analysis, or QA scenario generation. ExtensionLens complements code quality tools and does not replace them.
 
 ## License
 

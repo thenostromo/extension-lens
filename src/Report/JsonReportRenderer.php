@@ -9,7 +9,7 @@ use JsonException;
 final class JsonReportRenderer
 {
     /** @throws JsonException */
-    public function render(Report $report): string
+    public function render(Report|SourceReport $report): string
     {
         return json_encode($report->toArray(), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
     }

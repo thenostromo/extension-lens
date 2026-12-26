@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace ExtensionLens\Cli;
 
+use ExtensionLens\Analysis\SourceAnalysisService;
+use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Report\JsonReportRenderer;
-use ExtensionLens\Report\Report;
+use ExtensionLens\Report\SourceReport;
 use JsonException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -17,8 +19,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand(name: 'analyze', description: 'Create a report that states source analysis is not yet available.')]
 final class AnalyzeCommand extends Command
 {
-    public function __construct(private readonly JsonReportRenderer $renderer)
-    {
+    public function __construct(
+        private readonly JsonReportRenderer $renderer,
+        private readonly SourceAnalysisService $analysisService,
+    ) {
         parent::__construct();
     }
 
@@ -32,17 +36,32 @@ final class AnalyzeCommand extends Command
     {
         $target = (string) $input->getArgument('target');
         if (trim($target) === '') {
-            $errorOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
-            $errorOutput->writeln('The target must not be empty.');
+            $this->writeDiagnostic($output, 'The target must not be empty.');
 
             return ExitCode::InvalidInput->value;
         }
 
+        if (!is_dir($target)) {
+            $this->writeDiagnostic($output, 'The target must be an existing directory.');
+
+            return ExitCode::InvalidInput->value;
+        }
+
+        $result = $this->analysisService->analyze($target);
+
         $output->writeln(
-            $this->renderer->render(new Report($target)),
+            $this->renderer->render(new SourceReport($target, $result)),
             OutputInterface::OUTPUT_RAW,
         );
 
-        return ExitCode::AnalysisFailed->value;
+        return $result->status === AnalysisStatus::NotAnalyzed
+            ? ExitCode::AnalysisFailed->value
+            : ExitCode::Success->value;
+    }
+
+    private function writeDiagnostic(OutputInterface $output, string $message): void
+    {
+        $errorOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+        $errorOutput->writeln($message);
     }
 }
