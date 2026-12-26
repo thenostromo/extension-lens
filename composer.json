@@ -1,0 +1,33 @@
+{
+    "name": "thenostromo/extension-lens",
+    "description": "A platform-independent CLI foundation for exploring extension functionality.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.4",
+        "symfony/console": "^7.4"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5 || ^12.0",
+        "phpstan/phpstan": "^2.1",
+        "friendsofphp/php-cs-fixer": "^3.90"
+    },
+    "autoload": {
+        "psr-4": { "ExtensionLens\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "ExtensionLens\\Tests\\": "tests/" }
+    },
+    "bin": ["bin/extension-lens"],
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse --no-progress",
+        "style": "php-cs-fixer fix --dry-run --diff"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {}
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

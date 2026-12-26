@@ -1,0 +1,19 @@
+# Contributing
+
+Thanks for contributing to ExtensionLens. Discuss substantial scope changes before implementation and keep pull requests focused.
+
+## Local setup
+
+Use PHP 8.4+ and Composer, then run `composer install`.
+
+## Changes
+
+- Follow PSR-12 and the configured PHP-CS-Fixer rules.
+- Add or update PHPUnit tests for functional changes.
+- Keep the platform-neutral core independent of Shopware APIs.
+- Never execute code from an analyzed extension.
+- Document architectural decisions as ADRs in `docs/adr/`.
+- Use Conventional Commit messages, such as `feat(cli): add report command`.
+- Run `composer test`, `composer analyse`, and `composer style` before opening a pull request.
+
+Do not add AI processing that transmits source without a clear, explicit user authorization design.

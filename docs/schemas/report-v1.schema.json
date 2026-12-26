@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "report-v1.schema.json",
+  "title": "ExtensionLens Report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "product", "target", "analysis", "evidence"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "product": { "const": "ExtensionLens" },
+    "target": { "type": "string", "minLength": 1 },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "message"],
+      "properties": {
+        "status": { "const": "NOT_ANALYZED" },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "evidence": { "type": "array", "maxItems": 0 }
+  }
+}
