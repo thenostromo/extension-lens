@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- EL-004A: add an opt-in Shopware static analyzer for Composer metadata, XML services, event subscriber declarations, and plugin configuration; add report contract 3.0.0 and platform selection CLI options.
+- Preserve source-only contracts 1.0.0 and 2.0.0 unchanged.
+
 All notable changes to ExtensionLens are documented here.
 
 ## Unreleased

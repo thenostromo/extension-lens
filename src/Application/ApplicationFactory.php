@@ -8,6 +8,7 @@ use ExtensionLens\Analysis\PhpAstAnalyzer;
 use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Cli\AnalyzeCommand;
 use ExtensionLens\Evidence\EvidenceValidator;
+use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
 use ExtensionLens\Report\JsonReportRenderer;
 use ExtensionLens\Source\SourceScanner;
 
@@ -18,7 +19,7 @@ final class ApplicationFactory
         $application = new ExtensionLensApplication('ExtensionLens', '0.1.0');
         $application->setAutoExit(false);
         $analysisService = new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator());
-        $application->addCommand(new AnalyzeCommand(new JsonReportRenderer(), $analysisService));
+        $application->addCommand(new AnalyzeCommand(new JsonReportRenderer(), $analysisService, new ShopwareAnalyzer()));
 
         return $application;
     }

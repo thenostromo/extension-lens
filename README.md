@@ -14,9 +14,15 @@ composer install
 php bin/extension-lens analyze path/to/extension
 ```
 
-The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed without format-specific analysis. The report uses schema `2.0.0` and declares `analysis.stage: SOURCE_INDEX`. Name facts include original and statically resolved names where resolution is unambiguous. Scanner limits also bound extracted facts and unresolved references.
+The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed. Shopware analysis reads indexed source snapshots and reports only supported static declarations. Select it with `--platform=auto` (default), force it with `--platform=shopware`, or skip platform interpretation with `--platform=none`. The report uses schema `3.0.0`; schemas `1.0.0` and `2.0.0` remain available unchanged.
 
-Scanner exclusions, limits, coverage, and the precise report fields are documented in [report contract v2](docs/report-contract-v2.md). The original [report contract v1](docs/report-contract-v1.md) and its schema remain available unchanged.
+```sh
+./bin/extension-lens analyze ./plugin --platform=auto
+./bin/extension-lens analyze ./plugin --platform=shopware
+./bin/extension-lens analyze ./plugin --platform=none
+```
+
+Scanner exclusions, limits, coverage, and the precise report fields are documented in [report contract v2](docs/report-contract-v2.md) and [report contract v3](docs/report-contract-v3.md). Version 3 documents platform detection, plugin metadata, XML service/configuration declarations, subscriber registrations, evidence, and unresolved static constructs.
 
 Exit codes are part of the CLI contract:
 

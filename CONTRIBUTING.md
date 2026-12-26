@@ -14,6 +14,8 @@ Use PHP 8.4+ and Composer, then run `composer install`.
 - Document public API preconditions, result semantics, and exceptions where callers cannot infer them from native types. State security limits precisely and avoid implying atomic filesystem isolation.
 - Add or update PHPUnit tests for functional changes.
 - Keep the platform-neutral core independent of Shopware APIs.
+- Put platform-specific interpretation in an adapter under `src/Platform/`; consume scanner snapshots and link every reported fact to source evidence.
+- Treat PHP and YAML service configuration as unsupported unless a task explicitly enables a safe static subset. Never evaluate service configuration.
 - Never execute code from an analyzed extension.
 - Document architectural decisions as ADRs in `docs/adr/`.
 - Use Conventional Commit messages, such as `feat(cli): add report command`.
