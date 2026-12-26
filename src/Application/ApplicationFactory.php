@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace ExtensionLens\Application;
 
+use ExtensionLens\Analysis\PhpAstAnalyzer;
+use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Cli\AnalyzeCommand;
+use ExtensionLens\Evidence\EvidenceValidator;
 use ExtensionLens\Report\JsonReportRenderer;
+use ExtensionLens\Source\SourceScanner;
 
 final class ApplicationFactory
 {
@@ -13,7 +17,8 @@ final class ApplicationFactory
     {
         $application = new ExtensionLensApplication('ExtensionLens', '0.1.0');
         $application->setAutoExit(false);
-        $application->addCommand(new AnalyzeCommand(new JsonReportRenderer()));
+        $analysisService = new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator());
+        $application->addCommand(new AnalyzeCommand(new JsonReportRenderer(), $analysisService));
 
         return $application;
     }

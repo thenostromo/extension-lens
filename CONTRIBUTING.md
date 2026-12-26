@@ -9,6 +9,9 @@ Use PHP 8.4+ and Composer, then run `composer install`.
 ## Changes
 
 - Follow PSR-12 and the configured PHP-CS-Fixer rules.
+- Add PHPDoc when it explains an architectural contract, a non-obvious invariant, complex behavior, a caller-relevant exception, or a security boundary. Do not duplicate native types or narrate obvious method behavior.
+- Keep PHPDoc PHPStan-compatible. Annotate collection element types and meaningful array shapes; use `@phpstan-type` / `@phpstan-import-type` for complex shapes shared across APIs. Ensure annotations match actual runtime behavior.
+- Document public API preconditions, result semantics, and exceptions where callers cannot infer them from native types. State security limits precisely and avoid implying atomic filesystem isolation.
 - Add or update PHPUnit tests for functional changes.
 - Keep the platform-neutral core independent of Shopware APIs.
 - Never execute code from an analyzed extension.
