@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted for EL-004B review.
+Accepted.
 
 ## Decision
 

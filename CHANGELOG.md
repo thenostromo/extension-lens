@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — EL-005A
+
+- Finalize documentation for accepted and frozen report contract 4.0.0, including the supported scheduled-task handler method.
+- Add opt-in deterministic semantic capability observations and explicit component relationships in report contract 5.0.0.
+
+## Previous — EL-004B
+
 ## Unreleased — EL-004B
 
 - Add static Symfony YAML and PHP `ContainerConfigurator` service declarations to the common service model.

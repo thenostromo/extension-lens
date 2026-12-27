@@ -1,0 +1,1703 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extension-lens.dev/schemas/report-v5.schema.json",
+  "title": "ExtensionLens Report 5.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "product",
+    "target",
+    "analysis",
+    "coverage",
+    "source_index",
+    "platform",
+    "evidence",
+    "facts",
+    "unresolved",
+    "semantic"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "status": {
+                "const": "NOT_ANALYZED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "analysis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "evidence": {
+            "maxItems": 0
+          },
+          "facts": {
+            "maxItems": 0
+          },
+          "unresolved": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "status": {
+                "const": "NOT_ANALYZED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "analysis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "semantic": {
+            "properties": {
+              "coverage": {
+                "properties": {
+                  "status": {
+                    "const": "NOT_ANALYZED"
+                  }
+                },
+                "required": [
+                  "status"
+                ]
+              },
+              "capabilities": {
+                "maxItems": 0
+              },
+              "relationships": {
+                "maxItems": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "5.0.0"
+    },
+    "product": {
+      "const": "ExtensionLens"
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "status",
+        "message"
+      ],
+      "properties": {
+        "stage": {
+          "enum": [
+            "SOURCE_INDEX",
+            "PLATFORM_ANALYSIS",
+            "SHOPWARE_INTEGRATION_ANALYSIS",
+            "SEMANTIC_ANALYSIS"
+          ]
+        },
+        "status": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "NOT_ANALYZED"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "visited_entries",
+        "indexed_files",
+        "indexed_bytes",
+        "php_files",
+        "parsed_php_files",
+        "parse_error_php_files",
+        "excluded_entries",
+        "limit_issues",
+        "facts",
+        "unresolved_references",
+        "platform_facts",
+        "platform_unresolved",
+        "configuration_files",
+        "platform_limit_issues"
+      ],
+      "properties": {
+        "visited_entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "indexed_files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "indexed_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "php_files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parsed_php_files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parse_error_php_files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "excluded_entries": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit_issues": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "facts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolved_references": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "platform_facts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "platform_unresolved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "configuration_files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "platform_limit_issues": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "source_index": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "files",
+        "issues"
+      ],
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "type",
+              "size",
+              "sha256",
+              "line_count",
+              "state"
+            ],
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "type": {
+                "enum": [
+                  "PHP",
+                  "XML",
+                  "JSON",
+                  "YAML",
+                  "JAVASCRIPT",
+                  "TYPESCRIPT",
+                  "TWIG"
+                ]
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "line_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "state": {
+                "enum": [
+                  "INDEXED",
+                  "PARSED",
+                  "PARSE_ERROR"
+                ]
+              }
+            }
+          }
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "path",
+              "message"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "message": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "path",
+          "start_line",
+          "end_line",
+          "sha256"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ev-[a-f0-9]{64}$"
+          },
+          "path": {
+            "$ref": "#/$defs/relativePath"
+          },
+          "start_line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "end_line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "classification",
+          "evidence_id",
+          "details"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^fact-[a-f0-9]{64}$"
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "classification": {
+            "const": "DIRECT_CODE_FACT"
+          },
+          "evidence_id": {
+            "type": "string",
+            "pattern": "^ev-[a-f0-9]{64}$"
+          },
+          "details": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "path",
+          "line",
+          "reason",
+          "resolution",
+          "original_name",
+          "resolved_name"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "$ref": "#/$defs/relativePath"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "resolution": {
+            "enum": [
+              "AMBIGUOUS",
+              "DYNAMIC"
+            ]
+          },
+          "original_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "resolved_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "selection",
+        "detection",
+        "plugin_metadata",
+        "services",
+        "subscribers",
+        "configuration",
+        "configuration_files",
+        "system_config_accesses",
+        "routes",
+        "commands",
+        "scheduled_tasks",
+        "migrations",
+        "dal",
+        "lifecycle",
+        "route_imports",
+        "scheduled_task_handlers"
+      ],
+      "properties": {
+        "selection": {
+          "enum": [
+            "auto",
+            "shopware",
+            "none"
+          ]
+        },
+        "detection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "indicators",
+            "missing",
+            "fact_ids",
+            "coverage_complete"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "CONFIRMED",
+                "INCOMPLETE",
+                "ABSENT",
+                "NOT_REQUESTED"
+              ]
+            },
+            "indicators": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "fact_ids": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              }
+            },
+            "coverage_complete": {
+              "type": "boolean"
+            }
+          }
+        },
+        "plugin_metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "package_name",
+            "declared_version",
+            "plugin_class",
+            "compatibility",
+            "dependencies",
+            "labels",
+            "fact_ids"
+          ],
+          "properties": {
+            "package_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "declared_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "plugin_class": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "compatibility": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "dependencies": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "labels": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "fact_ids": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "class",
+              "arguments",
+              "tags",
+              "decorates",
+              "decoration_priority",
+              "path",
+              "line",
+              "fact_id",
+              "kind",
+              "alias_target",
+              "factory",
+              "autoconfigure",
+              "registration_fact_ids",
+              "registration_declarations",
+              "source_format",
+              "declaration_origin",
+              "autowire",
+              "abstract"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "class": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "arguments": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "type",
+                    "value",
+                    "key"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "integer",
+                        "number",
+                        "boolean",
+                        "null"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "name",
+                    "attributes",
+                    "fact_id",
+                    "path",
+                    "line"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "attributes": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "number",
+                          "boolean",
+                          "null"
+                        ]
+                      }
+                    },
+                    "fact_id": {
+                      "type": "string",
+                      "pattern": "^fact-[a-f0-9]{64}$"
+                    },
+                    "path": {
+                      "$ref": "#/$defs/relativePath"
+                    },
+                    "line": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    }
+                  }
+                }
+              },
+              "decorates": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "decoration_priority": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "path": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "line": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              },
+              "kind": {
+                "enum": [
+                  "SERVICE",
+                  "ALIAS",
+                  "FACTORY"
+                ]
+              },
+              "alias_target": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "factory": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "autoconfigure": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "registration_fact_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^fact-[a-f0-9]{64}$"
+                }
+              },
+              "registration_declarations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "path",
+                    "line",
+                    "fact_id"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "EXPLICIT_SERVICE_TAG",
+                        "AUTOCONFIGURATION"
+                      ]
+                    },
+                    "path": {
+                      "$ref": "#/$defs/relativePath"
+                    },
+                    "line": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "fact_id": {
+                      "type": "string",
+                      "pattern": "^fact-[a-f0-9]{64}$"
+                    }
+                  }
+                }
+              },
+              "source_format": {
+                "enum": [
+                  "XML",
+                  "YAML",
+                  "PHP"
+                ]
+              },
+              "declaration_origin": {
+                "type": "string",
+                "minLength": 1
+              },
+              "autowire": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "abstract": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "subscribers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "interface",
+              "subscriptions",
+              "registered",
+              "path",
+              "line",
+              "fact_id",
+              "registration_status",
+              "service_declarations",
+              "registration_declarations"
+            ],
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "interface": {
+                "type": "string"
+              },
+              "subscriptions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "event",
+                    "handler",
+                    "priority",
+                    "path",
+                    "line",
+                    "fact_id"
+                  ],
+                  "properties": {
+                    "event": {
+                      "type": "string"
+                    },
+                    "handler": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "priority": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "path": {
+                      "$ref": "#/$defs/relativePath"
+                    },
+                    "line": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "fact_id": {
+                      "type": "string",
+                      "pattern": "^fact-[a-f0-9]{64}$"
+                    }
+                  }
+                }
+              },
+              "registered": {
+                "type": "boolean"
+              },
+              "path": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "line": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              },
+              "registration_status": {
+                "enum": [
+                  "STATIC_REGISTRATION_EVIDENCE",
+                  "SERVICE_DECLARED_NO_REGISTRATION_EVIDENCE",
+                  "NO_DI_SERVICE_EVIDENCE"
+                ]
+              },
+              "service_declarations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "service_id",
+                    "path",
+                    "line",
+                    "fact_id"
+                  ],
+                  "properties": {
+                    "service_id": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "$ref": "#/$defs/relativePath"
+                    },
+                    "line": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "fact_id": {
+                      "type": "string",
+                      "pattern": "^fact-[a-f0-9]{64}$"
+                    }
+                  }
+                }
+              },
+              "registration_declarations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "kind",
+                    "service_id",
+                    "path",
+                    "line",
+                    "fact_id"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "EXPLICIT_SERVICE_TAG",
+                        "AUTOCONFIGURATION"
+                      ]
+                    },
+                    "service_id": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "$ref": "#/$defs/relativePath"
+                    },
+                    "line": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "fact_id": {
+                      "type": "string",
+                      "pattern": "^fact-[a-f0-9]{64}$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "configuration": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type",
+              "labels",
+              "has_default",
+              "path",
+              "line",
+              "fact_id"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "labels": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "has_default": {
+                "type": "boolean"
+              },
+              "path": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "line": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "configuration_files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "type",
+              "status"
+            ],
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "type": {
+                "enum": [
+                  "PHP",
+                  "YAML",
+                  "XML"
+                ]
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "system_config_accesses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "method",
+              "key",
+              "path",
+              "line",
+              "fact_id"
+            ],
+            "properties": {
+              "method": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "path": {
+                "$ref": "#/$defs/relativePath"
+              },
+              "line": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "controller",
+              "method",
+              "name",
+              "path",
+              "methods",
+              "scope",
+              "fact_id"
+            ],
+            "properties": {
+              "controller": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "methods": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "scope": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "name",
+              "description",
+              "handler",
+              "fact_id",
+              "service_tag_fact_id"
+            ],
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "handler": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              },
+              "service_tag_fact_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^fact-[a-f0-9]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "scheduled_tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "task_class",
+              "technical_name",
+              "default_interval_seconds",
+              "handler_classes",
+              "service_tag_fact_id",
+              "fact_id"
+            ],
+            "properties": {
+              "task_class": {
+                "type": "string"
+              },
+              "technical_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "default_interval_seconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "handler_classes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "handler_fact_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^fact-[a-f0-9]{64}$"
+                }
+              },
+              "service_tag_fact_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^fact-[a-f0-9]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "migrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "creation_timestamp",
+              "has_update",
+              "has_update_destructive",
+              "operation_categories",
+              "fact_id"
+            ],
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "creation_timestamp": {
+                "type": [
+                  "integer",
+                  "string",
+                  "null"
+                ]
+              },
+              "has_update": {
+                "type": "boolean"
+              },
+              "has_update_destructive": {
+                "type": "boolean"
+              },
+              "operation_categories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "dal": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "class",
+                  "entity_name",
+                  "related_definition_class",
+                  "fields",
+                  "service_tag_fact_id",
+                  "fact_id"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "ENTITY_DEFINITION",
+                      "ENTITY_EXTENSION"
+                    ]
+                  },
+                  "class": {
+                    "type": "string"
+                  },
+                  "entity_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "related_definition_class": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "storage_name",
+                        "property_name",
+                        "type",
+                        "fact_id"
+                      ],
+                      "properties": {
+                        "storage_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "property_name": {
+                          "type": "string"
+                        },
+                        "type": {
+                          "type": "string"
+                        },
+                        "fact_id": {
+                          "type": "string",
+                          "pattern": "^fact-[a-f0-9]{64}$"
+                        }
+                      }
+                    }
+                  },
+                  "service_tag_fact_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^fact-[a-f0-9]{64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fact_id": {
+                    "type": "string",
+                    "pattern": "^fact-[a-f0-9]{64}$"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "class",
+                  "method",
+                  "operation",
+                  "fact_id"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "REPOSITORY_OPERATION"
+                  },
+                  "class": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "operation": {
+                    "enum": [
+                      "search",
+                      "searchids",
+                      "create",
+                      "update",
+                      "upsert",
+                      "delete"
+                    ]
+                  },
+                  "fact_id": {
+                    "type": "string",
+                    "pattern": "^fact-[a-f0-9]{64}$"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "lifecycle": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "class",
+              "method",
+              "visible_calls",
+              "fact_id"
+            ],
+            "properties": {
+              "class": {
+                "type": "string"
+              },
+              "method": {
+                "enum": [
+                  "install",
+                  "postInstall",
+                  "update",
+                  "postUpdate",
+                  "activate",
+                  "deactivate",
+                  "uninstall"
+                ]
+              },
+              "visible_calls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "route_imports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "resource",
+              "type",
+              "fact_id"
+            ],
+            "properties": {
+              "resource": {
+                "type": "string"
+              },
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "scheduled_task_handlers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "task_class",
+              "handler_class",
+              "method",
+              "fact_id",
+              "service_tag_fact_id"
+            ],
+            "properties": {
+              "task_class": {
+                "type": "string"
+              },
+              "handler_class": {
+                "type": "string"
+              },
+              "method": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fact_id": {
+                "type": "string",
+                "pattern": "^fact-[a-f0-9]{64}$"
+              },
+              "service_tag_fact_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^fact-[a-f0-9]{64}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "semantic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coverage",
+        "capabilities",
+        "relationships"
+      ],
+      "properties": {
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "capabilities",
+            "relationships",
+            "limit_reached",
+            "limitations"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NOT_ANALYZED"
+              ]
+            },
+            "capabilities": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "relationships": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "limit_reached": {
+              "type": "boolean"
+            },
+            "limitations": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "category",
+              "title",
+              "description",
+              "related_components",
+              "supporting_fact_ids",
+              "limitations"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^cap-[a-f0-9]{40}$"
+              },
+              "category": {
+                "enum": [
+                  "EVENT_DRIVEN_INTEGRATION",
+                  "HTTP_ENTRY_POINT",
+                  "CLI_COMMAND",
+                  "SCHEDULED_PROCESSING",
+                  "CONFIGURATION_ACCESS",
+                  "DATABASE_MIGRATION",
+                  "DAL_INTEGRATION",
+                  "PLUGIN_LIFECYCLE",
+                  "SERVICE_DECORATION"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "related_components": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "supporting_fact_ids": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^fact-[a-f0-9]{64}$"
+                }
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "relationships": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "from",
+              "to",
+              "description",
+              "supporting_fact_ids",
+              "limitations"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^rel-[a-f0-9]{40}$"
+              },
+              "kind": {
+                "enum": [
+                  "SUBSCRIBER_HANDLER",
+                  "CONTROLLER_ROUTE",
+                  "COMMAND_METHOD",
+                  "SCHEDULED_TASK_HANDLER",
+                  "DAL_EXTENSION_DEFINITION",
+                  "SERVICE_DECORATION"
+                ]
+              },
+              "from": {
+                "type": "string",
+                "minLength": 1
+              },
+              "to": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "supporting_fact_ids": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^fact-[a-f0-9]{64}$"
+                }
+              },
+              "limitations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?![A-Za-z]:[\\\\/])(?!.*(?:^|/)\\.\\.(?:/|$)).+"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

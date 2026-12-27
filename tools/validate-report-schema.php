@@ -14,6 +14,8 @@ use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
 use ExtensionLens\Source\SourceScanner;
 use ExtensionLens\Report\PlatformReport;
 use ExtensionLens\Report\AdvancedPlatformReport;
+use ExtensionLens\Report\SemanticReport;
+use ExtensionLens\Semantic\SemanticAnalyzer;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -35,10 +37,22 @@ $platformResult = $validator->validate($platformReport, $platformSchema);
 $advancedSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v4.schema.json'), flags: JSON_THROW_ON_ERROR);
 $advancedReport = json_decode($renderer->render(new AdvancedPlatformReport('schema-validation-fixture', $analysis, $platform)), flags: JSON_THROW_ON_ERROR);
 $advancedResult = $validator->validate($advancedReport, $advancedSchema);
+$semanticAnalysis = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($root . '/fixtures/shopware/SyntheticIntegration');
+$semanticPlatform = (new ShopwareAnalyzer())->analyze($semanticAnalysis, PlatformSelection::Auto);
+$semanticSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v5.schema.json'), flags: JSON_THROW_ON_ERROR);
+$semanticReport = json_decode($renderer->render(new SemanticReport('fixtures/shopware/SyntheticIntegration', $semanticAnalysis, $semanticPlatform, (new SemanticAnalyzer())->analyze($semanticAnalysis, $semanticPlatform))), flags: JSON_THROW_ON_ERROR);
+$semanticResult = $validator->validate($semanticReport, $semanticSchema);
+$emptyTarget = sys_get_temp_dir() . '/extension-lens-schema-empty-' . bin2hex(random_bytes(5));
+mkdir($emptyTarget);
+$emptyAnalysis = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($emptyTarget);
+$emptyPlatform = (new ShopwareAnalyzer())->analyze($emptyAnalysis, PlatformSelection::Auto);
+$emptySemanticReport = json_decode($renderer->render(new SemanticReport($emptyTarget, $emptyAnalysis, $emptyPlatform, (new SemanticAnalyzer())->analyze($emptyAnalysis, $emptyPlatform))), flags: JSON_THROW_ON_ERROR);
+$emptySemanticResult = $validator->validate($emptySemanticReport, $semanticSchema);
+rmdir($emptyTarget);
 
-if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid() || !$advancedResult->isValid()) {
+if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid() || !$advancedResult->isValid() || !$semanticResult->isValid() || !$emptySemanticResult->isValid()) {
     fwrite(STDERR, "A generated report does not satisfy its Draft 2020-12 schema.\n");
     exit(1);
 }
 
-fwrite(STDOUT, "Report schemas 1.0.0, 2.0.0, 3.0.0, and 4.0.0 validate against Draft 2020-12.\n");
+fwrite(STDOUT, "Report schemas 1.0.0 through 5.0.0 validate against Draft 2020-12.\n");

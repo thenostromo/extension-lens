@@ -1,6 +1,6 @@
 # ADR 0010: Preserve static-analysis boundaries under ambiguous declarations
 
-- Status: Proposed for EL-004B-FIX-001 review
+- Status: Accepted
 - Date: 2026-12-27
 
 ## Context
@@ -15,7 +15,7 @@ Keep source service declarations distinct across XML, YAML, and PHP. Preserve un
 
 Use the common safe Shopware XML loader for routing. Keep class-level route declarations separately evidenced when they declare defaults without a path. For migrations, require a typed DBAL parameter or property, and classify only direct, supported calls outside nested closures. For DAL fields, require resolved Shopware Field classes and report storage and property names separately where present.
 
-Share an intermediate-record budget across platform analyzers and validate cross-record fact references before serialization. The v3 serializer rejects advanced findings; report contract 4.0.0 remains under review.
+Share an intermediate-record budget across platform analyzers and validate cross-record fact references before serialization. The v3 serializer rejects advanced findings; report contract 4.0.0 is accepted and frozen.
 
 ## Consequences
 
