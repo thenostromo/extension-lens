@@ -28,6 +28,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $this->omittedEvidenceRefs = [];
         $this->omittedExcerptRefs = [];
         $this->invalidAiReferences = 0;
+        $this->currentAiSelectedFactIds = [];
         $this->currentStatus = is_string($report['analysis']['status'] ?? null) ? $report['analysis']['status'] : 'NOT_ANALYZED';
         $this->currentUpstreamStatus = is_string($report['analysis']['upstream_status'] ?? null) ? $report['analysis']['upstream_status'] : null;
         $lines = ['# ExtensionLens report', '', '## Extension overview', ''];
@@ -72,20 +73,22 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $platformPerformed = $platformSelection === 'shopware'
             || ($platformSelection === 'auto' && (($detection['indicators'] ?? []) !== [] || ($detection['status'] ?? null) === 'CONFIRMED'));
         $platformDetectionUncertain = $platformSelection === 'auto'
-            && !$platformPerformed
-            && (($detection['status'] ?? null) !== 'ABSENT' || ($detection['coverage_complete'] ?? false) !== true);
+            && (($detection['status'] ?? null) === 'INCOMPLETE' || ($detection['coverage_complete'] ?? true) !== true);
+        $this->platformCoverageUncertain = $platformDetectionUncertain;
         $platformState = match ($platformSelection) {
             'none' => 'Disabled by --platform=none.',
             'shopware' => 'Shopware analysis was explicitly requested.',
             default => $platformPerformed
-                ? 'Auto detection selected the Shopware analyzer.'
+                ? ($platformDetectionUncertain
+                    ? 'Auto detection selected Shopware analysis from available indicators; coverage remains incomplete or limited.'
+                    : 'Auto detection selected the Shopware analyzer.')
                 : ($platformDetectionUncertain
                     ? 'Auto detection was incomplete; platform analysis availability is uncertain because indicators may be unavailable or omitted by limits.'
                     : 'Auto detection found no Shopware indicators; platform analysis was skipped.'),
         };
         $this->pair($lines, 'Platform analysis', $platformState);
 
-        if (($version === '5.0.0') && is_array($report['semantic'] ?? null)) {
+        if (in_array($version, ['5.0.0', '6.0.0'], true) && is_array($report['semantic'] ?? null)) {
             $lines = [...$lines, '', '## Functional capabilities', '', 'These are deterministic semantic observations derived from direct facts; they are not direct source facts.', ''];
             $capabilities = $report['semantic']['capabilities'] ?? [];
             $semanticCoverage = $report['semantic']['coverage'] ?? [];
@@ -106,6 +109,9 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $lines = [...$lines, '', '## Integration points', ''];
         if ($platformSelection === 'none') {
             $lines[] = 'Shopware-specific integration points were not analyzed because platform analysis was disabled.';
+        } elseif ($platformDetectionUncertain && $this->hasPlatformRecords($platform)) {
+            $lines[] = 'Platform detection was incomplete; the records below are available static findings, and empty areas do not establish absence.';
+            $this->integrationSections($lines, $platform);
         } elseif (!$platformPerformed) {
             $lines[] = $platformDetectionUncertain
                 ? 'Shopware-specific integration point coverage is uncertain because auto detection was incomplete; an empty indicator list does not establish that platform analysis was skipped.'
@@ -114,7 +120,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             $this->integrationSections($lines, $platform);
         }
 
-        if (($version === '5.0.0') && is_array($report['semantic'] ?? null)) {
+        if (in_array($version, ['5.0.0', '6.0.0'], true) && is_array($report['semantic'] ?? null)) {
             $lines = [...$lines, '', '## Component relationships', ''];
             $relationships = $report['semantic']['relationships'] ?? [];
             if ($relationships === [] && (($semanticCoverage['status'] ?? null) === 'NOT_ANALYZED')) {
@@ -175,6 +181,9 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     private array $omittedExcerptRefs = [];
     private int $invalidAiReferences = 0;
     private string $currentStatus = 'NOT_ANALYZED';
+    private bool $platformCoverageUncertain = false;
+    /** @var array<string, true> */
+    private array $currentAiSelectedFactIds = [];
 
     /**
      * @param list<string> $lines
@@ -206,14 +215,27 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             $lines[] = '### ' . $title;
             $lines[] = '';
             if ($records === []) {
-                $lines[] = $this->currentStatus === 'NOT_ANALYZED'
+                $lines[] = $this->platformCoverageUncertain
+                    ? 'No available findings were reported in this area; incomplete platform detection does not establish absence.'
+                    : ($this->currentStatus === 'NOT_ANALYZED'
                     ? 'This area was not analyzed because source analysis returned NOT_ANALYZED.'
-                    : 'No supported findings were reported in this analyzed area.';
+                    : 'No supported findings were reported in this analyzed area.');
             } else {
                 $this->records($lines, $records, fn (array $item): string => $this->integrationDescription($item));
             }
             $lines[] = '';
         }
+    }
+
+    /** @param array<string, mixed> $platform */
+    private function hasPlatformRecords(array $platform): bool
+    {
+        foreach (['routes', 'route_imports', 'subscribers', 'commands', 'scheduled_tasks', 'scheduled_task_handlers', 'services', 'configuration', 'system_config_accesses', 'configuration_files', 'migrations', 'dal', 'lifecycle'] as $key) {
+            if (is_array($platform[$key] ?? null) && $platform[$key] !== []) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @param array<string, mixed> $item */
@@ -468,6 +490,8 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             }
             $this->selectedExcerpts[$selected['excerpt_id']] = $selected;
         }
+        $selectedFactIds = is_array($context['selected_fact_ids'] ?? null) ? $context['selected_fact_ids'] : [];
+        $this->currentAiSelectedFactIds = array_fill_keys(array_values(array_filter($selectedFactIds, 'is_string')), true);
 
         $lines[] = '### AI analysis summary';
         $lines[] = '';
@@ -526,10 +550,18 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                 $lines[] = 'The AI interpretation completed without validated observations.';
             } else {
                 $groups = [];
+                $omittedUnsupported = 0;
                 foreach ($observations as $observation) {
-                    if (is_array($observation)) {
-                        $groups[(string) ($observation['category'] ?? 'UNKNOWN')][] = $observation;
+                    if (!is_array($observation)) {
+                        continue;
                     }
+                    if (!$this->hasValidAiSupport($observation)) {
+                        $omittedUnsupported++;
+                        $this->invalidAiReferences += count(is_array($observation['supporting_fact_ids'] ?? null) ? $observation['supporting_fact_ids'] : [])
+                            + count(is_array($observation['source_evidence_ids'] ?? null) ? $observation['source_evidence_ids'] : []);
+                        continue;
+                    }
+                    $groups[(string) ($observation['category'] ?? 'UNKNOWN')][] = $observation;
                 }
                 ksort($groups, SORT_STRING);
                 foreach ($groups as $category => $items) {
@@ -542,6 +574,10 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                             . $this->sourceRefs($item['source_evidence_ids'] ?? [])
                             . self::limitations(is_array($item['limitations'] ?? null) ? array_values($item['limitations']) : []);
                     });
+                    $lines[] = '';
+                }
+                if ($omittedUnsupported > 0) {
+                    $lines[] = '- ' . $omittedUnsupported . ' AI observation(s) omitted because all supporting references were absent or unavailable.';
                     $lines[] = '';
                 }
             }
@@ -576,7 +612,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $validShape = is_string($item['excerpt_id'] ?? null)
             && is_string($item['original_evidence_id'] ?? null)
             && is_string($item['path'] ?? null)
-            && !str_starts_with($item['path'], '/') && !str_contains($item['path'], '..')
+            && !$this->isInvalidRelativePath($item['path'])
             && is_int($item['original_start_line'] ?? null) && is_int($item['original_end_line'] ?? null)
             && is_int($item['selected_start_line'] ?? null) && is_int($item['selected_end_line'] ?? null)
             && $item['original_start_line'] > 0 && $item['original_end_line'] >= $item['original_start_line']
@@ -609,13 +645,47 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             }
             $fact = $this->facts[$id] ?? null;
             $evidenceId = is_array($fact) ? ($fact['evidence_id'] ?? null) : null;
-            if (is_string($evidenceId) && isset($this->evidence[$evidenceId])) {
+            if (isset($this->currentAiSelectedFactIds[$id]) && is_string($evidenceId) && isset($this->evidence[$evidenceId])) {
                 $valid[] = $id;
             } else {
                 $this->invalidAiReferences++;
             }
         }
         return $this->refs($valid);
+    }
+
+    /** @param array<string, mixed> $observation */
+    private function hasValidAiSupport(array $observation): bool
+    {
+        $factIds = is_array($observation['supporting_fact_ids'] ?? null) ? $observation['supporting_fact_ids'] : [];
+        foreach ($factIds as $id) {
+            if (!is_string($id) || !isset($this->currentAiSelectedFactIds[$id])) {
+                continue;
+            }
+            $fact = $this->facts[$id] ?? null;
+            $evidenceId = is_array($fact) ? ($fact['evidence_id'] ?? null) : null;
+            if (is_string($evidenceId) && isset($this->evidence[$evidenceId])) {
+                return true;
+            }
+        }
+        $excerptIds = is_array($observation['source_evidence_ids'] ?? null) ? $observation['source_evidence_ids'] : [];
+        foreach ($excerptIds as $id) {
+            if (is_string($id) && isset($this->selectedExcerpts[$id])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function isInvalidRelativePath(string $path): bool
+    {
+        $normalized = str_replace('\\', '/', $path);
+
+        return $path === ''
+            || str_starts_with($normalized, '/')
+            || (strlen($path) >= 3 && ctype_alpha($path[0]) && $path[1] === ':' && ($path[2] === '/' || $path[2] === '\\'))
+            || preg_match('//u', $path) !== 1
+            || in_array('..', explode('/', $normalized), true);
     }
 
     /** @param mixed $ids */
