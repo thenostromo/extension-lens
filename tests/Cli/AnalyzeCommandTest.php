@@ -1,0 +1,374 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ExtensionLens\Tests\Cli;
+
+use ExtensionLens\Application\ApplicationFactory;
+use ExtensionLens\Tests\Support\MockedAiProviderFactory;
+use Opis\JsonSchema\Validator;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\ApplicationTester;
+
+final class AnalyzeCommandTest extends TestCase
+{
+    public function testHelpDescribesImplementedLocalSourceAnalysis(): void
+    {
+        $description = (new ApplicationFactory())->create()->find('analyze')->getDescription();
+
+        self::assertStringContainsString('statically supported platform declarations', $description);
+        self::assertStringNotContainsString('not yet available', $description);
+    }
+
+    public function testAnalyzeCommandPrintsSourceReportForExistingDirectory(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $exitCode = $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticPromotion']);
+
+        $display = $tester->getDisplay();
+        $report = json_decode($display, true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame(0, $exitCode);
+        self::assertSame('4.0.0', $report['schema_version']);
+        self::assertSame('SHOPWARE_INTEGRATION_ANALYSIS', $report['analysis']['stage']);
+        self::assertSame('PARTIAL', $report['analysis']['status']);
+        self::assertSame('fixtures/shopware/SyntheticPromotion', $report['target']);
+        self::assertNotEmpty($report['source_index']['files']);
+        self::assertNotEmpty($report['facts']);
+    }
+
+    public function testStaticSemanticModeIsOptInAndProducesV5WithoutChangingDefault(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration']));
+        self::assertSame('4.0.0', json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR)['schema_version']);
+
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static']));
+        $display = $tester->getDisplay();
+        $report = json_decode($display, true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('5.0.0', $report['schema_version']);
+        self::assertSame('SEMANTIC_ANALYSIS', $report['analysis']['stage']);
+        self::assertNotEmpty($report['semantic']['capabilities']);
+        self::assertNotEmpty($report['semantic']['relationships']);
+        self::assertNotEmpty($report['facts']);
+        foreach ([...$report['semantic']['capabilities'], ...$report['semantic']['relationships']] as $record) {
+            foreach ($record['supporting_fact_ids'] as $factId) {
+                self::assertContains($factId, array_column($report['facts'], 'id'));
+            }
+        }
+    }
+
+    public function testStaticSemanticModeWithSourceOnlySelectionMakesNoPlatformClaims(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--platform' => 'none', '--semantic' => 'static']));
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('5.0.0', $report['schema_version']);
+        self::assertSame('NOT_ANALYZED', $report['semantic']['coverage']['status']);
+        self::assertSame([], $report['semantic']['capabilities']);
+        self::assertSame([], $report['semantic']['relationships']);
+    }
+
+    public function testAiModeRequiresExplicitAuthorizationForBothContextModes(): void
+    {
+        foreach (['facts-only', 'selected-source'] as $context) {
+            $tester = new ApplicationTester((new ApplicationFactory())->create());
+            self::assertSame(2, $tester->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model', '--ai-context' => $context,
+            ]));
+            self::assertStringContainsString('explicit --allow-ai-transmission', $tester->getDisplay());
+        }
+    }
+
+    public function testAiOutputTokenLimitBelowProviderMinimumIsRejectedAsInvalidInput(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+        $exitCode = $tester->run([
+            'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration',
+            '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+            '--ai-preview' => true, '--ai-max-output-tokens' => '15',
+        ]);
+
+        self::assertSame(2, $exitCode);
+        self::assertStringContainsString('AI context limits must be valid integers', $tester->getDisplay());
+    }
+
+    public function testAiPreviewIsOfflineAndProducesValidatedV6ContextInventory(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+        $exitCode = $tester->run([
+            'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration',
+            '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+            '--ai-context' => 'selected-source', '--ai-preview' => true,
+        ]);
+        $display = $tester->getDisplay();
+        $report = json_decode($display, true, flags: JSON_THROW_ON_ERROR);
+        $schema = json_decode(file_get_contents(__DIR__ . '/../../docs/schemas/report-v6.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame(0, $exitCode);
+        self::assertSame('6.0.0', $report['schema_version']);
+        self::assertSame('PREVIEW', $report['ai']['status']);
+        self::assertFalse($report['ai']['transmission']['authorized']);
+        self::assertFalse($report['ai']['transmission']['attempted']);
+        self::assertNotEmpty($report['ai']['context_coverage']['selected_files']);
+        self::assertTrue((new Validator())->validate(json_decode($display, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+    }
+
+    public function testInspectableAiPreviewIncludesTheExactSanitizedContextWithoutContactingProvider(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+        $exitCode = $tester->run([
+            'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration',
+            '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+            '--ai-context' => 'selected-source', '--ai-preview' => true, '--ai-preview-context' => true,
+        ]);
+        $display = $tester->getDisplay();
+        $report = json_decode($display, true, flags: JSON_THROW_ON_ERROR);
+        $preview = $report['ai']['preview_context'];
+        $schema = json_decode(file_get_contents(__DIR__ . '/../../docs/schemas/report-v6.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame(0, $exitCode);
+        self::assertSame(hash('sha256', $preview['context_json']), $preview['sha256']);
+        self::assertSame($preview['context_bytes'], strlen($preview['context_json']));
+        self::assertNotEmpty($preview['selected_fact_ids']);
+        self::assertNotEmpty($preview['selected_excerpts']);
+        self::assertSame(2048, $preview['limits']['max_output_tokens']);
+        self::assertSame(32768, $preview['limits']['max_provider_request_bytes']);
+        self::assertStringContainsString('$this->repository->search($id)', $display);
+        self::assertTrue((new Validator())->validate(json_decode($display, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+    }
+
+    public function testUnavailableUpstreamProducesSchemaValidNotAnalyzedAiReportWithoutProvider(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+        $target = sys_get_temp_dir() . '/extension-lens-ai-empty-' . bin2hex(random_bytes(5));
+        mkdir($target);
+        $exitCode = $tester->run([
+            'command' => 'analyze', 'target' => $target,
+            '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+            '--allow-ai-transmission' => true,
+        ]);
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        rmdir($target);
+        $schema = json_decode(file_get_contents(__DIR__ . '/../../docs/schemas/report-v6.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame(3, $exitCode);
+        self::assertSame('NOT_ANALYZED', $report['analysis']['upstream_status']);
+        self::assertSame('NOT_ANALYZED', $report['ai']['status']);
+        self::assertFalse($report['ai']['transmission']['attempted']);
+        self::assertSame([], $report['ai']['observations']);
+        self::assertTrue((new Validator())->validate(json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+    }
+
+    public function testBothAiPreviewModesOnEmptyTargetAreSchemaValidAndOffline(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY');
+        try {
+            foreach ([false, true] as $inspectable) {
+                $target = sys_get_temp_dir() . '/extension-lens-ai-empty-preview-' . bin2hex(random_bytes(5));
+                mkdir($target);
+                $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+                $arguments = [
+                    'command' => 'analyze', 'target' => $target,
+                    '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model', '--ai-preview' => true,
+                ];
+                if ($inspectable) {
+                    $arguments['--ai-preview-context'] = true;
+                }
+                $exitCode = $tester->run($arguments);
+                $display = $tester->getDisplay();
+                $report = json_decode($display, true, flags: JSON_THROW_ON_ERROR);
+                $schema = json_decode(file_get_contents(__DIR__ . '/../../docs/schemas/report-v6.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+                self::assertSame(3, $exitCode);
+                self::assertSame('NOT_ANALYZED', $report['analysis']['status']);
+                self::assertSame('NOT_ANALYZED', $report['analysis']['upstream_status']);
+                self::assertSame('PREVIEW', $report['ai']['status']);
+                self::assertFalse($report['ai']['transmission']['authorized']);
+                self::assertFalse($report['ai']['transmission']['attempted']);
+                self::assertSame($inspectable, is_array($report['ai']['preview_context']));
+                self::assertTrue((new Validator())->validate(json_decode($display, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+                rmdir($target);
+            }
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testExplicitAuthorizedAiRequestUsesFakeProviderAndKeepsInterpretationSeparate(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY=fixture-key');
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory()))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+                '--ai-context' => 'facts-only', '--allow-ai-transmission' => true,
+            ]);
+            $display = $tester->getDisplay();
+            $report = json_decode($display, true, flags: JSON_THROW_ON_ERROR);
+            $schema = json_decode(file_get_contents(__DIR__ . '/../../docs/schemas/report-v6.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+            self::assertSame(0, $exitCode);
+            self::assertSame('6.0.0', $report['schema_version']);
+            self::assertSame('mocked', $report['ai']['provider']);
+            self::assertSame('PARTIAL', $report['ai']['status']);
+            self::assertSame([], $report['ai']['context_coverage']['selected_files']);
+            self::assertNotEmpty($report['ai']['observations']);
+            self::assertNotEmpty($report['semantic']['capabilities']);
+            self::assertStringNotContainsString('fixture-key', $tester->getDisplay());
+            self::assertTrue((new Validator())->validate(json_decode($display, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testProviderFailureReturnsFourAndPreservesUpstreamReportWithoutRawDiagnostics(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY=fixture-key');
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+                '--ai-context' => 'facts-only', '--allow-ai-transmission' => true,
+            ]);
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            $schema = json_decode(file_get_contents(__DIR__ . '/../../docs/schemas/report-v6.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+            self::assertSame(4, $exitCode);
+            self::assertSame('FAILED', $report['ai']['status']);
+            self::assertSame('MOCKED_FAILURE', $report['ai']['error_code']);
+            self::assertSame([], $report['ai']['observations']);
+            self::assertNotEmpty($report['facts']);
+            self::assertStringNotContainsString('provider contains confidential diagnostics', $tester->getDisplay());
+            self::assertTrue((new Validator())->validate(json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testNotAnalyzedSemanticReportHasNoClaimsAndKeepsAnalysisExitCode(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $target = sys_get_temp_dir() . '/extension-lens-empty-' . bin2hex(random_bytes(5));
+        self::assertTrue(mkdir($target));
+        try {
+            $exitCode = $tester->run(['command' => 'analyze', 'target' => $target, '--semantic' => 'static']);
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+
+            self::assertSame(3, $exitCode);
+            self::assertSame('NOT_ANALYZED', $report['analysis']['status']);
+            self::assertSame([], $report['semantic']['capabilities']);
+            self::assertSame([], $report['semantic']['relationships']);
+            self::assertSame('NOT_ANALYZED', $report['semantic']['coverage']['status']);
+        } finally {
+            rmdir($target);
+        }
+    }
+
+    public function testAiModeDoesNotRequireCredentialsOrCallProviderWhenUpstreamIsNotAnalyzed(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY');
+        $target = sys_get_temp_dir() . '/extension-lens-ai-empty-' . bin2hex(random_bytes(5));
+        self::assertTrue(mkdir($target));
+        try {
+            $factory = new MockedAiProviderFactory();
+            $tester = new ApplicationTester((new ApplicationFactory($factory))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze', 'target' => $target,
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+                '--allow-ai-transmission' => true,
+            ]);
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+
+            self::assertSame(3, $exitCode);
+            self::assertSame('NOT_ANALYZED', $report['ai']['status']);
+            self::assertSame([], $report['ai']['observations']);
+            self::assertSame([], $report['ai']['unknowns']);
+            self::assertFalse($report['ai']['transmission']['attempted']);
+        } finally {
+            rmdir($target);
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testEmptyTargetReturnsInvalidInputExitCode(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+
+        self::assertSame(2, $tester->run(['command' => 'analyze', 'target' => " \t"]));
+    }
+
+    public function testPlatformCanBeDisabledAndUnknownPlatformIsInvalidInput(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $exitCode = $tester->run([
+            'command' => 'analyze',
+            'target' => 'fixtures/shopware/SyntheticPromotion',
+            '--platform' => 'none',
+        ]);
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(0, $exitCode);
+        self::assertSame('none', $report['platform']['selection']);
+        self::assertSame('SOURCE_INDEX', $report['analysis']['stage']);
+        self::assertSame([], $report['platform']['services']);
+        self::assertSame([], $report['platform']['routes']);
+        self::assertSame([], $report['platform']['scheduled_tasks']);
+        self::assertSame([], $report['platform']['services']);
+
+        $invalid = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(2, $invalid->run([
+            'command' => 'analyze',
+            'target' => 'fixtures/shopware/SyntheticPromotion',
+            '--platform' => 'unknown',
+        ]));
+        self::assertStringContainsString('platform must be one of', $invalid->getDisplay());
+    }
+
+    public function testTargetIsPreservedAsRawJsonWithAnsiEnabled(): void
+    {
+        $parent = sys_get_temp_dir() . '/extension-<error>risk & café<';
+        $target = $parent . '/error>-\u{001B}[31m-' . bin2hex(random_bytes(6));
+        self::assertTrue(mkdir($parent));
+        self::assertTrue(mkdir($target));
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        try {
+            $exitCode = $tester->run([
+                'command' => 'analyze',
+                'target' => $target,
+                '--ansi' => true,
+            ]);
+
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+
+            self::assertSame(3, $exitCode);
+            self::assertSame($target, $report['target']);
+        } finally {
+            rmdir($target);
+            rmdir($parent);
+        }
+    }
+}

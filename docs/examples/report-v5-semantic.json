@@ -10,13 +10,13 @@
     "coverage": {
         "visited_entries": 21,
         "indexed_files": 13,
-        "indexed_bytes": 6136,
+        "indexed_bytes": 6609,
         "php_files": 10,
         "parsed_php_files": 10,
         "parse_error_php_files": 0,
         "excluded_entries": 0,
         "limit_issues": 0,
-        "facts": 108,
+        "facts": 110,
         "unresolved_references": 1,
         "platform_facts": 38,
         "platform_unresolved": 1,
@@ -44,9 +44,9 @@
             {
                 "path": "src/Controller/Controller.php",
                 "type": "PHP",
-                "size": 375,
-                "sha256": "db58ef653ca63d2647749680fc3a46d58c73c22fd48ee4561e5663a36afeb96b",
-                "line_count": 16,
+                "size": 848,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58",
+                "line_count": 33,
                 "state": "PARSED"
             },
             {
@@ -486,7 +486,7 @@
                 "scope": [
                     "store-api"
                 ],
-                "fact_id": "fact-44a3575ca5ce8c28a6868ca6485da5d75c0dbd94a62378b840e3ca233a3a083e"
+                "fact_id": "fact-31d26bcd232662ddba79d3613622924a42bc0e2b49a97332cc8162c92a709fef"
             },
             {
                 "controller": "Fixture\\SyntheticIntegration\\Controller",
@@ -510,7 +510,7 @@
                 "scope": [
                     "store-api"
                 ],
-                "fact_id": "fact-482108c35f6b1b56952d3c694462c1ce74b38fadeda0d4767de9eac3e3ee3ad9"
+                "fact_id": "fact-a49add590857d04080f9db703cb90ec19ed1a383b1b4a2ffea3e0d23c79625de"
             }
         ],
         "route_imports": [
@@ -723,60 +723,74 @@
             "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
         },
         {
-            "id": "ev-eebd3f6d727d50f72bdd7c18a87259f217a43c16679750e59086cd9d369b8839",
+            "id": "ev-a65eb712c5b012b6fb91cac58c54063c9c2a7f4a80f77ae279cd534c6f739a98",
             "path": "src/Controller/Controller.php",
             "start_line": 5,
-            "end_line": 16,
-            "sha256": "db58ef653ca63d2647749680fc3a46d58c73c22fd48ee4561e5663a36afeb96b"
+            "end_line": 33,
+            "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
         },
         {
-            "id": "ev-d2a085c0a2054d3ecebf59fe2f277f7f207ca63a56f593d344ed75c18daff50c",
+            "id": "ev-85da8ecca5acbd22b32a9aee816e215b4cfb2cabf3c75f091864523a86916acf",
             "path": "src/Controller/Controller.php",
             "start_line": 7,
             "end_line": 7,
-            "sha256": "db58ef653ca63d2647749680fc3a46d58c73c22fd48ee4561e5663a36afeb96b"
+            "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
         },
         {
-            "id": "ev-2d4d01a91d86b8734a69992eca921e25dfe0644b184d1cf6ea659320709936ab",
+            "id": "ev-775212e1055a1cd474c29221095fba95374abb9dc49bcd884a8f0abb8519afb1",
             "path": "src/Controller/Controller.php",
             "start_line": 9,
             "end_line": 9,
-            "sha256": "db58ef653ca63d2647749680fc3a46d58c73c22fd48ee4561e5663a36afeb96b"
+            "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
         },
         {
-            "id": "ev-3aa57cc975b9344f5b06d93cc5c492a3d08e86014a95a20de438e42936426ecf",
-            "path": "src/Controller/Controller.php",
-            "start_line": 9,
-            "end_line": 16,
-            "sha256": "db58ef653ca63d2647749680fc3a46d58c73c22fd48ee4561e5663a36afeb96b"
-        },
-        {
-            "id": "ev-b726e94b85702a8012a277ac94dbea536001de0f0a7d8f5fab31ab00e7a75e3d",
+            "id": "ev-8176a8c489af5f493634610ae5fa0c618802175ee4c5b72ede56aef35ad72e77",
             "path": "src/Controller/Controller.php",
             "start_line": 9,
             "end_line": 9,
-            "sha256": "db58ef653ca63d2647749680fc3a46d58c73c22fd48ee4561e5663a36afeb96b"
+            "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
         },
         {
-            "id": "ev-49cfaae3b19e1b3ac2f3d61e09cad87b988de95780bfea817b7b31cb59f62033",
+            "id": "ev-e20f49aa2e87488e2536fe3254188ee072f05f19dd3e2992cbade27df368bb52",
+            "path": "src/Controller/Controller.php",
+            "start_line": 9,
+            "end_line": 33,
+            "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+        },
+        {
+            "id": "ev-45873536ac4ece0bd1b21b6fcf7e7eacfbf566edcdbccdbbd64556814b43f3b0",
+            "path": "src/Controller/Controller.php",
+            "start_line": 12,
+            "end_line": 32,
+            "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+        },
+        {
+            "id": "ev-479e5b68b2c8c871a9dcef01a8600739394b0cc7edcd69e64ee5a2820b7beebe",
             "path": "src/Controller/Controller.php",
             "start_line": 12,
             "end_line": 12,
-            "sha256": "db58ef653ca63d2647749680fc3a46d58c73c22fd48ee4561e5663a36afeb96b"
+            "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
         },
         {
-            "id": "ev-cde88584762ca415267a78979937e7954dc1427a7099488c7016efd84d9fbf8c",
-            "path": "src/Controller/Controller.php",
-            "start_line": 12,
-            "end_line": 15,
-            "sha256": "db58ef653ca63d2647749680fc3a46d58c73c22fd48ee4561e5663a36afeb96b"
-        },
-        {
-            "id": "ev-d1520db286b4af8a7c2f7ae463bffe1f1117ad2cdcb5ca76fef6c9b4d69a643a",
+            "id": "ev-c296a8cda8b777f78a3043da1aa82cfcd2eaf6cda347def1360c78de85c114f3",
             "path": "src/Controller/Controller.php",
             "start_line": 12,
             "end_line": 12,
-            "sha256": "db58ef653ca63d2647749680fc3a46d58c73c22fd48ee4561e5663a36afeb96b"
+            "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+        },
+        {
+            "id": "ev-548762f4eb401d954d7033868f53dbde81e0c2d8f9d1075cc0be40bad1522b1c",
+            "path": "src/Controller/Controller.php",
+            "start_line": 15,
+            "end_line": 17,
+            "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+        },
+        {
+            "id": "ev-38f367a1ab7be5c54c6b7698d6770ec661bb9c2269b95b3c92726a9c0a68a411",
+            "path": "src/Controller/Controller.php",
+            "start_line": 31,
+            "end_line": 31,
+            "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
         },
         {
             "id": "ev-f8a6ab25992550e28353e6dda14cd2159c6ebdcfcf951b1a618228e1e3d33daf",
@@ -1435,20 +1449,6 @@
             }
         },
         {
-            "id": "fact-0d039f3fb7c4728b30344f0103058768a87526afad905c2d9bc50b166fcb0eb2",
-            "kind": "ATTRIBUTE",
-            "name": "Symfony\\Component\\Routing\\Attribute\\Route",
-            "classification": "DIRECT_CODE_FACT",
-            "evidence_id": "ev-2d4d01a91d86b8734a69992eca921e25dfe0644b184d1cf6ea659320709936ab",
-            "details": {
-                "owner_kind": "CLASS",
-                "owner": "Fixture\\SyntheticIntegration\\Controller",
-                "original_name": "Route",
-                "resolved_name": "Symfony\\Component\\Routing\\Attribute\\Route",
-                "resolution": "STATIC"
-            }
-        },
-        {
             "id": "fact-0f0c7f19522172f05251118f29ebad52b4355d4d013cddc352627350be473d60",
             "kind": "CLASS",
             "name": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
@@ -1550,16 +1550,6 @@
             }
         },
         {
-            "id": "fact-2f09b8bec73a197970ffc6a029cba27ae341d171696b49021c00c4212b6c974f",
-            "kind": "METHOD",
-            "name": "show",
-            "classification": "DIRECT_CODE_FACT",
-            "evidence_id": "ev-cde88584762ca415267a78979937e7954dc1427a7099488c7016efd84d9fbf8c",
-            "details": {
-                "owner": "Fixture\\SyntheticIntegration\\Controller"
-            }
-        },
-        {
             "id": "fact-2f52c36e6c4b34a32fac8648df0c52e76d80eb61cf726c89ed8c4e0abc0cf53c",
             "kind": "ATTRIBUTE",
             "name": "Symfony\\Component\\Console\\Attribute\\AsCommand",
@@ -1571,6 +1561,25 @@
                 "original_name": "AsCommand",
                 "resolved_name": "Symfony\\Component\\Console\\Attribute\\AsCommand",
                 "resolution": "STATIC"
+            }
+        },
+        {
+            "id": "fact-31d26bcd232662ddba79d3613622924a42bc0e2b49a97332cc8162c92a709fef",
+            "kind": "ROUTE_DECLARATION",
+            "name": "fixture.synthetic.item",
+            "classification": "DIRECT_CODE_FACT",
+            "evidence_id": "ev-479e5b68b2c8c871a9dcef01a8600739394b0cc7edcd69e64ee5a2820b7beebe",
+            "details": {
+                "controller": "Fixture\\SyntheticIntegration\\Controller",
+                "method": "show",
+                "name": "fixture.synthetic.item",
+                "path": "/item",
+                "methods": [
+                    "GET"
+                ],
+                "scope": [
+                    "store-api"
+                ]
             }
         },
         {
@@ -1598,15 +1607,12 @@
             }
         },
         {
-            "id": "fact-3502415199f4ba04641b7f16df00d479349e57a4556a98b1ceade82dcd68d5a2",
-            "kind": "IMPORT_CLASS",
-            "name": "Symfony\\Component\\Routing\\Attribute\\Route",
+            "id": "fact-37833f1f83652b95d8671a8b3d40af1cb902a099731f11611111f1aa8c8577be",
+            "kind": "METHOD_CALL",
+            "name": "search",
             "classification": "DIRECT_CODE_FACT",
-            "evidence_id": "ev-d2a085c0a2054d3ecebf59fe2f277f7f207ca63a56f593d344ed75c18daff50c",
+            "evidence_id": "ev-38f367a1ab7be5c54c6b7698d6770ec661bb9c2269b95b3c92726a9c0a68a411",
             "details": {
-                "original_name": "Symfony\\Component\\Routing\\Attribute\\Route",
-                "resolved_name": "Symfony\\Component\\Routing\\Attribute\\Route",
-                "alias": "Route",
                 "resolution": "STATIC"
             }
         },
@@ -1645,25 +1651,6 @@
             }
         },
         {
-            "id": "fact-44a3575ca5ce8c28a6868ca6485da5d75c0dbd94a62378b840e3ca233a3a083e",
-            "kind": "ROUTE_DECLARATION",
-            "name": "fixture.synthetic.item",
-            "classification": "DIRECT_CODE_FACT",
-            "evidence_id": "ev-d1520db286b4af8a7c2f7ae463bffe1f1117ad2cdcb5ca76fef6c9b4d69a643a",
-            "details": {
-                "controller": "Fixture\\SyntheticIntegration\\Controller",
-                "method": "show",
-                "name": "fixture.synthetic.item",
-                "path": "/item",
-                "methods": [
-                    "GET"
-                ],
-                "scope": [
-                    "store-api"
-                ]
-            }
-        },
-        {
             "id": "fact-47e3017fcc2ada07ab0ebcd8e1792fc444fc2cd01433f5433891a603776cbbac",
             "kind": "SERVICE_DECLARATION",
             "name": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
@@ -1673,23 +1660,6 @@
                 "service_kind": "SERVICE",
                 "class": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
                 "abstract": false
-            }
-        },
-        {
-            "id": "fact-482108c35f6b1b56952d3c694462c1ce74b38fadeda0d4767de9eac3e3ee3ad9",
-            "kind": "ROUTE_DECLARATION",
-            "name": "/fixture",
-            "classification": "DIRECT_CODE_FACT",
-            "evidence_id": "ev-b726e94b85702a8012a277ac94dbea536001de0f0a7d8f5fab31ab00e7a75e3d",
-            "details": {
-                "controller": "Fixture\\SyntheticIntegration\\Controller",
-                "method": null,
-                "name": null,
-                "path": "/fixture",
-                "methods": [],
-                "scope": [
-                    "store-api"
-                ]
             }
         },
         {
@@ -1919,6 +1889,18 @@
             "details": {}
         },
         {
+            "id": "fact-7bacd096c9624ac94490b11641de44025674f84af28ba1a39b3f2a9056510b61",
+            "kind": "CLASS",
+            "name": "Fixture\\SyntheticIntegration\\Controller",
+            "classification": "DIRECT_CODE_FACT",
+            "evidence_id": "ev-e20f49aa2e87488e2536fe3254188ee072f05f19dd3e2992cbade27df368bb52",
+            "details": {
+                "original_name": "Controller",
+                "resolved_name": "Fixture\\SyntheticIntegration\\Controller",
+                "resolution": "STATIC"
+            }
+        },
+        {
             "id": "fact-7c4a6ff52c7a34733d8c08bbb40e8968101453efb03fee711c2d0975673a1d3e",
             "kind": "IMPORT_CLASS",
             "name": "Shopware\\Core\\Framework\\Plugin\\Context\\InstallContext",
@@ -1930,6 +1912,14 @@
                 "alias": "InstallContext",
                 "resolution": "STATIC"
             }
+        },
+        {
+            "id": "fact-7cace6e6d30dd85983888cf86c4b3272fbb55f32dc398c35de7917d4f018a290",
+            "kind": "CONDITION",
+            "name": "Stmt_If",
+            "classification": "DIRECT_CODE_FACT",
+            "evidence_id": "ev-548762f4eb401d954d7033868f53dbde81e0c2d8f9d1075cc0be40bad1522b1c",
+            "details": {}
         },
         {
             "id": "fact-7e8f8c3533b0e34313a3d317625ec5579ee0062d0166f1e7b8b3e06aed159ca4",
@@ -2125,6 +2115,33 @@
             }
         },
         {
+            "id": "fact-a25c943652e1546246a1dceed38562198d65dd6e2e217df0e190656a0f8af2ef",
+            "kind": "METHOD",
+            "name": "show",
+            "classification": "DIRECT_CODE_FACT",
+            "evidence_id": "ev-45873536ac4ece0bd1b21b6fcf7e7eacfbf566edcdbccdbbd64556814b43f3b0",
+            "details": {
+                "owner": "Fixture\\SyntheticIntegration\\Controller"
+            }
+        },
+        {
+            "id": "fact-a49add590857d04080f9db703cb90ec19ed1a383b1b4a2ffea3e0d23c79625de",
+            "kind": "ROUTE_DECLARATION",
+            "name": "/fixture",
+            "classification": "DIRECT_CODE_FACT",
+            "evidence_id": "ev-8176a8c489af5f493634610ae5fa0c618802175ee4c5b72ede56aef35ad72e77",
+            "details": {
+                "controller": "Fixture\\SyntheticIntegration\\Controller",
+                "method": null,
+                "name": null,
+                "path": "/fixture",
+                "methods": [],
+                "scope": [
+                    "store-api"
+                ]
+            }
+        },
+        {
             "id": "fact-afd1e1e9d51c2cb0ac60acb60aae9a8a0604116110f57acc0fc3fe24cfd4fda3",
             "kind": "METHOD",
             "name": "getDefinitionClass",
@@ -2165,6 +2182,19 @@
             "details": {}
         },
         {
+            "id": "fact-b900c1971826bd196ed2dbec7c03ad1731b2e397352b0b922203ddb96c7cd4ab",
+            "kind": "IMPORT_CLASS",
+            "name": "Symfony\\Component\\Routing\\Attribute\\Route",
+            "classification": "DIRECT_CODE_FACT",
+            "evidence_id": "ev-85da8ecca5acbd22b32a9aee816e215b4cfb2cabf3c75f091864523a86916acf",
+            "details": {
+                "original_name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                "resolved_name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                "alias": "Route",
+                "resolution": "STATIC"
+            }
+        },
+        {
             "id": "fact-ba4b26935f768d3631d4159f7cc82e71e430fe6a011f07ce3b83aacb98cd2f9c",
             "kind": "IMPORT_CLASS",
             "name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityDefinition",
@@ -2174,20 +2204,6 @@
                 "original_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityDefinition",
                 "resolved_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityDefinition",
                 "alias": "EntityDefinition",
-                "resolution": "STATIC"
-            }
-        },
-        {
-            "id": "fact-bd571e8df9c5d18a0775166eab90230ddefdc573e2558513089a37d3a09a0272",
-            "kind": "ATTRIBUTE",
-            "name": "Symfony\\Component\\Routing\\Attribute\\Route",
-            "classification": "DIRECT_CODE_FACT",
-            "evidence_id": "ev-49cfaae3b19e1b3ac2f3d61e09cad87b988de95780bfea817b7b31cb59f62033",
-            "details": {
-                "owner_kind": "METHOD",
-                "owner": "Fixture\\SyntheticIntegration\\Controller::show",
-                "original_name": "Route",
-                "resolved_name": "Symfony\\Component\\Routing\\Attribute\\Route",
                 "resolution": "STATIC"
             }
         },
@@ -2405,6 +2421,16 @@
             }
         },
         {
+            "id": "fact-db4cadff2311dd1124361bca9b13e4e5b5d86db3436e0648e0f44a64e7ef7cf1",
+            "kind": "NAMESPACE",
+            "name": "Fixture\\SyntheticIntegration",
+            "classification": "DIRECT_CODE_FACT",
+            "evidence_id": "ev-a65eb712c5b012b6fb91cac58c54063c9c2a7f4a80f77ae279cd534c6f739a98",
+            "details": {
+                "resolution": "STATIC"
+            }
+        },
+        {
             "id": "fact-dd1975ce711415c33b9d465681a90f602ab29a6015fe2cde5a10b66a6fb74d7c",
             "kind": "NAMESPACE",
             "name": "Fixture\\SyntheticIntegration\\Scheduled",
@@ -2435,16 +2461,6 @@
                 "original_name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTaskHandler",
                 "resolved_name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTaskHandler",
                 "alias": "ScheduledTaskHandler",
-                "resolution": "STATIC"
-            }
-        },
-        {
-            "id": "fact-e25c09d3f0a4fc926a8f4024d8de64cb786774f65ccaa6c7798b8f860cc41e49",
-            "kind": "NAMESPACE",
-            "name": "Fixture\\SyntheticIntegration",
-            "classification": "DIRECT_CODE_FACT",
-            "evidence_id": "ev-eebd3f6d727d50f72bdd7c18a87259f217a43c16679750e59086cd9d369b8839",
-            "details": {
                 "resolution": "STATIC"
             }
         },
@@ -2518,6 +2534,20 @@
             }
         },
         {
+            "id": "fact-ec9a87029b81374550872212567841827e062950a3bf4fb471dcb77a24bf88d8",
+            "kind": "ATTRIBUTE",
+            "name": "Symfony\\Component\\Routing\\Attribute\\Route",
+            "classification": "DIRECT_CODE_FACT",
+            "evidence_id": "ev-775212e1055a1cd474c29221095fba95374abb9dc49bcd884a8f0abb8519afb1",
+            "details": {
+                "owner_kind": "CLASS",
+                "owner": "Fixture\\SyntheticIntegration\\Controller",
+                "original_name": "Route",
+                "resolved_name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                "resolution": "STATIC"
+            }
+        },
+        {
             "id": "fact-ecaf55e14e6cd4399db7a32db1a1ed83c6fcf524d8f198884ed5210d71b5bffc",
             "kind": "CLASS",
             "name": "Fixture\\SyntheticIntegration\\SyntheticIntegration",
@@ -2569,6 +2599,20 @@
             }
         },
         {
+            "id": "fact-f56a52882837538c7ce203e45d2d2969fd40b79b390ebbbbc410f3fd49a9ef1d",
+            "kind": "ATTRIBUTE",
+            "name": "Symfony\\Component\\Routing\\Attribute\\Route",
+            "classification": "DIRECT_CODE_FACT",
+            "evidence_id": "ev-c296a8cda8b777f78a3043da1aa82cfcd2eaf6cda347def1360c78de85c114f3",
+            "details": {
+                "owner_kind": "METHOD",
+                "owner": "Fixture\\SyntheticIntegration\\Controller::show",
+                "original_name": "Route",
+                "resolved_name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                "resolution": "STATIC"
+            }
+        },
+        {
             "id": "fact-f72d437ad7d5b67f5e7578925cfc1d239dc700e47c7b960fccbfd7957f93118d",
             "kind": "METHOD_CALL",
             "name": "activate",
@@ -2599,18 +2643,6 @@
             "evidence_id": "ev-519d6d1b092d99b60175933ed2af17c5cefd18f2812ad620f010f81ce70b0613",
             "details": {
                 "owner": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler"
-            }
-        },
-        {
-            "id": "fact-fe5ff4d627c5fe901a32dd300539a89ee240c2c09afe68ec64f2e1f95705b2e1",
-            "kind": "CLASS",
-            "name": "Fixture\\SyntheticIntegration\\Controller",
-            "classification": "DIRECT_CODE_FACT",
-            "evidence_id": "ev-3aa57cc975b9344f5b06d93cc5c492a3d08e86014a95a20de438e42936426ecf",
-            "details": {
-                "original_name": "Controller",
-                "resolved_name": "Fixture\\SyntheticIntegration\\Controller",
-                "resolution": "STATIC"
             }
         }
     ],
@@ -2660,6 +2692,20 @@
                 ],
                 "supporting_fact_ids": [
                     "fact-bf9673fc17ca8219b6e91289b62f753e90729c7ce3135db6e1062e2f4983c005"
+                ],
+                "limitations": []
+            },
+            {
+                "id": "cap-273be2fc4c8e40ca9ca6bd23f974ca8c214fa648",
+                "category": "HTTP_ENTRY_POINT",
+                "title": "HTTP entry point",
+                "description": "Route on Fixture\\SyntheticIntegration\\Controller::show declares name fixture.synthetic.item and path /item with HTTP methods GET.",
+                "related_components": [
+                    "Fixture\\SyntheticIntegration\\Controller::show",
+                    "fixture.synthetic.item"
+                ],
+                "supporting_fact_ids": [
+                    "fact-31d26bcd232662ddba79d3613622924a42bc0e2b49a97332cc8162c92a709fef"
                 ],
                 "limitations": []
             },
@@ -2753,20 +2799,6 @@
                 "limitations": []
             },
             {
-                "id": "cap-e18410f0c3c8c2493e618b0c193b397ca1832d79",
-                "category": "HTTP_ENTRY_POINT",
-                "title": "HTTP entry point",
-                "description": "Route on Fixture\\SyntheticIntegration\\Controller::show declares name fixture.synthetic.item and path /item with HTTP methods GET.",
-                "related_components": [
-                    "Fixture\\SyntheticIntegration\\Controller::show",
-                    "fixture.synthetic.item"
-                ],
-                "supporting_fact_ids": [
-                    "fact-44a3575ca5ce8c28a6868ca6485da5d75c0dbd94a62378b840e3ca233a3a083e"
-                ],
-                "limitations": []
-            },
-            {
                 "id": "cap-fdb41f3f5ca5f3bf8cf8a0626797b12cedef2b0a",
                 "category": "CLI_COMMAND",
                 "title": "CLI command",
@@ -2835,6 +2867,19 @@
                 ]
             },
             {
+                "id": "rel-67aaf25528fb80b04d68217b1157e10cd1e5d176",
+                "kind": "CONTROLLER_ROUTE",
+                "from": "Fixture\\SyntheticIntegration\\Controller::show",
+                "to": "fixture.synthetic.item",
+                "description": "Controller method declares this route.",
+                "supporting_fact_ids": [
+                    "fact-31d26bcd232662ddba79d3613622924a42bc0e2b49a97332cc8162c92a709fef"
+                ],
+                "limitations": [
+                    "This records a static declaration and does not establish runtime execution."
+                ]
+            },
+            {
                 "id": "rel-80fc351a15d324880bdcf120d1f1c75bf4927b2e",
                 "kind": "SUBSCRIBER_HANDLER",
                 "from": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
@@ -2857,19 +2902,6 @@
                 "supporting_fact_ids": [
                     "fact-70604bd624b7564bb4fe348c1658fd1fd4a88ec76058fda81e18d2e5e7947f39",
                     "fact-802d23bc2cdd580b0442fe2825dccc716e98453a2fb26ed86ed529f5ad19a7bf"
-                ],
-                "limitations": [
-                    "This records a static declaration and does not establish runtime execution."
-                ]
-            },
-            {
-                "id": "rel-d39dcc9d37a7febd3d761a9a0104482053da59c7",
-                "kind": "CONTROLLER_ROUTE",
-                "from": "Fixture\\SyntheticIntegration\\Controller::show",
-                "to": "fixture.synthetic.item",
-                "description": "Controller method declares this route.",
-                "supporting_fact_ids": [
-                    "fact-44a3575ca5ce8c28a6868ca6485da5d75c0dbd94a62378b840e3ca233a3a083e"
                 ],
                 "limitations": [
                     "This records a static declaration and does not establish runtime execution."

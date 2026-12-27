@@ -5,6 +5,13 @@
 - Finalize documentation for accepted and frozen report contract 4.0.0, including the supported scheduled-task handler method.
 - Add opt-in deterministic semantic capability observations and explicit component relationships in accepted, frozen report contract 5.0.0.
 
+## EL-005B — accepted
+
+- Add an explicit opt-in AI interpretation pipeline with bounded facts-only and selected-source context, offline preview, response evidence validation, and accepted, frozen report contract 6.0.0.
+- Add an optional OpenAI Responses API adapter without an AI SDK; automated tests use deterministic fake output and mocked HTTP transport.
+- Add inspectable sanitized context preview, sensitive directory and credential filtering, explicit excerpt identities/ranges, relationship-backed method implementation selection, output-token bounds, and accurate request-attempt and AI coverage status.
+- EL-005B-FIX-002: redact authorization schemes and opaque credentials together, preserve line breaks through multiline secret redaction, allow empty-target previews as `NOT_ANALYZED` upstream plus AI `PREVIEW`, enforce the Responses API's 16-token minimum, and qualify transport deadline guarantees by backend.
+
 ## Previous — EL-004B
 
 ## Unreleased — EL-004B

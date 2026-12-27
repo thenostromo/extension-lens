@@ -18,14 +18,17 @@ The command scans a local directory without executing its code. PHP files are pa
 
 Contract 4.0.0 represents the implemented static subset. Findings do not establish effective container configuration, runtime route availability, command execution, scheduled-task dispatch, migration execution, database state, or complete DAL schemas. See [the report contract](docs/report-contract-v4.md) for precise record shapes and limits.
 
-Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is accepted and frozen; contracts and schemas 1.0.0–5.0.0 remain immutable.
+Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is accepted and frozen; contracts and schemas 1.0.0–5.0.0 remain immutable. Contract 6.0.0 adds an accepted, frozen, opt-in AI interpretation path that requires explicit transmission authorization. Default and static semantic analysis remain offline.
 
 ```sh
 ./bin/extension-lens analyze ./plugin --platform=auto
 ./bin/extension-lens analyze ./plugin --platform=shopware
 ./bin/extension-lens analyze ./plugin --platform=none
 ./bin/extension-lens analyze ./plugin --semantic=static
+./bin/extension-lens analyze ./plugin --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-context=facts-only --ai-preview
 ```
+
+AI transmission is opt-in and requires `--allow-ai-transmission` plus `OPENAI_API_KEY`. `--ai-preview` shows metadata only; add `--ai-preview-context` to inspect the exact sanitized provider context without credentials or network access. Review detailed preview output before sending proprietary source. AI output is an interpretation and may be incorrect; see [report contract 6.0.0](docs/report-contract-v6.md) for context selection and privacy limits.
 
 Scanner exclusions, limits, coverage, and the precise report fields are documented in [report contract v2](docs/report-contract-v2.md) and [report contract v3](docs/report-contract-v3.md). Version 3 documents platform detection, plugin metadata, XML service/configuration declarations, subscriber registrations, evidence, and unresolved static constructs.
 
@@ -53,7 +56,7 @@ See [architecture](docs/architecture.md), the [report contract](docs/report-cont
 
 ## Scope
 
-EL-004B reports a bounded static subset of XML, YAML, and PHP service configuration plus routes, commands, scheduled tasks, migrations, DAL declarations, and plugin lifecycle overrides. It does not execute target code, instantiate a container, prove runtime registration or compatibility, infer effective configuration values, or interpret business logic. AI and QA scenario generation remain out of scope. ExtensionLens complements code quality tools and does not replace them.
+EL-004B reports a bounded static subset of XML, YAML, and PHP service configuration plus routes, commands, scheduled tasks, migrations, DAL declarations, and plugin lifecycle overrides. It does not execute target code, instantiate a container, prove runtime registration or compatibility, infer effective configuration values, or interpret business logic. Accepted EL-005B adds opt-in AI interpretation; it does not verify runtime behavior or generate QA scenarios. ExtensionLens complements code quality tools and does not replace them.
 
 ## License
 
