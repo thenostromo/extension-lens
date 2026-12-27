@@ -1,38 +1,144 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×¾tN‹Z–‹­¦ëeŠw¬ÔðýÁ¡À()‘•±…É”¡ÍÑÉ¥Ñ}ÑåÁ•ÌôÄ¤ì()¹…µ•ÍÁ…”áÑ•¹Í¥½¹1•¹ÍqQ•ÍÑÍq±¤ì()ÕÍ”áÑ•¹Í¥½¹1•¹ÍqÁÁ±¥…Ñ¥½¹qÁÁ±¥…Ñ¥½¹…Ñ½Éäì)ÕÍ”A!AU¹¥ÑqÉ…µ•Ý½É­qQ•ÍÑ…Í”ì)ÕÍ”Måµ™½¹åq½µÁ½¹•¹Ñq½¹Í½±•qQ•ÍÑ•ÉqÁÁ±¥…Ñ¥½¹Q•ÍÑ•Èì()™¥¹…°±…ÍÌ¹…±åé•½µµ…¹‘	•¡…Ù¥½ÉQ•ÍÐ•áÑ•¹‘ÌQ•ÍÑ…Í”)ì(€€€ÁÕ‰±¥Œ™Õ¹Ñ¥½¸Ñ•ÍÑ!•±Á•ÍÉ¥‰•Í%µÁ±•µ•¹Ñ•‘1½…±M½ÕÉ•¹…±åÍ¥Ì ¤èÙ½¥(€€€ì(€€€€€€€€‘‘•ÍÉ¥ÁÑ¥½¸€ô€¡¹•ÜÁÁ±¥…Ñ¥½¹…Ñ½Éä ¤¤´ùÉ•…Ñ” ¤´ù™¥¹ …¹…±åé”œ¤´ù•Ñ•ÍÉ¥ÁÑ¥½¸ ¤ì((€€€€€€€Í•±˜èé…ÍÍ•ÉÑMÑÉ¥¹½¹Ñ…¥¹ÍMÑÉ¥¹œ ÍÑ…Ñ¥…±±äÍÕÁÁ½ÉÑ•Á±…Ñ™½É´‘•±…É…Ñ¥½¹Ìœ°€‘‘•ÍÉ¥ÁÑ¥½¸¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑMÑÉ¥¹9½Ñ½¹Ñ…¥¹ÍMÑÉ¥¹œ ¹½Ðå•Ð…Ù…¥±…‰±”œ°€‘‘•ÍÉ¥ÁÑ¥½¸¤ì(€€€ô((€€€ÁÕ‰±¥Œ™Õ¹Ñ¥½¸Ñ•ÍÑ¹…±åé•½µµ…¹‘AÉ¥¹ÑÍM½ÕÉ•I•Á½ÉÑ½Éá¥ÍÑ¥¹¥É•Ñ½Éä ¤èÙ½¥(€€€ì(€€€€€€€€‘Ñ•ÍÑ•È€ô¹•ÜÁÁ±¥…Ñ¥½¹Q•ÍÑ•È ¡¹•ÜÁÁ±¥…Ñ¥½¹…Ñ½Éä ¤¤´ùÉ•…Ñ” ¤¤ì(€€€€€€€€‘•á¥Ñ½‘”€ô€‘Ñ•ÍÑ•È´ùÉÕ¸¡l½µµ…¹œ€ôø€…¹…±åé”œ°€Ñ…É•Ðœ€ôø€™¥áÑÕÉ•Ì½Í¡½ÁÝ…É”½Må¹Ñ¡•Ñ¥AÉ½µ½Ñ¥½¸t¤ì((€€€€€€€€‘É•Á½ÉÐ€ô©Í½¹}‘•½‘” ‘Ñ•ÍÑ•È´ù•Ñ¥ÍÁ±…ä ¤°ÑÉÕ”°™±…Ìè)M=9}Q!I=]}=9}II=H¤ì((€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ” À°€‘•á¥Ñ½‘”¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ” œÐ¸À¸Àœ°€‘É•Á½ÉÑlÍ¡•µ…}Ù•ÉÍ¥½¸t¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ” M!=A]I}%9QIQ%=9}91eM%Lœ°€‘É•Á½ÉÑl…¹…±åÍ¥ÌulÍÑ…”t¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ” AIQ%0œ°€‘É•Á½ÉÑl…¹…±åÍ¥ÌulÍÑ…ÑÕÌt¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ” ™¥áÑÕÉ•Ì½Í¡½ÁÝ…É”½Må¹Ñ¡•Ñ¥AÉ½µ½Ñ¥½¸œ°€‘É•Á½ÉÑlÑ…É•Ðt¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑ9½ÑµÁÑä ‘É•Á½ÉÑlÍ½ÕÉ•}¥¹‘•àul™¥±•Ìt¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑ9½ÑµÁÑä ‘É•Á½ÉÑl™…ÑÌt¤ì(€€€ô((€€€ÁÕ‰±¥Œ™Õ¹Ñ¥½¸Ñ•ÍÑMÑ…Ñ¥M•µ…¹Ñ¥5½‘•%Í=ÁÑ%¹¹‘AÉ½‘Õ•ÍXÕ]¥Ñ¡½ÕÑ¡…¹¥¹•™…Õ±Ð ¤èÙ½¥(€€€ì(€€€€€€€€‘Ñ•ÍÑ•È€ô¹•ÜÁÁ±¥…Ñ¥½¹Q•ÍÑ•È ¡¹•ÜÁÁ±¥…Ñ¥½¹…Ñ½Éä ¤¤´ùÉ•…Ñ” ¤¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ” À°€‘Ñ•ÍÑ•È´ùÉÕ¸¡l½µµ…¹œ€ôø€…¹…±åé”œ°€Ñ…É•Ðœ€ôø€™¥áÑÕÉ•Ì½Í¡½ÁÝ…É”½Må¹Ñ¡•Ñ¥%¹Ñ•É…Ñ¥½¸t¤¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ” œÐ¸À¸Àœ°©Í½¹}‘•½‘” ‘Ñ•ÍÑ•È´ù•Ñ¥ÍÁ±…ä ¤°ÑÉÕ”°™±…Ìè)M=9}Q!I=]}=9}II=H¥lÍ¡•µ…}Ù•ÉÍ¥½¸t¤ì((€€€€€€€€‘Ñ•ÍÑ•È€ô¹•ÜÁÁ±¥…Ñ¥½¹Q•ÍÑ•È ¡¹•ÜÁÁ±¥…Ñ¥½¹…Ñ½Éä ¤¤´ùÉ•…Ñ” ¤¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ” À°€‘Ñ•ÍÑ•È´ùÉÕ¸¡l½µµ…¹œ€ôø€…¹…±åé”œ°€Ñ…É•Ðœ€ôø€™¥áÑÕÉ•Ì½Í¡½ÁÝ…É”½Må¹Ñ¡•Ñ¥%¹Ñ•É…Ñ¥½¸œ°€œ´µÍ•µ…¹Ñ¥Œœ€ôø€ÍÑ…Ñ¥Œt¤¤ì(€€€€€€€€‘É•Á½ÉÐ€ô©Í½¹}‘•½‘” ‘Ñ•ÍÑ•È´ù•Ñ¥ÍÁ±…ä ¤°ÑÉÕ”°™±…Ìè)M=9}Q!I=]}=9}II=H¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ” œÔ¸À¸Àœ°€‘É•Á½Ënt¶‰žËkºwµç]J
-JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	\Ý\‹Oœ[ŠÉØÛÛ[X[™	ÈOˆ	Ø[˜[^™IË	Ý\™Ù]	ÈOˆ	Ùš^\™\ËÜÚÜØ\™KÔÞ[]XÒ[YÜ˜][Û‰Ë	ËK\]›Ü›IÈOˆ	Û›Û™IË	ËK\Ù[X[XÉÈOˆ	ÜÝ]XÉ×JJNÂˆ	™\ÜHœÛÛ—ÙXÛÙJ	\Ý\‹O™Ù]\Ü^J
-KYK›YÜÎˆ”ÓÓ—Õ“Õ×ÓÓ—ÑT”“ÔŠNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	ÍKŒŒ	Ë	™\ÜÉÜØÚ[XWÝ™\œÚ[Û‰×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	Ó“ÕÐSSV‘Q	Ë	™\ÜÉÜÙ[X[XÉ×VÉØÛÝ™\˜YÙI×VÉÜÝ]\É×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ×K	™\ÜÉÜÙ[X[XÉ×VÉØØ\Xš[]Y\É×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ×K	™\ÜÉÜÙ[X[XÉ×VÉÜ™[][ÛœÚ\É×JNÂˆB‚ˆX›XÈ[˜Ý[Ûˆ\Ý›Ý[˜[^™YÙ[X[XÔ™\Ü\Ó›ÐÛZ[\Ð[™ÙY\Ð[˜[\Ú\Ñ^]ÛÙJ
-Nˆ›ÚYˆÂˆ	\Ý\ˆH™]È\XØ][Û•\Ý\Š
-™]È\XØ][Û‘˜XÝÜžJ
-JKO˜Ü™X]J
-JNÂˆ	\™Ù]HÞ\×ÙÙ]Ý[\Ù\Š
-Hˆ	ËÙ^[œÚ[Û‹[[œËY[\KIÈˆš[Œš^
-˜[™ÛWØž]\ÊJJNÂˆÙ[ŽŽ˜\ÜÙ\YJZÙ\Š	\™Ù]
-JNÂˆžHÂˆ	^]ÛÙHH	\Ý\‹Oœ[ŠÉØÛÛ[X[™	ÈOˆ	Ø[˜[^™IË	Ý\™Ù]	ÈOˆ	\™Ù]	ËK\Ù[X[XÉÈOˆ	ÜÝ]XÉ×JNÂˆ	™\ÜHœÛÛ—ÙXÛÙJ	\Ý\‹O™Ù]\Ü^J
-KYK›YÜÎˆ”ÓÓ—Õ“Õ×ÓÓ—ÑT”“ÔŠNÂ‚ˆÙ[ŽŽ˜\ÜÙ\Ø[YJË	^]ÛÙJNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	Ó“ÕÐSSV‘Q	Ë	™\ÜÉØ[˜[\Ú\É×VÉÜÝ]\É×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ×K	™\ÜÉÜÙ[X[XÉ×VÉØØ\Xš[]Y\É×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ×K	™\ÜÉÜÙ[X[XÉ×VÉÜ™[][ÛœÚ\É×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	Ó“ÕÐSSV‘Q	Ë	™\ÜÉÜÙ[X[XÉ×VÉØÛÝ™\˜YÙI×VÉÜÝ]\É×JNÂˆHš[˜[HÂˆ›Y\Š	\™Ù]
-NÂˆBˆB‚ˆX›XÈ[˜Ý[Ûˆ\Ý[\U\™Ù]™]\›œÒ[˜[Y[œ]^]ÛÙJ
-Nˆ›ÚYˆÂˆ	\Ý\ˆH™]È\XØ][Û•\Ý\Š
-™]È\XØ][Û‘˜XÝÜžJ
-JKO˜Ü™X]J
-JNÂ‚ˆÙ[ŽŽ˜\ÜÙ\Ø[YJ‹	\Ý\‹Oœ[ŠÉØÛÛ[X[™	ÈOˆ	Ø[˜[^™IË	Ý\™Ù]	ÈOˆˆ—JJNÂˆB‚ˆX›XÈ[˜Ý[Ûˆ\Ý]›Ü›PØ[™Q\ØX›Y[™[šÛ›ÝÛ”]›Ü›R\Ò[˜[Y[œ]
+<?php
 
-Nˆ›ÚYˆÂˆ	\Ý\ˆH™]È\XØ][Û•\Ý\Š
-™]È\XØ][Û‘˜XÝÜžJ
-JKO˜Ü™X]J
-JNÂˆ	^]ÛÙHH	\Ý\‹Oœ[ŠÂˆ	ØÛÛ[X[™	ÈOˆ	Ø[˜[^™IËˆ	Ý\™Ù]	ÈOˆ	Ùš^\™\ËÜÚÜØ\™KÔÞ[]XÔ›Û[Ý[Û‰Ëˆ	ËK\]›Ü›IÈOˆ	Û›Û™IËˆJNÂˆ	™\ÜHœÛÛ—ÙXÛÙJ	\Ý\‹O™Ù]\Ü^J
-KYK›YÜÎˆ”ÓÓ—Õ“Õ×ÓÓ—ÑT”“ÔŠNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	^]ÛÙJNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	Û›Û™IË	™\ÜÉÜ]›Ü›I×VÉÜÙ[XÝ[Û‰×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	ÔÓÕTÑWÒS‘V	Ë	™\ÜÉØ[˜[\Ú\É×VÉÜÝYÙI×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ×K	™\ÜÉÜ]›Ü›I×VÉÜÙ\šXÙ\É×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ×K	™\ÜÉÜ]›Ü›I×VÉÜ›Ý]\É×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ×K	™\ÜÉÜ]›Ü›I×VÉÜØÚY[YÝ\ÚÜÉ×JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ×K	™\ÜÉÜ]›Ü›I×VÉÜÙ\šXÙ\É×JNÂ‚ˆ	[˜[YH™]È\XØ][Û•\Ý\Š
-™]È\XØ][Û‘˜XÝÜžJ
-JKO˜Ü™X]J
-JNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ‹	[˜[YOœ[ŠÂˆ	ØÛÛ[X[™	ÈOˆ	Ø[˜[^™IËˆ	Ý\™Ù]	ÈOˆ	Ùš^\™\ËÜÚÜØ\™KÔÞ[]XÔ›Û[Ý[Û‰Ëˆ	ËK\]›Ü›IÈOˆ	Ý[šÛ›ÝÛ‰ËˆJJNÂˆÙ[ŽŽ˜\ÜÙ\Ýš[™ÐÛÛZ[œÔÝš[™Ê	Ü]›Ü›H]\Ý™HÛ™HÙ‰Ë	[˜[YO™Ù]\Ü^J
-JNÂˆB‚ˆX›XÈ[˜Ý[Ûˆ\Ý\™Ù]\Ô™\Ù\™Y\Ô˜]ÒœÛÛ•Ú][œÚQ[˜X›Y
+declare(strict_types=1);
 
-Nˆ›ÚYˆÂˆ	\™[HÞ\×ÙÙ]Ý[\Ù\Š
-Hˆ	ËÙ^[œÚ[Û‹O\œ›Üœš\ÚÈ	ˆØY°êO	ÎÂˆ	\™Ù]H	\™[ˆ	ËÙ\œ›Ü‹W^ÌPŸVÌÌ[KIÈˆš[Œš^
-˜[™ÛWØž]\ÊŠJNÂˆÙ[ŽŽ˜\ÜÙ\YJZÙ\Š	\™[
-JNÂˆÙ[ŽŽ˜\ÜÙ\YJZÙ\Š	\™Ù]
-JNÂˆ	\Ý\ˆH™]È\XØ][Û•\Ý\Š
-™]È\XØ][Û‘˜XÝÜžJ
-JKO˜Ü™X]J
-JNÂˆžHÂˆ	^]ÛÙHH	\Ý\‹Oœ[ŠÂˆ	ØÛÛ[X[™	ÈOˆ	Ø[˜[^™IËˆ	Ý\™Ù]	ÈOˆ	\™Ù]ˆ	ËKX[œÚIÈOˆYKˆJNÂ‚ˆ	™\ÜHœÛÛ—ÙXÛÙJ	\Ý\‹O™Ù]\Ü^J
-KYK›YÜÎˆ”ÓÓ—Õ“Õ×ÓÓ—ÑT”“ÔŠNÂ‚ˆÙ[ŽŽ˜\ÜÙ\Ø[YJË	^]ÛÙJNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	\™Ù]	™\ÜÉÝ\™Ù]	×JNÂˆHš[˜[HÂˆ›Y\Š	\™Ù]
-NÂˆ›Y\Š	\™[
-NÂˆBˆBŸB
+namespace ExtensionLens\Tests\Cli;
+
+use ExtensionLens\Application\ApplicationFactory;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\ApplicationTester;
+
+final class AnalyzeCommandBehaviorTest extends TestCase
+{
+    public function testHelpDescribesImplementedLocalSourceAnalysis(): void
+    {
+        $description = (new ApplicationFactory())->create()->find('analyze')->getDescription();
+
+        self::assertStringContainsString('statically supported platform declarations', $description);
+        self::assertStringNotContainsString('not yet available', $description);
+    }
+
+    public function testAnalyzeCommandPrintsSourceReportForExistingDirectory(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $exitCode = $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticPromotion']);
+
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame(0, $exitCode);
+        self::assertSame('4.0.0', $report['schema_version']);
+        self::assertSame('SHOPWARE_INTEGRATION_ANALYSIS', $report['analysis']['stage']);
+        self::assertSame('PARTIAL', $report['analysis']['status']);
+        self::assertSame('fixtures/shopware/SyntheticPromotion', $report['target']);
+        self::assertNotEmpty($report['source_index']['files']);
+        self::assertNotEmpty($report['facts']);
+    }
+
+    public function testStaticSemanticModeIsOptInAndProducesV5WithoutChangingDefault(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration']));
+        self::assertSame('4.0.0', json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR)['schema_version']);
+
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static']));
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('5.0.0', $report['schema_version']);
+        self::assertSame('SEMANTIC_ANALYSIS', $report['analysis']['stage']);
+        self::assertNotEmpty($report['semantic']['capabilities']);
+        self::assertNotEmpty($report['semantic']['relationships']);
+        self::assertNotEmpty($report['facts']);
+        foreach ([...$report['semantic']['capabilities'], ...$report['semantic']['relationships']] as $record) {
+            foreach ($record['supporting_fact_ids'] as $factId) {
+                self::assertContains($factId, array_column($report['facts'], 'id'));
+            }
+        }
+    }
+
+    public function testStaticSemanticModeWithSourceOnlySelectionMakesNoPlatformClaims(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--platform' => 'none', '--semantic' => 'static']));
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('5.0.0', $report['schema_version']);
+        self::assertSame('NOT_ANALYZED', $report['semantic']['coverage']['status']);
+        self::assertSame([], $report['semantic']['capabilities']);
+        self::assertSame([], $report['semantic']['relationships']);
+    }
+
+    public function testNotAnalyzedSemanticReportHasNoClaimsAndKeepsAnalysisExitCode(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $target = sys_get_temp_dir() . '/extension-lens-empty-' . bin2hex(random_bytes(5));
+        self::assertTrue(mkdir($target));
+        try {
+            $exitCode = $tester->run(['command' => 'analyze', 'target' => $target, '--semantic' => 'static']);
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+
+            self::assertSame(3, $exitCode);
+            self::assertSame('NOT_ANALYZED', $report['analysis']['status']);
+            self::assertSame([], $report['semantic']['capabilities']);
+            self::assertSame([], $report['semantic']['relationships']);
+            self::assertSame('NOT_ANALYZED', $report['semantic']['coverage']['status']);
+        } finally {
+            rmdir($target);
+        }
+    }
+
+    public function testEmptyTargetReturnsInvalidInputExitCode(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+
+        self::assertSame(2, $tester->run(['command' => 'analyze', 'target' => " \t"]));
+    }
+
+    public function testPlatformCanBeDisabledAndUnknownPlatformIsInvalidInput(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $exitCode = $tester->run([
+            'command' => 'analyze',
+            'target' => 'fixtures/shopware/SyntheticPromotion',
+            '--platform' => 'none',
+        ]);
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(0, $exitCode);
+        self::assertSame('none', $report['platform']['selection']);
+        self::assertSame('SOURCE_INDEX', $report['analysis']['stage']);
+        self::assertSame([], $report['platform']['services']);
+        self::assertSame([], $report['platform']['routes']);
+        self::assertSame([], $report['platform']['scheduled_tasks']);
+        self::assertSame([], $report['platform']['services']);
+
+        $invalid = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(2, $invalid->run([
+            'command' => 'analyze',
+            'target' => 'fixtures/shopware/SyntheticPromotion',
+            '--platform' => 'unknown',
+        ]));
+        self::assertStringContainsString('platform must be one of', $invalid->getDisplay());
+    }
+
+    public function testTargetIsPreservedAsRawJsonWithAnsiEnabled(): void
+    {
+        $parent = sys_get_temp_dir() . '/extension-<error>risk & cafÃ©<';
+        $target = $parent . '/error>-\u{001B}[31m-' . bin2hex(random_bytes(6));
+        self::assertTrue(mkdir($parent));
+        self::assertTrue(mkdir($target));
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        try {
+            $exitCode = $tester->run([
+                'command' => 'analyze',
+                'target' => $target,
+                '--ansi' => true,
+            ]);
+
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+
+            self::assertSame(3, $exitCode);
+            self::assertSame($target, $report['target']);
+        } finally {
+            rmdir($target);
+            rmdir($parent);
+        }
+    }
+}
