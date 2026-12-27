@@ -1,5 +1,11 @@
 # Changelog
 
+## EL-006A — in progress
+
+- Add opt-in deterministic Markdown presentation for validated v4 and v5 reports while keeping JSON output as the default and preserving frozen JSON contracts 1.0.0–6.0.0.
+- Add evidence appendix, explicit unresolved declarations, safe selected-field rendering, transparent presentation limits, and reproducible synthetic fixture examples.
+- Record the EL-005B controlled live evaluation as PARTIAL, including the successful interpretation and incomplete-context / unsuccessful-attempt limitations.
+
 ## EL-005A — accepted
 
 - Finalize documentation for accepted and frozen report contract 4.0.0, including the supported scheduled-task handler method.
@@ -33,3 +39,4 @@ All notable changes to ExtensionLens are documented here.
 - EL-003: add bounded local source indexing, PHP 5.x AST fact extraction, evidence validation, and report contract 2.0.0.
 - EL-002-FIX-001: define CLI exit codes, preserve raw JSON output, validate report schemas, and harden Composer binary loading.
 - Establish the Composer project, CLI, report contract 1.0.0, synthetic fixtures, quality tooling, and project documentation.
+
