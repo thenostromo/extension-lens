@@ -33,6 +33,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $this->pair($lines, 'Detection indicators', $this->join($detection['indicators'] ?? []));
         $this->pair($lines, 'Dependencies', $this->pairs($metadata['dependencies'] ?? []));
         $this->pair($lines, 'Declared compatibility', $this->pairs($metadata['compatibility'] ?? []));
+        $this->pair($lines, 'Labels', $this->pairs($metadata['labels'] ?? []));
         $metadataFactIds = array_values(array_filter(is_array($metadata['fact_ids'] ?? null) ? $metadata['fact_ids'] : [], 'is_string'));
         if ($metadataFactIds !== []) {
             $lines[] = '- Metadata evidence:' . $this->refs($metadataFactIds);
@@ -213,7 +214,11 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             $text = 'Subscriber ' . self::code($item['class'] ?? 'unknown') . ' declares ';
             $subs = [];
             foreach (($item['subscriptions'] ?? []) as $subscription) {
-                $subs[] = self::code($subscription['event'] ?? 'dynamic event') . ' → ' . self::code($subscription['handler'] ?? 'unknown handler');
+                $entry = self::code($subscription['event'] ?? 'dynamic event') . ' → ' . self::code($subscription['handler'] ?? 'unknown handler');
+                if (is_int($subscription['priority'] ?? null)) {
+                    $entry .= ' (priority ' . $subscription['priority'] . ')';
+                }
+                $subs[] = $entry;
                 if (is_string($subscription['fact_id'] ?? null)) {
                     $factIds[] = $subscription['fact_id'];
                 }
@@ -256,6 +261,11 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             if (is_string($item['alias_target'] ?? null) && $item['alias_target'] !== '') {
                 $text .= ' aliases ' . self::code($item['alias_target']);
             }
+            if (is_string($item['factory'] ?? null) && $item['factory'] !== '') {
+                $text .= ' declares factory ' . self::code($item['factory']);
+            } elseif (($item['factory'] ?? null) === true) {
+                $text .= ' declares a factory';
+            }
             if (is_string($item['decorates'] ?? null) && $item['decorates'] !== '') {
                 $text .= ' decorates ' . self::code($item['decorates']);
             }
@@ -267,6 +277,12 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             $text = 'System configuration ' . self::code($item['key'] ?? 'dynamic key') . ' accessed with ' . self::code($item['method'] ?? 'unknown method') . '.';
         } elseif ($kind === 'configuration_files') {
             $text = 'Configuration file ' . self::code($item['path'] ?? 'path unavailable') . ' (' . self::text($item['type'] ?? 'unknown format') . ') has inventory status ' . self::text($item['status'] ?? 'unknown') . '.';
+        } elseif ($kind === 'configuration') {
+            $text = 'Configuration field ' . self::code($item['name'] ?? 'unnamed') . ' (' . self::text($item['type'] ?? 'type unknown') . ')';
+            if (is_array($item['labels'] ?? null) && $item['labels'] !== []) {
+                $text .= '; labels: ' . self::text($this->pairs($item['labels']));
+            }
+            $text .= '; default value present: ' . $this->yesNo($item['has_default'] ?? null) . '. The default value itself is omitted.';
         } elseif ($kind === 'migrations') {
             $text = 'Migration ' . self::code($item['class'] ?? 'unknown');
             if (is_int($item['creation_timestamp'] ?? null)) {

@@ -13,11 +13,21 @@ final class MarkdownReportRendererTest extends TestCase
     {
         $report = $this->report();
         $report['target'] = "<script>alert(1)</script> [click](https://bad.invalid) ![image](https://bad.invalid)\x1B[31m";
+        $report['platform']['configuration'] = [[
+            'name' => 'password', 'type' => 'password', 'labels' => [], 'has_default' => true,
+            'default_value' => 'synthetic-secret-value',
+        ]];
+        $report['platform']['services'] = [[
+            'id' => 'fixture.service', 'kind' => 'SERVICE', 'arguments' => ['synthetic-service-secret'],
+            'tags' => [],
+        ]];
         $markdown = (new MarkdownReportRenderer())->renderReport($report);
 
         self::assertStringNotContainsString('<script>', $markdown);
         self::assertStringNotContainsString("\x1B", $markdown);
         self::assertStringNotContainsString('](https://bad.invalid)', $markdown);
+        self::assertStringNotContainsString('synthetic-secret-value', $markdown);
+        self::assertStringNotContainsString('synthetic-service-secret', $markdown);
         self::assertStringContainsString('&lt;script&gt;', $markdown);
     }
 
