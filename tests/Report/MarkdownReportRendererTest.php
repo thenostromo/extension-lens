@@ -59,6 +59,183 @@ final class MarkdownReportRendererTest extends TestCase
         (new MarkdownReportRenderer())->renderReport(['schema_version' => '6.0.0']);
     }
 
+    public function testStdClassMapsRenderMetadataLabelsAndConfigurationFieldLabels(): void
+    {
+        $report = $this->report();
+        $report['platform']['selection'] = 'shopware';
+        $report['platform']['plugin_metadata'] = (object) [
+            'package_name' => 'example/package',
+            'compatibility' => (object) ['shopware/core' => '^6.6 || ^6.7'],
+            'dependencies' => (object) ['shopware/core' => '^6.6 || ^6.7'],
+            'labels' => (object) ['en-GB' => 'Example extension'],
+            'fact_ids' => (object) ['dependency:shopware/core' => 'fact-metadata'],
+        ];
+        $report['platform']['detection'] = (object) [
+            'status' => 'CONFIRMED', 'indicators' => ['SHOPWARE_CORE_DEPENDENCY'],
+            'fact_ids' => (object) ['SHOPWARE_CORE_DEPENDENCY' => 'fact-detection'], 'coverage_complete' => true,
+        ];
+        $report['platform']['configuration'] = [[
+            'name' => 'enabled', 'type' => 'bool', 'labels' => (object) ['en-GB' => 'Enabled label'],
+            'has_default' => true, 'fact_id' => 'fact-config', 'default_value' => 'hidden-synthetic-default',
+        ]];
+        $report['facts'] = [
+            ['id' => 'fact-metadata', 'evidence_id' => 'evidence-metadata'],
+            ['id' => 'fact-detection', 'evidence_id' => 'evidence-detection'],
+            ['id' => 'fact-config', 'evidence_id' => 'evidence-config'],
+        ];
+        $report['evidence'] = [
+            ['id' => 'evidence-metadata', 'path' => 'composer.json', 'start_line' => 4, 'end_line' => 4],
+            ['id' => 'evidence-detection', 'path' => 'composer.json', 'start_line' => 4, 'end_line' => 4],
+            ['id' => 'evidence-config', 'path' => 'Resources/config/config.xml', 'start_line' => 8, 'end_line' => 10],
+        ];
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('Declared compatibility:', $markdown);
+        self::assertStringContainsString('shopware/core: ^6\\.6 \\|\\| ^6\\.7', $markdown);
+        self::assertStringContainsString('Example extension', $markdown);
+        self::assertStringContainsString('Enabled label', $markdown);
+        self::assertStringNotContainsString('hidden-synthetic-default', $markdown);
+        self::assertStringContainsString('Fact `fact-metadata`; evidence `evidence-metadata` — `composer.json`:4.', $markdown);
+    }
+
+    public function testNullHandlerRouteIsNeutralUnlessPhpRouteAttributeEvidenceConfirmsClassDefaults(): void
+    {
+        $report = $this->report();
+        $report['platform']['selection'] = 'shopware';
+        $report['facts'] = [
+            ['id' => 'fact-xml-route', 'kind' => 'ROUTE_DECLARATION', 'evidence_id' => 'evidence-xml'],
+        ];
+        $report['evidence'] = [['id' => 'evidence-xml', 'path' => 'src/Resources/config/routes.xml', 'start_line' => 7, 'end_line' => 9]];
+        $report['platform']['routes'] = [[
+            'controller' => null, 'method' => null, 'name' => 'xml.route', 'path' => '/xml/path', 'methods' => ['POST'],
+            'scope' => ['store-api'], 'fact_id' => 'fact-xml-route',
+        ]];
+        $xmlMarkdown = (new MarkdownReportRenderer())->renderReport($report);
+        self::assertStringContainsString('Route declaration `xml.route` at `/xml/path` (POST) handler unresolved', $xmlMarkdown);
+        self::assertStringNotContainsString('Class-level route defaults', $xmlMarkdown);
+
+        $report['facts'][] = ['id' => 'fact-attribute', 'kind' => 'ATTRIBUTE', 'name' => 'Symfony\\Component\\Routing\\Attribute\\Route', 'evidence_id' => 'evidence-attribute'];
+        $report['evidence'][] = ['id' => 'evidence-attribute', 'path' => 'src/Controller.php', 'start_line' => 3, 'end_line' => 3];
+        $report['facts'][0]['evidence_id'] = 'evidence-class-route';
+        $report['evidence'][] = ['id' => 'evidence-class-route', 'path' => 'src/Controller.php', 'start_line' => 3, 'end_line' => 3];
+        $classMarkdown = (new MarkdownReportRenderer())->renderReport($report);
+        self::assertStringContainsString('Class-level route defaults include path `/xml/path`', $classMarkdown);
+        self::assertStringContainsString('these defaults are not standalone endpoints', $classMarkdown);
+    }
+
+    public function testDalRepositoryOperationsAndServiceAttributesRemainDistinct(): void
+    {
+        $report = $this->report();
+        $report['platform']['selection'] = 'shopware';
+        $report['facts'] = [
+            ['id' => 'fact-service', 'evidence_id' => 'evidence-service'],
+            ['id' => 'fact-operation', 'evidence_id' => 'evidence-operation'],
+            ['id' => 'fact-field', 'evidence_id' => 'evidence-field'],
+        ];
+        $report['evidence'] = [
+            ['id' => 'evidence-service', 'path' => 'services.php', 'start_line' => 4, 'end_line' => 9],
+            ['id' => 'evidence-operation', 'path' => 'src/Repository.php', 'start_line' => 22, 'end_line' => 22],
+            ['id' => 'evidence-field', 'path' => 'src/Definition.php', 'start_line' => 16, 'end_line' => 16],
+        ];
+        $report['platform']['services'] = [[
+            'kind' => 'SERVICE', 'id' => 'fixture.decorator', 'class' => 'Fixture\\Decorator', 'abstract' => null,
+            'autowire' => false, 'autoconfigure' => true, 'decorates' => 'fixture.base', 'decoration_priority' => 25,
+            'source_format' => 'PHP', 'tags' => [], 'fact_id' => 'fact-service',
+        ]];
+        $report['platform']['dal'] = [
+            ['kind' => 'ENTITY_DEFINITION', 'class' => 'Fixture\\Definition', 'entity_name' => 'fixture_item',
+                'fields' => [['storage_name' => 'stored_identifier', 'property_name' => 'publicId', 'type' => 'StringField', 'fact_id' => 'fact-field']],
+                'fact_id' => 'fact-field'],
+            ['kind' => 'REPOSITORY_OPERATION', 'class' => 'Fixture\\Controller', 'method' => 'show', 'operation' => 'search', 'fact_id' => 'fact-operation'],
+        ];
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('storage `stored_identifier`, property `publicId`', $markdown);
+        self::assertStringContainsString('DAL repository operation `search` declared by `Fixture\\Controller::show`', $markdown);
+        self::assertStringContainsString('abstract=unknown, autowire=no, autoconfigure=yes', $markdown);
+        self::assertStringContainsString('decoration priority 25', $markdown);
+        self::assertStringContainsString('source format PHP', $markdown);
+    }
+
+    public function testAutoSkippedPlatformAndUnanalyzedSemanticCoverageAreNotPresentedAsEmptyFindings(): void
+    {
+        $report = $this->report();
+        $report['platform']['selection'] = 'auto';
+        $report['platform']['detection'] = ['status' => 'ABSENT', 'indicators' => [], 'coverage_complete' => true];
+        $report['analysis']['status'] = 'COMPLETE';
+        $report['schema_version'] = '5.0.0';
+        $report['semantic'] = ['coverage' => ['status' => 'NOT_ANALYZED', 'capabilities' => 0, 'relationships' => 0, 'limit_reached' => false, 'limitations' => []], 'capabilities' => [], 'relationships' => []];
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('Auto detection found no Shopware indicators; platform analysis was skipped', $markdown);
+        self::assertStringContainsString('Shopware-specific integration points were not analyzed because auto detection skipped', $markdown);
+        self::assertStringContainsString('Semantic capability analysis was not performed for this report.', $markdown);
+        self::assertStringContainsString('no relationship absence is implied', $markdown);
+        self::assertStringNotContainsString('No supported findings were reported in this analyzed area.', $markdown);
+    }
+
+    public function testCommonMarkFormattingAndAutolinkInputsStayLiteral(): void
+    {
+        $report = $this->report();
+        $report['target'] = "# heading\n<script>&lt;img src=x> https://example.invalid/a www.example.invalid user@example.invalid ~~strike~~ **bold** \u{202E}safe";
+        $report['platform']['selection'] = 'shopware';
+        $report['platform']['routes'] = [[
+            'controller' => 'Fixture\\Controller', 'method' => 'show', 'name' => '```', 'path' => '',
+            'methods' => [], 'scope' => [],
+        ], [
+            'controller' => 'Fixture\\Controller', 'method' => 'show', 'name' => ' embedded `tick` ', 'path' => ' leading and trailing ',
+            'methods' => [], 'scope' => [],
+        ]];
+        $safeReport = $report;
+        $safeReport['target'] = 'ordinary target';
+        $expectedHeadingCount = preg_match_all('/^#{1,6} /m', (new MarkdownReportRenderer())->renderReport($safeReport));
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+        preg_match_all('/^#{1,6} /m', $markdown, $headings);
+
+        self::assertSame($expectedHeadingCount, count($headings[0]));
+        self::assertStringNotContainsString('<script>', $markdown);
+        self::assertStringNotContainsString('&lt;img', $markdown);
+        self::assertStringContainsString('https://example.invalid/a', $markdown);
+        self::assertStringContainsString('www.example.invalid', $markdown);
+        self::assertStringContainsString('user@example.invalid', $markdown);
+        self::assertMatchesRegularExpression('/`https:\/\/example\.invalid\/a`/', $markdown);
+        self::assertMatchesRegularExpression('/`www\.example\.invalid`/', $markdown);
+        self::assertMatchesRegularExpression('/`user@example\.invalid`/', $markdown);
+        self::assertStringContainsString('\\~\\~strike\\~\\~', $markdown);
+        self::assertStringContainsString('\\*\\*bold\\*\\*', $markdown);
+        self::assertStringContainsString('embedded `tick`', $markdown);
+        self::assertStringContainsString('  leading and trailing  ', $markdown);
+        self::assertStringContainsString('∅', $markdown);
+        self::assertStringContainsString('```` ``` ````', $markdown);
+        self::assertStringNotContainsString("\u{202E}", $markdown);
+    }
+
+    public function testEvidenceReferenceLimitNeverEmitsDanglingShortReference(): void
+    {
+        $report = $this->report();
+        $factMap = [];
+        $facts = [];
+        $evidence = [];
+        for ($number = 1; $number <= 301; $number++) {
+            $factId = 'fact-' . str_pad((string) $number, 3, '0', STR_PAD_LEFT);
+            $evidenceId = 'evidence-' . str_pad((string) $number, 3, '0', STR_PAD_LEFT);
+            $factMap['entry-' . $number] = $factId;
+            $facts[] = ['id' => $factId, 'evidence_id' => $evidenceId];
+            $evidence[] = ['id' => $evidenceId, 'path' => 'src/Example.php', 'start_line' => $number, 'end_line' => $number];
+        }
+        $report['platform']['plugin_metadata'] = ['fact_ids' => (object) $factMap];
+        $report['platform']['detection'] = ['fact_ids' => (object) ['repeat' => 'fact-001']];
+        $report['facts'] = $facts;
+        $report['evidence'] = $evidence;
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('[F300]', $markdown);
+        self::assertStringNotContainsString('[F301]', $markdown);
+        self::assertStringContainsString('1 evidence references omitted by the presentation limit', $markdown);
+        self::assertSame(1, substr_count($markdown, 'Fact `fact-001`;'));
+        self::assertStringContainsString('[F001]', $markdown);
+    }
+
     /** @return array<string, mixed> */
     private function report(): array
     {

@@ -13,6 +13,7 @@
 - Model identifier recorded by the client: `gpt-6.1-terra`.
 - Successful request result: exit code 0; overall and upstream status `PARTIAL`; AI status `PARTIAL`; 11 observations and 4 unknowns; schema 6.0.0 validation succeeded.
 - Successful response usage reported by the provider: 23,790 input, 3,264 output, 70 reasoning, 27,054 total tokens. Elapsed time recorded: approximately 36.2 seconds.
+- Successful request timeout setting: unavailable in the retained evaluation records. Reasoning configuration/effort: unavailable; the reported 70 reasoning tokens do not establish which effort setting was used.
 
 ## Findings and review
 

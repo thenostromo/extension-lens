@@ -13,6 +13,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     /** @param array<string, mixed> $report */
     public function renderReport(array $report): string
     {
+        $report = $this->normalizeMap($report);
         $version = $report['schema_version'] ?? null;
         if (!in_array($version, ['4.0.0', '5.0.0'], true)) {
             throw new \InvalidArgumentException('Markdown presentation supports report contracts 4.0.0 and 5.0.0.');
@@ -20,7 +21,8 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
 
         $this->facts = $this->indexRecords($report['facts'] ?? []);
         $this->evidence = $this->indexRecords($report['evidence'] ?? []);
-        $this->usedFacts = [];
+        $this->shortFactRefs = [];
+        $this->omittedEvidenceRefs = [];
         $this->currentStatus = is_string($report['analysis']['status'] ?? null) ? $report['analysis']['status'] : 'NOT_ANALYZED';
         $lines = ['# ExtensionLens report', '', '## Extension overview', ''];
         $metadata = $report['platform']['plugin_metadata'] ?? [];
@@ -58,11 +60,27 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $this->pair($lines, 'Unresolved declarations', count($report['unresolved'] ?? []));
         $this->pair($lines, 'Analysis message', $analysis['message'] ?? null);
 
+        $platform = $report['platform'] ?? [];
+        $platformSelection = $platform['selection'] ?? 'auto';
+        $detection = $platform['detection'] ?? [];
+        $platformPerformed = $platformSelection === 'shopware'
+            || ($platformSelection === 'auto' && (($detection['indicators'] ?? []) !== [] || ($detection['coverage_complete'] ?? true) !== true));
+        $platformState = match ($platformSelection) {
+            'none' => 'Disabled by --platform=none.',
+            'shopware' => 'Shopware analysis was explicitly requested.',
+            default => $platformPerformed
+                ? 'Auto detection selected the Shopware analyzer.'
+                : 'Auto detection found no Shopware indicators; platform analysis was skipped.',
+        };
+        $this->pair($lines, 'Platform analysis', $platformState);
+
         if (($version === '5.0.0') && is_array($report['semantic'] ?? null)) {
             $lines = [...$lines, '', '## Functional capabilities', '', 'These are deterministic semantic observations derived from direct facts; they are not direct source facts.', ''];
             $capabilities = $report['semantic']['capabilities'] ?? [];
+            $semanticCoverage = $report['semantic']['coverage'] ?? [];
+            $this->renderSemanticCoverage($lines, $semanticCoverage);
             if ($capabilities === []) {
-                $lines[] = (($report['semantic']['coverage']['status'] ?? null) === 'NOT_ANALYZED')
+                $lines[] = (($semanticCoverage['status'] ?? null) === 'NOT_ANALYZED')
                     ? 'Semantic capability analysis was not performed for this report.'
                     : 'No supported semantic capabilities were reported.';
             } else {
@@ -75,21 +93,30 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         }
 
         $lines = [...$lines, '', '## Integration points', ''];
-        if (($report['platform']['selection'] ?? 'auto') === 'none') {
+        if ($platformSelection === 'none') {
             $lines[] = 'Shopware-specific integration points were not analyzed because platform analysis was disabled.';
+        } elseif (!$platformPerformed) {
+            $lines[] = 'Shopware-specific integration points were not analyzed because auto detection skipped the platform analyzer.';
         } else {
-            $this->integrationSections($lines, $report['platform'] ?? []);
+            $this->integrationSections($lines, $platform);
         }
 
         if (($version === '5.0.0') && is_array($report['semantic'] ?? null)) {
             $lines = [...$lines, '', '## Component relationships', ''];
-            $this->records($lines, $report['semantic']['relationships'] ?? [], function (array $item): string {
-                return self::text($item['kind'] ?? 'Relationship') . ': '
-                    . self::code($item['from'] ?? $item['source'] ?? 'unknown') . ' → '
-                    . self::code($item['to'] ?? $item['target'] ?? 'unknown')
-                    . self::text(' — ' . (string) ($item['description'] ?? ''))
-                    . self::refs($item['supporting_fact_ids'] ?? []) . self::limitations($item['limitations'] ?? []);
-            });
+            $relationships = $report['semantic']['relationships'] ?? [];
+            if ($relationships === [] && (($semanticCoverage['status'] ?? null) === 'NOT_ANALYZED')) {
+                $lines[] = 'Semantic relationship analysis was not performed; no relationship absence is implied.';
+            } elseif ($relationships === []) {
+                $lines[] = 'No supported semantic relationships were reported.';
+            } else {
+                $this->records($lines, $relationships, function (array $item): string {
+                    return self::text($item['kind'] ?? 'Relationship') . ': '
+                        . self::code($item['from'] ?? $item['source'] ?? 'unknown') . ' → '
+                        . self::code($item['to'] ?? $item['target'] ?? 'unknown')
+                        . self::text(' — ' . (string) ($item['description'] ?? ''))
+                        . self::refs($item['supporting_fact_ids'] ?? []) . self::limitations($item['limitations'] ?? []);
+                });
+            }
         }
 
         $lines = [...$lines, '', '## Unresolved declarations', ''];
@@ -118,8 +145,10 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     private array $facts = [];
     /** @var array<string, array<string, mixed>> */
     private array $evidence = [];
+    /** @var array<string, string> Original fact ID to short presentation reference. */
+    private array $shortFactRefs = [];
     /** @var array<string, true> */
-    private array $usedFacts = [];
+    private array $omittedEvidenceRefs = [];
     private string $currentStatus = 'NOT_ANALYZED';
 
     /**
@@ -152,8 +181,8 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             $lines[] = '### ' . $title;
             $lines[] = '';
             if ($records === []) {
-                $lines[] = (($this->facts === []) && $this->currentStatus === 'NOT_ANALYZED')
-                    ? 'This area was not analyzed because no supported source files were indexed.'
+                $lines[] = $this->currentStatus === 'NOT_ANALYZED'
+                    ? 'This area was not analyzed because source analysis returned NOT_ANALYZED.'
                     : 'No supported findings were reported in this analyzed area.';
             } else {
                 $this->records($lines, $records, fn (array $item): string => $this->integrationDescription($item));
@@ -183,7 +212,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             }
         }
         if ($kind === 'routes') {
-            if (($item['method'] ?? null) === null) {
+            if (($item['method'] ?? null) === null && $this->isConfirmedClassRoute($item)) {
                 $text = 'Class-level route defaults';
                 if (is_string($item['path'] ?? null)) {
                     $text .= ' include path ' . self::code($item['path']);
@@ -194,7 +223,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                 $text .= '; these defaults are not standalone endpoints.';
                 return $text . self::refs(array_values(array_filter($factIds, 'is_string')));
             }
-            $text = 'Route';
+            $text = 'Route declaration';
             if (is_string($item['name'] ?? null)) {
                 $text .= ' ' . self::code($item['name']);
             }
@@ -204,7 +233,11 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             if (is_array($item['methods'] ?? null) && $item['methods'] !== []) {
                 $text .= ' (' . self::text(implode(', ', $item['methods'])) . ')';
             }
-            $text .= ' declared on ' . self::code(($item['controller'] ?? 'unknown') . '::' . $item['method']) . '.';
+            if (is_string($item['controller'] ?? null) && is_string($item['method'] ?? null) && $item['method'] !== '') {
+                $text .= ' declared on ' . self::code($item['controller'] . '::' . $item['method']) . '.';
+            } else {
+                $text .= ' handler unresolved (controller or method is not statically established).';
+            }
             if (is_array($item['scope'] ?? null) && $item['scope'] !== []) {
                 $text .= ' Scope: ' . self::text(implode(', ', $item['scope'])) . '.';
             }
@@ -268,10 +301,18 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             }
             if (is_string($item['decorates'] ?? null) && $item['decorates'] !== '') {
                 $text .= ' decorates ' . self::code($item['decorates']);
+                $text .= '; decoration priority ' . (is_int($item['decoration_priority'] ?? null) ? (string) $item['decoration_priority'] : 'unknown');
             }
             if (is_array($item['tags'] ?? null) && $item['tags'] !== []) {
                 $text .= '; tags: ' . self::text(implode(', ', array_filter(array_column($item['tags'], 'name'), 'is_string')));
             }
+            $text .= '; abstract=' . $this->triState($item['abstract'] ?? null)
+                . ', autowire=' . $this->triState($item['autowire'] ?? null)
+                . ', autoconfigure=' . $this->triState($item['autoconfigure'] ?? null);
+            $sourceFormat = is_string($item['source_format'] ?? null)
+                ? $item['source_format']
+                : (is_string($item['path'] ?? null) && str_ends_with(strtolower($item['path']), '.xml') ? 'XML' : 'unknown');
+            $text .= '; source format ' . self::text($sourceFormat);
             $text .= '.';
         } elseif ($kind === 'system_config_accesses') {
             $text = 'System configuration ' . self::code($item['key'] ?? 'dynamic key') . ' accessed with ' . self::code($item['method'] ?? 'unknown method') . '.';
@@ -292,6 +333,11 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             $text .= '. Declares update=' . $this->yesNo($item['has_update'] ?? null) . ', updateDestructive=' . $this->yesNo($item['has_update_destructive'] ?? null) . '.';
             $text .= is_array($ops) && $ops !== [] ? ' Statically classified operation categories: ' . self::text(implode(', ', $ops)) . '.' : ' No database operation category was statically classified.';
         } elseif ($kind === 'dal') {
+            if (($item['kind'] ?? null) === 'REPOSITORY_OPERATION') {
+                $text = 'DAL repository operation ' . self::code($item['operation'] ?? 'unknown')
+                    . ' declared by ' . self::code(($item['class'] ?? 'unknown') . '::' . ($item['method'] ?? 'unknown')) . '.';
+                return $text . self::refs(array_values(array_filter($factIds, 'is_string')));
+            }
             $text = self::text($item['kind'] ?? 'DAL declaration') . ' ' . self::code($item['class'] ?? 'unknown');
             if (is_string($item['entity_name'] ?? null)) {
                 $text .= ' declares entity ' . self::code($item['entity_name']);
@@ -300,7 +346,10 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                 $text .= ' related to ' . self::code($item['related_definition_class']);
             }
             foreach (($item['fields'] ?? []) as $field) {
-                $text .= '; field ' . self::code($field['storage_name'] ?? 'unknown') . ' (' . self::text($field['type'] ?? 'unknown type') . ')';
+                $storage = is_string($field['storage_name'] ?? null) ? $field['storage_name'] : 'unknown';
+                $property = is_string($field['property_name'] ?? null) ? $field['property_name'] : 'unknown';
+                $text .= '; field storage ' . self::code($storage) . ', property ' . self::code($property)
+                    . ' (' . self::text($field['type'] ?? 'unknown type') . ')';
                 if (is_string($field['fact_id'] ?? null)) {
                     $factIds[] = $field['fact_id'];
                 }
@@ -316,6 +365,53 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             $text = 'Configuration declaration recorded.';
         }
         return $text . self::refs(array_values(array_filter($factIds, 'is_string')));
+    }
+
+    /** @param array<string, mixed> $route */
+    private function isConfirmedClassRoute(array $route): bool
+    {
+        $factId = $route['fact_id'] ?? null;
+        $fact = is_string($factId) ? ($this->facts[$factId] ?? null) : null;
+        $routeEvidence = is_array($fact) ? ($this->evidence[$fact['evidence_id'] ?? ''] ?? null) : null;
+        if (!is_array($routeEvidence) || !is_string($routeEvidence['path'] ?? null) || !str_ends_with(strtolower($routeEvidence['path']), '.php')) {
+            return false;
+        }
+        foreach ($this->facts as $candidate) {
+            if (($candidate['kind'] ?? null) !== 'ATTRIBUTE' || !is_string($candidate['name'] ?? null)
+                || !in_array(ltrim($candidate['name'], '\\'), ['Symfony\\Component\\Routing\\Attribute\\Route', 'Symfony\\Component\\Routing\\Annotation\\Route'], true)) {
+                continue;
+            }
+            $candidateEvidence = $this->evidence[$candidate['evidence_id'] ?? ''] ?? null;
+            if (!is_array($candidateEvidence) || ($candidateEvidence['path'] ?? null) !== $routeEvidence['path']) {
+                continue;
+            }
+            $start = $routeEvidence['start_line'] ?? null;
+            $end = $routeEvidence['end_line'] ?? null;
+            $attributeStart = $candidateEvidence['start_line'] ?? null;
+            $attributeEnd = $candidateEvidence['end_line'] ?? null;
+            if (is_int($start) && is_int($end) && is_int($attributeStart) && is_int($attributeEnd)
+                && $start <= $attributeEnd && $attributeStart <= $end) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @param list<string> $lines @param mixed $coverage */
+    private function renderSemanticCoverage(array &$lines, mixed $coverage): void
+    {
+        if (!is_array($coverage)) {
+            $lines[] = '**Semantic coverage:** unavailable.';
+            return;
+        }
+        $status = is_string($coverage['status'] ?? null) ? $coverage['status'] : 'UNKNOWN';
+        $lines[] = '- **Semantic coverage:** ' . self::text($status)
+            . '; capabilities=' . self::text((string) ($coverage['capabilities'] ?? 0))
+            . ', relationships=' . self::text((string) ($coverage['relationships'] ?? 0))
+            . ', limit reached=' . $this->triState($coverage['limit_reached'] ?? null) . '.';
+        if (is_array($coverage['limitations'] ?? null) && $coverage['limitations'] !== []) {
+            $lines[] = '- **Semantic limitations:** ' . self::text(implode('; ', array_filter($coverage['limitations'], 'is_string'))) . '.';
+        }
     }
 
     /** @param list<string> $lines @param mixed $records @param callable(array<string, mixed>): string $formatter */
@@ -340,17 +436,13 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     /** @param list<string> $lines */
     private function evidenceAppendix(array &$lines): void
     {
-        $ids = array_keys($this->usedFacts);
-        sort($ids, SORT_STRING);
-        if ($ids === []) {
+        $labels = $this->shortFactRefs;
+        asort($labels, SORT_NATURAL);
+        if ($labels === [] && $this->omittedEvidenceRefs === []) {
             $lines[] = 'No evidence-backed findings were included.';
             return;
         }
-        $shown = 0;
-        foreach ($ids as $id) {
-            if ($shown >= self::EVIDENCE_LIMIT) {
-                break;
-            }
+        foreach ($labels as $id => $label) {
             $fact = $this->facts[$id] ?? null;
             if ($fact === null) {
                 continue;
@@ -360,11 +452,10 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             if ($evidence === null) {
                 continue;
             }
-            $lines[] = '- Fact ' . self::code($id) . '; evidence ' . self::code($evidenceId) . ' — ' . $this->location($evidence['path'] ?? null, $evidence['start_line'] ?? null, $evidence['end_line'] ?? null) . '.';
-            $shown++;
+            $lines[] = '- [' . $label . '] Fact ' . self::code($id) . '; evidence ' . self::code($evidenceId) . ' — ' . $this->location($evidence['path'] ?? null, $evidence['start_line'] ?? null, $evidence['end_line'] ?? null) . '.';
         }
-        if (count($ids) > self::EVIDENCE_LIMIT) {
-            $lines[] = '- ' . (count($ids) - self::EVIDENCE_LIMIT) . ' evidence references omitted by the presentation limit.';
+        if ($this->omittedEvidenceRefs !== []) {
+            $lines[] = '- ' . count($this->omittedEvidenceRefs) . ' evidence references omitted by the presentation limit; affected findings are shown without a short citation.';
         }
     }
 
@@ -385,14 +476,51 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         return $indexed;
     }
 
+    /**
+     * @param array<string, mixed> $map
+     * @return array<string, mixed>
+     */
+    private function normalizeMap(array $map): array
+    {
+        foreach ($map as $key => $value) {
+            if ($value instanceof \stdClass) {
+                $value = get_object_vars($value);
+            }
+            if (is_array($value)) {
+                $value = $this->normalizeMap($value);
+            }
+            $map[$key] = $value;
+        }
+        return $map;
+    }
+
     /** @param list<string> $ids */
     private function refs(array $ids): string
     {
-        $valid = array_values(array_filter($ids, 'is_string'));
+        $valid = array_values(array_unique(array_filter($ids, 'is_string')));
+        sort($valid, SORT_STRING);
+        $labels = [];
         foreach ($valid as $id) {
-            $this->usedFacts[$id] = true;
+            $this->assertFactHasEvidence($id);
+            if (!isset($this->shortFactRefs[$id])) {
+                if (count($this->shortFactRefs) >= self::EVIDENCE_LIMIT) {
+                    $this->omittedEvidenceRefs[$id] = true;
+                    continue;
+                }
+                $this->shortFactRefs[$id] = 'F' . str_pad((string) (count($this->shortFactRefs) + 1), 3, '0', STR_PAD_LEFT);
+            }
+            $labels[] = $this->shortFactRefs[$id];
         }
-        return $valid === [] ? '' : ' ' . implode(' ', array_map(static fn (string $id): string => '[fact: ' . self::code($id) . ']', $valid));
+        return $labels === [] ? '' : ' ' . implode(' ', array_map(static fn (string $label): string => '[' . $label . ']', $labels));
+    }
+
+    private function assertFactHasEvidence(string $id): void
+    {
+        $fact = $this->facts[$id] ?? null;
+        $evidenceId = is_array($fact) ? ($fact['evidence_id'] ?? null) : null;
+        if (!is_string($evidenceId) || !isset($this->evidence[$evidenceId])) {
+            throw new \InvalidArgumentException('Validated report reference is missing its direct fact or evidence record.');
+        }
     }
 
     /** @param list<string> $lines */
@@ -427,7 +555,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $parts = [];
         foreach ($coverage as $key => $value) {
             if (is_scalar($value)) {
-                $parts[] = self::text((string) $key) . '=' . self::text((string) $value);
+                $parts[] = (string) $key . '=' . (string) $value;
             }
         }
         return implode(', ', $parts);
@@ -456,6 +584,11 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         return $value === true ? 'yes' : ($value === false ? 'no' : 'unknown');
     }
 
+    private function triState(mixed $value): string
+    {
+        return is_bool($value) ? ($value ? 'yes' : 'no') : 'unknown';
+    }
+
     /** @param list<mixed> $values */
     private static function limitations(array $values): string
     {
@@ -465,23 +598,51 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     private static function code(mixed $value): string
     {
         $value = self::plain((string) $value);
+        if ($value === '') {
+            $value = '∅';
+        }
         $fence = '`';
         while (str_contains($value, $fence)) {
             $fence .= '`';
         }
-        return $fence . $value . $fence;
+        $content = $value;
+        if (str_starts_with($content, ' ') || str_ends_with($content, ' ')
+            || str_starts_with($content, '`') || str_ends_with($content, '`')) {
+            $content = ' ' . $content . ' ';
+        }
+        return $fence . $content . $fence;
     }
 
     private static function text(string $value): string
     {
         $value = self::plain($value);
+        preg_match_all('~(?:https?://[^\\s<>]+|www\\.[^\\s<>]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})~iu', $value, $matches, PREG_OFFSET_CAPTURE);
+        if ($matches[0] === []) {
+            return self::escapeTextSegment($value);
+        }
+        $rendered = '';
+        $offset = 0;
+        foreach ($matches[0] as [$candidate, $position]) {
+            $rendered .= self::escapeTextSegment(substr($value, $offset, $position - $offset));
+            $rendered .= self::code($candidate);
+            $offset = $position + strlen($candidate);
+        }
+        return $rendered . self::escapeTextSegment(substr($value, $offset));
+    }
+
+    private static function escapeTextSegment(string $value): string
+    {
         $value = htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        return strtr($value, ['\\' => '\\\\', '`' => '\\`', '*' => '\\*', '_' => '\\_', '{' => '\\{', '}' => '\\}', '[' => '\\[', ']' => '\\]', '(' => '\\(', ')' => '\\)', '#' => '\\#', '+' => '\\+', '!' => '\\!', '|' => '\\|', '>' => '\\>']);
+        return strtr($value, [
+            '\\' => '\\\\', '`' => '\\`', '*' => '\\*', '_' => '\\_', '{' => '\\{', '}' => '\\}',
+            '[' => '\\[', ']' => '\\]', '(' => '\\(', ')' => '\\)', '#' => '\\#', '+' => '\\+',
+            '-' => '\\-', '.' => '\\.', '!' => '\\!', '|' => '\\|', '>' => '\\>', '~' => '\\~',
+        ]);
     }
 
     private static function plain(string $value): string
     {
-        $value = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/u', ' ', $value) ?? '';
+        $value = preg_replace('/[\p{Cc}\p{Cf}]/u', ' ', $value) ?? '';
         return preg_replace('/\s+/u', ' ', $value) ?? '';
     }
 }

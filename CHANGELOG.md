@@ -5,6 +5,7 @@
 - Add opt-in deterministic Markdown presentation for validated v4 and v5 reports while keeping JSON output as the default and preserving frozen JSON contracts 1.0.0–6.0.0.
 - Add evidence appendix, explicit unresolved declarations, safe selected-field rendering, transparent presentation limits, and reproducible synthetic fixture examples.
 - Record the EL-005B controlled live evaluation as PARTIAL, including the successful interpretation and incomplete-context / unsuccessful-attempt limitations.
+- EL-006A-FIX-001: normalize object maps; clarify route, platform, and semantic coverage; render DAL/service attributes; harden literal Markdown values; and use bounded short evidence references.
 
 ## EL-005A — accepted
 

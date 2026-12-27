@@ -22,6 +22,13 @@ final class AnalyzeCommandTest extends TestCase
 
     public function testMarkdownSemanticModeRendersAllFixtureCapabilitiesAndEvidence(): void
     {
+        $jsonTester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $jsonTester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static']));
+        $jsonReport = json_decode($jsonTester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        $dependencyFactId = $jsonReport['platform']['plugin_metadata']['fact_ids']['dependency:shopware/core'];
+        $dependencyFact = current(array_filter($jsonReport['facts'], static fn (array $fact): bool => $fact['id'] === $dependencyFactId));
+        $dependencyEvidence = current(array_filter($jsonReport['evidence'], static fn (array $item): bool => $item['id'] === $dependencyFact['evidence_id']));
+
         $tester = new ApplicationTester((new ApplicationFactory())->create());
         $exitCode = $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static', '--format' => 'markdown']);
         $display = $tester->getDisplay();
@@ -30,12 +37,32 @@ final class AnalyzeCommandTest extends TestCase
         self::assertStringContainsString('## Functional capabilities', $display);
         self::assertStringContainsString('## Component relationships', $display);
         self::assertStringContainsString('## Evidence references', $display);
+        self::assertStringContainsString('Declared compatibility:', $display);
+        self::assertStringContainsString('^6\\.6 \\|\\| ^6\\.7', $display);
+        self::assertStringContainsString('Metadata evidence: [F', $display);
+        self::assertStringContainsString('Detection evidence: [F', $display);
+        self::assertStringContainsString('Fact `' . $dependencyFactId . '`; evidence `' . $dependencyFact['evidence_id'] . '`', $display);
+        self::assertStringContainsString('`' . $dependencyEvidence['path'] . '`:' . $dependencyEvidence['start_line'], $display);
         self::assertStringContainsString('DYNAMIC\\_DAL\\_ENTITY\\_NAME', $display);
         self::assertStringContainsString('these defaults are not standalone endpoints', $display);
         self::assertStringContainsString('No database operation category was statically classified', $display);
+        self::assertStringContainsString('abstract=no, autowire=unknown, autoconfigure=unknown', $display);
+        self::assertStringContainsString('source format XML', $display);
+        self::assertStringContainsString('decoration priority unknown', $display);
         foreach (['HTTP\\_ENTRY\\_POINT', 'EVENT\\_DRIVEN\\_INTEGRATION', 'CLI\\_COMMAND', 'SCHEDULED\\_PROCESSING', 'CONFIGURATION\\_ACCESS', 'DATABASE\\_MIGRATION', 'DAL\\_INTEGRATION', 'PLUGIN\\_LIFECYCLE', 'SERVICE\\_DECORATION'] as $category) {
             self::assertStringContainsString($category, $display);
         }
+    }
+
+    public function testDefaultJsonOutputRemainsByteIdenticalToExplicitJsonFormat(): void
+    {
+        $default = new ApplicationTester((new ApplicationFactory())->create());
+        $explicit = new ApplicationTester((new ApplicationFactory())->create());
+        $arguments = ['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration'];
+
+        self::assertSame(0, $default->run($arguments));
+        self::assertSame(0, $explicit->run([...$arguments, '--format' => 'json']));
+        self::assertSame($default->getDisplay(), $explicit->getDisplay());
     }
 
     public function testMarkdownSourceOnlyAndEmptyReportsDistinguishNotAnalyzedPlatform(): void
