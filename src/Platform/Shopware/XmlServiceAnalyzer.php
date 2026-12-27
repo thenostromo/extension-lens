@@ -47,9 +47,13 @@ final class XmlServiceAnalyzer
             }
             $defaults = $this->childElement($servicesNode, 'defaults');
             $servicesAutoconfigure = $this->readAutoconfigure($servicesNode, $file, $context);
+            $servicesAutowire = $this->readBoolean($servicesNode, 'autowire', $file, $context);
             $defaultAutoconfigure = $defaults !== null && $defaults->hasAttribute('autoconfigure')
                 ? $this->readAutoconfigure($defaults, $file, $context)
                 : $servicesAutoconfigure;
+            $defaultAutowire = $defaults !== null && $defaults->hasAttribute('autowire')
+                ? $this->readBoolean($defaults, 'autowire', $file, $context)
+                : $servicesAutowire;
             foreach ($servicesNode->childNodes as $serviceNode) {
                 if (!$serviceNode instanceof DOMElement) {
                     continue;
@@ -65,6 +69,10 @@ final class XmlServiceAnalyzer
 
                     continue;
                 }
+                if (in_array($serviceNode->localName, ['prototype', 'instanceof'], true)) {
+                    $context->addUnresolved('UNSUPPORTED_XML_SERVICE_DECLARATION', $file, max(1, $serviceNode->getLineNo()), 'Prototype and conditional service declarations are not expanded.');
+                    continue;
+                }
                 if ($serviceNode->localName !== 'service') {
                     continue;
                 }
@@ -74,6 +82,13 @@ final class XmlServiceAnalyzer
                     $context->addUnresolved('SERVICE_WITHOUT_LITERAL_ID', $file, $line, 'Service has no explicit ID; generated identifiers are not inferred.');
 
                     continue;
+                }
+                if (!$context->reserveIntermediate($file, $line)) {
+                    break;
+                }
+                $hasUnsupportedParent = $serviceNode->hasAttribute('parent');
+                if ($hasUnsupportedParent || $serviceNode->hasAttribute('resource')) {
+                    $context->addUnresolved('UNSUPPORTED_XML_SERVICE_INHERITANCE', $file, $line, 'Parent definitions and resource expansion are not resolved.');
                 }
                 if (str_contains($id, '%') || str_contains($id, '$')) {
                     $context->addUnresolved('DYNAMIC_SERVICE_ID', $file, $line, 'Service ID contains a parameter or dynamic expression.');
@@ -128,6 +143,10 @@ final class XmlServiceAnalyzer
                 $serviceAutoconfigure = $serviceNode->hasAttribute('autoconfigure')
                     ? $this->readAutoconfigure($serviceNode, $file, $context)
                     : $defaultAutoconfigure;
+                $serviceAutowire = $serviceNode->hasAttribute('autowire')
+                    ? $this->readBoolean($serviceNode, 'autowire', $file, $context)
+                    : $defaultAutowire;
+                $safeRegistration = $kind === 'SERVICE' && $abstract === false && !$hasUnsupportedParent && $class !== '';
                 $arguments = [];
                 $tags = [];
                 $registrationFactIds = [];
@@ -145,7 +164,15 @@ final class XmlServiceAnalyzer
                     if ($child->localName === 'factory') {
                         continue;
                     }
+                    if (!in_array($child->localName, ['argument', 'tag'], true)) {
+                        $safeRegistration = false;
+                        $context->addUnresolved('UNSUPPORTED_XML_SERVICE_CONSTRUCTION', $file, max(1, $child->getLineNo()), 'Nested service construction declarations are recorded as unsupported.');
+                        continue;
+                    }
                     if ($child->localName === 'argument') {
+                        if (!$context->reserveIntermediate($file, max(1, $child->getLineNo()))) {
+                            break;
+                        }
                         if ($child->childElementCount > 0) {
                             $context->addUnresolved('UNSUPPORTED_XML_SERVICE_ARGUMENT', $file, max(1, $child->getLineNo()), 'Nested service argument structures are outside the supported XML subset.');
 
@@ -158,6 +185,9 @@ final class XmlServiceAnalyzer
                         }
                         $arguments[] = ['type' => $argumentType, 'value' => $argumentValue, 'key' => $child->getAttribute('key') ?: null];
                     } elseif ($child->localName === 'tag') {
+                        if (!$context->reserveIntermediate($file, max(1, $child->getLineNo()))) {
+                            break;
+                        }
                         $tagName = trim($child->getAttribute('name'));
                         if ($tagName === '') {
                             $context->addUnresolved('SERVICE_TAG_WITHOUT_NAME', $file, max(1, $child->getLineNo()), 'Service tag has no literal name.');
@@ -173,7 +203,7 @@ final class XmlServiceAnalyzer
                         if ($tagFact === null) {
                             continue;
                         }
-                        if ($tagName === 'kernel.event_subscriber' && $kind === 'SERVICE' && $abstract === false) {
+                        if ($tagName === 'kernel.event_subscriber' && $safeRegistration) {
                             $registrationFactIds[] = $tagFact->id;
                             $registrationDeclarations[] = ['kind' => 'EXPLICIT_SERVICE_TAG', 'path' => $file->path, 'line' => max(1, $child->getLineNo()), 'fact_id' => $tagFact->id];
                         }
@@ -195,7 +225,7 @@ final class XmlServiceAnalyzer
                 if ($serviceFact === null) {
                     continue;
                 }
-                if ($serviceAutoconfigure === true && $kind === 'SERVICE' && $abstract === false) {
+                if ($serviceAutoconfigure === true && $safeRegistration) {
                     $autoconfigureNode = $this->literalBoolean($serviceNode->getAttribute('autoconfigure')) === true
                         ? $serviceNode
                         : ($defaults !== null && $this->literalBoolean($defaults->getAttribute('autoconfigure')) === true ? $defaults : $servicesNode);
@@ -205,7 +235,7 @@ final class XmlServiceAnalyzer
                         $registrationDeclarations[] = ['kind' => 'AUTOCONFIGURATION', 'path' => $file->path, 'line' => max(1, $autoconfigureNode->getLineNo()), 'fact_id' => $autoFact->id];
                     }
                 }
-                $services[] = ['id' => $id, 'kind' => $kind, 'class' => $class ?: null, 'alias_target' => null, 'factory' => $factory ?: null, 'abstract' => $abstract, 'autoconfigure' => $serviceAutoconfigure, 'arguments' => $arguments, 'tags' => $tags, 'decorates' => $serviceNode->getAttribute('decorates') ?: null, 'decoration_priority' => $priority, 'path' => $file->path, 'line' => $line, 'fact_id' => $serviceFact->id, 'registration_fact_ids' => $registrationFactIds, 'registration_declarations' => $registrationDeclarations];
+                $services[] = ['id' => $id, 'kind' => $kind, 'class' => $class ?: null, 'alias_target' => null, 'factory' => $factory ?: null, 'abstract' => $abstract, 'autowire' => $serviceAutowire, 'autoconfigure' => $serviceAutoconfigure, 'arguments' => $arguments, 'tags' => $tags, 'decorates' => $serviceNode->getAttribute('decorates') ?: null, 'decoration_priority' => $priority, 'path' => $file->path, 'line' => $line, 'fact_id' => $serviceFact->id, 'registration_fact_ids' => $registrationFactIds, 'registration_declarations' => $registrationDeclarations];
             }
         }
         usort($services, static fn (array $a, array $b): int => [$a['path'], $a['id']] <=> [$b['path'], $b['id']]);
@@ -225,6 +255,9 @@ final class XmlServiceAnalyzer
 
             return;
         }
+        if (!$context->reserveIntermediate($file, $line)) {
+            return;
+        }
         if (str_contains($id, '%') || str_contains($id, '$') || str_contains($target, '%') || str_contains($target, '$')) {
             $context->addUnresolved('DYNAMIC_SERVICE_ALIAS', $file, $line, 'Service alias contains a parameter or dynamic expression.');
 
@@ -234,7 +267,7 @@ final class XmlServiceAnalyzer
         if ($fact === null) {
             return;
         }
-        $services[] = ['id' => $id, 'kind' => 'ALIAS', 'class' => null, 'alias_target' => $target, 'factory' => null, 'autoconfigure' => false, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'path' => $file->path, 'line' => $line, 'fact_id' => $fact->id, 'registration_fact_ids' => [], 'registration_declarations' => []];
+        $services[] = ['id' => $id, 'kind' => 'ALIAS', 'class' => null, 'alias_target' => $target, 'factory' => null, 'abstract' => null, 'autowire' => null, 'autoconfigure' => null, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'path' => $file->path, 'line' => $line, 'fact_id' => $fact->id, 'registration_fact_ids' => [], 'registration_declarations' => []];
     }
 
     private function literalBoolean(string $value): ?bool
@@ -256,6 +289,18 @@ final class XmlServiceAnalyzer
             $context->addUnresolved('DYNAMIC_SERVICE_AUTOCONFIGURE', $file, max(1, $node->getLineNo()), 'Autoconfiguration is not a literal boolean.');
         }
 
+        return $value;
+    }
+
+    private function readBoolean(DOMElement $node, string $attribute, IndexedFile $file, PlatformAnalysisContext $context): ?bool
+    {
+        if (!$node->hasAttribute($attribute)) {
+            return null;
+        }
+        $value = $this->literalBoolean($node->getAttribute($attribute));
+        if ($value === null) {
+            $context->addUnresolved('DYNAMIC_SERVICE_' . strtoupper($attribute), $file, max(1, $node->getLineNo()), $attribute . ' is not a literal boolean.');
+        }
         return $value;
     }
 

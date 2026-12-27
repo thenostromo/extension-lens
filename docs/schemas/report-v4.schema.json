@@ -1044,7 +1044,10 @@
                 ]
               },
               "method": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "name": {
                 "type": [
@@ -1053,7 +1056,10 @@
                 ]
               },
               "path": {
-                "type": "string"
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "methods": {
                 "type": "array",
@@ -1274,12 +1280,19 @@
                       "type": "object",
                       "additionalProperties": false,
                       "required": [
-                        "name",
+                        "storage_name",
+                        "property_name",
                         "type",
                         "fact_id"
                       ],
                       "properties": {
-                        "name": {
+                        "storage_name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "property_name": {
                           "type": "string"
                         },
                         "type": {

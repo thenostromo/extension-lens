@@ -25,3 +25,11 @@ Platform fact and unresolved records consume the remaining source-analysis budge
 `COMPLETE` means the declared static subset completed within policy, not that business behavior is fully understood. `PARTIAL` indicates useful results with limits, malformed input, or unsupported constructs. `NOT_ANALYZED` means no supported source file was indexed.
 
 Platform-specific interpretation belongs behind future analyzer boundaries. Static analysis works without AI. Any future AI feature must require explicit user authorization before sending selected source to a provider.
+
+## EL-004B-FIX-001 integrity boundaries
+
+PHP service configuration is accepted only from a top-level returned ContainerConfigurator closure with one typed parameter. Unknown variable assignments and unsupported control flow invalidate tracked configurator aliases. Only canonical resolved Symfony service helper names are recognized, and first-class callable syntax is excluded from invocation facts. Service definitions and nested arguments/tags share a bounded intermediate-record budget.
+
+Routing XML uses the shared safe Shopware XML loader, including the encoding-independent DTD/entity rejection path. Class-level route defaults are recorded separately from method routes. Migration operations require a DBAL-typed parameter or property and direct calls in the migration method body; nested closures and first-class callables are excluded. DAL fields use resolved Shopware Field FQCNs and separate storage and property names for both definition and extension methods.
+
+Report v3 serialization is limited to results representable by the accepted v3 payload. Advanced findings must be serialized with the in-review v4 contract. All service-tag references are checked against facts from the matching service declaration, and unknown booleans remain null.

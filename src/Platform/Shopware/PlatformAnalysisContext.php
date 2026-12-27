@@ -13,6 +13,8 @@ use ExtensionLens\Source\IndexedFile;
 /** Shared bounded evidence collector for one Shopware analysis pass. */
 final class PlatformAnalysisContext
 {
+    private const int MAX_INTERMEDIATE_RECORDS = 10000;
+
     private readonly EvidenceFactory $evidenceFactory;
     /** @var list<Fact> */
     private array $facts = [];
@@ -24,6 +26,10 @@ final class PlatformAnalysisContext
     private array $unresolved = [];
 
     private bool $limitExceeded = false;
+
+    private int $intermediateRecords = 0;
+
+    private bool $intermediateLimitReported = false;
 
     public function __construct(private readonly int $remainingFacts, private readonly int $remainingUnresolved)
     {
@@ -58,6 +64,24 @@ final class PlatformAnalysisContext
         }
 
         $this->unresolved[] = new UnresolvedReference($kind, $file->path, min(max(1, $line), $file->lineCount), $reason);
+    }
+
+    /**
+     * Bounds normalized declarations and nested records before they create report facts.
+     * The shared counter applies across service formats and integration analyzers in one pass.
+     */
+    public function reserveIntermediate(IndexedFile $file, int $line): bool
+    {
+        if ($this->intermediateRecords >= self::MAX_INTERMEDIATE_RECORDS) {
+            $this->limitExceeded = true;
+            if (!$this->intermediateLimitReported) {
+                $this->intermediateLimitReported = true;
+                $this->addUnresolved('PLATFORM_INTERMEDIATE_LIMIT', $file, $line, 'The shared platform intermediate-record limit was reached.');
+            }
+            return false;
+        }
+        ++$this->intermediateRecords;
+        return true;
     }
 
     /** @return list<Fact> */

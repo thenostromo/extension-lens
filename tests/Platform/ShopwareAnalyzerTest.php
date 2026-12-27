@@ -128,27 +128,26 @@ final class ShopwareAnalyzerTest extends TestCase
         $directory = $this->temporaryDirectory();
         mkdir($directory . '/Resources', 0777, true);
         mkdir($directory . '/Resources/config', 0777, true);
+        mkdir($directory . '/src', 0777, true);
         file_put_contents($directory . '/composer.json', '{ invalid');
         self::assertTrue(stream_wrapper_register('extensionlens-external', CountingExternalXmlWrapper::class));
         CountingExternalXmlWrapper::$openCalls = 0;
         file_put_contents($directory . '/Resources/config/services.xml', '<services><service>');
         file_put_contents($directory . '/Resources/config/config.xml', '<!DOCTYPE config [<!ENTITY x SYSTEM "extensionlens-external://remote/secret">]><config>&x;</config>');
+        file_put_contents($directory . '/src/routes.xml', '');
+        file_put_contents($directory . '/Resources/config/routes.xml', "\xFF\xFE" . iconv('UTF-8', 'UTF-16LE', '<!DOCTYPE routes [<!ENTITY x SYSTEM "extensionlens-external://remote/secret">]><routes>&x;</routes>'));
         try {
             $result = $this->analyze($directory, PlatformSelection::Shopware);
             $kinds = array_map(static fn ($reference): string => $reference->kind, $result->unresolved);
             self::assertContains('INVALID_COMPOSER_JSON', $kinds);
             self::assertContains('MALFORMED_XML', $kinds);
             self::assertContains('XML_DTD_OR_ENTITY_REJECTED', $kinds);
+            self::assertContains('XML_DTD_OR_ENTITY_REJECTED', $kinds);
             self::assertSame([], $result->services);
             self::assertSame(0, CountingExternalXmlWrapper::$openCalls);
         } finally {
             stream_wrapper_unregister('extensionlens-external');
-            unlink($directory . '/composer.json');
-            unlink($directory . '/Resources/config/services.xml');
-            unlink($directory . '/Resources/config/config.xml');
-            rmdir($directory . '/Resources/config');
-            rmdir($directory . '/Resources');
-            rmdir($directory);
+            $this->removeTree($directory);
         }
     }
 
@@ -189,6 +188,7 @@ final class ShopwareAnalyzerTest extends TestCase
 <?xml version="1.0"?>
 <container xmlns="http://symfony.com/schema/dic/services">
   <services>
+    <service id="fixture.normal" class="Fixture\Service" autowire="true" />
     <service id="fixture.alias" alias="fixture.target" />
     <service id="fixture.factory"><factory class="Fixture\\Factory" method="build" /></service>
     <service id="fixture.factory.service"><factory service="fixture.creator" method="build" /></service>
@@ -204,8 +204,9 @@ XML);
 
             self::assertTrue((new Validator())->validate($report, $schema)->isValid());
             self::assertSame('4.0.0', $report->schema_version);
-            self::assertSame(['ALIAS', 'FACTORY', 'FACTORY'], array_column($report->platform->services, 'kind'));
-            self::assertFalse($report->platform->services[0]->abstract);
+            self::assertSame(['ALIAS', 'FACTORY', 'FACTORY', 'SERVICE'], array_column($report->platform->services, 'kind'));
+            self::assertNull($report->platform->services[0]->abstract);
+            self::assertTrue($report->platform->services[3]->autowire);
         } finally {
             $this->removeTree($directory);
         }
@@ -233,6 +234,138 @@ XML);
                 self::assertNull($service['factory']);
             }
             self::assertContains('UNSUPPORTED_SERVICE_FACTORY', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testPhpServicesAreScopeSafeResolveCanonicalHelpersAndKeepLiteralTagsAndPriority(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/Resources/config', 0777, true);
+        file_put_contents($directory . '/Resources/config/services.php', <<<'PHP'
+<?php
+namespace Fixture;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Fixture\ExampleService;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service as ref;
+function service(string $id): string { return $id; }
+return static function (ContainerConfigurator $container): void {
+    $services = $container->services();
+    $services->set('fixture.simple', ExampleService::class)->tag('fixture.tag');
+    $services->set('fixture.decorator', ExampleService::class)->decorate('fixture.base', priority: -7);
+    $services->set('fixture.reference', ExampleService::class)->arg('$dependency', ref(id: 'fixture.dependency'));
+    $services->set('fixture.unrelated-function', ExampleService::class)->arg('$wrong', service('not-a-service-reference'));
+    $services->set('fixture.first-class-callable', ExampleService::class)->arg('$callback', ref(...));
+    $services->set('fixture.unknown-constant', ExampleService::class)->arg('$value', UNKNOWN_SERVICE_VALUE);
+    $services->set('fixture.non-finite', ExampleService::class)->arg('$value', 1e309);
+    $rebinding = $services;
+    $rebinding = dynamic_configurator();
+    $rebinding->set('fixture.unknown-rebind', ExampleService::class);
+    if (true) {
+        $services->set('fixture.conditional', ExampleService::class);
+    }
+    $services->set('fixture.after-branch', ExampleService::class);
+};
+PHP);
+        try {
+            $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware);
+            $byId = [];
+            foreach ($platform->services as $service) {
+                $byId[$service['id']] = $service;
+            }
+            self::assertArrayHasKey('fixture.simple', $byId);
+            self::assertSame('fixture.tag', $byId['fixture.simple']['tags'][0]['name']);
+            self::assertSame([], $byId['fixture.simple']['tags'][0]['attributes']);
+            self::assertSame('fixture.base', $byId['fixture.decorator']['decorates']);
+            self::assertSame(-7, $byId['fixture.decorator']['decoration_priority']);
+            self::assertSame('service', $byId['fixture.reference']['arguments'][0]['type']);
+            self::assertSame('fixture.dependency', $byId['fixture.reference']['arguments'][0]['value']);
+            self::assertNotContains('fixture.conditional', array_column($platform->services, 'id'));
+            self::assertNotContains('fixture.unknown-rebind', array_column($platform->services, 'id'));
+            self::assertNotContains('fixture.after-branch', array_column($platform->services, 'id'));
+            self::assertSame([], $byId['fixture.unrelated-function']['arguments']);
+            self::assertSame([], $byId['fixture.first-class-callable']['arguments']);
+            self::assertSame([], $byId['fixture.unknown-constant']['arguments']);
+            self::assertSame([], $byId['fixture.non-finite']['arguments']);
+            self::assertContains('AMBIGUOUS_PHP_SERVICE_BINDING', array_map(static fn ($item): string => $item->kind, $platform->unresolved));
+
+            $json = (new JsonReportRenderer())->render(new AdvancedPlatformReport($directory, $source, $platform));
+            $report = json_decode($json, flags: JSON_THROW_ON_ERROR);
+            $schema = json_decode(file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v4.schema.json'), flags: JSON_THROW_ON_ERROR);
+            self::assertTrue((new Validator())->validate($report, $schema)->isValid());
+            $v3 = new PlatformReport($directory, $source, $platform);
+            $this->expectException(\LogicException::class);
+            $v3->toArray();
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testClassLevelRoutesMayDeclareScopeWithoutPathAndDynamicValuesRemainVisible(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/src', 0777, true);
+        file_put_contents($directory . '/src/Routes.php', <<<'PHP'
+<?php
+namespace Fixture;
+use Symfony\Component\Routing\Attribute\Route;
+#[Route(defaults: ['_routeScope' => ['api']])]
+class Controller
+{
+    #[Route('/fixture/item', 'fixture.item', methods: 'GET')]
+    public function show(): void {}
+    #[Route(path: route_path())]
+    public function dynamic(): void {}
+}
+#[\Symfony\Component\Console\Attribute\AsCommand(name: 12, description: false)]
+class InvalidCommand extends \Symfony\Component\Console\Command\Command
+{
+    protected function execute(\Symfony\Component\Console\Input\InputInterface $input, \Symfony\Component\Console\Output\OutputInterface $output): int { return 0; }
+}
+PHP);
+        try {
+            $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware);
+            self::assertCount(3, $platform->routes);
+            $classRoute = array_values(array_filter($platform->routes, static fn (array $route): bool => $route['method'] === null))[0];
+            self::assertNull($classRoute['path']);
+            self::assertSame(['api'], $classRoute['scope']);
+            $show = array_values(array_filter($platform->routes, static fn (array $route): bool => $route['method'] === 'show'))[0];
+            self::assertSame('/fixture/item', $show['path']);
+            self::assertSame('fixture.item', $show['name']);
+            self::assertSame(['GET'], $show['methods']);
+            self::assertContains('DYNAMIC_ROUTE_PATH', array_map(static fn ($item): string => $item->kind, $platform->unresolved));
+            self::assertContains('DYNAMIC_COMMAND_NAME', array_map(static fn ($item): string => $item->kind, $platform->unresolved));
+            $json = (new JsonReportRenderer())->render(new AdvancedPlatformReport($directory, $source, $platform));
+            $schema = json_decode(file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v4.schema.json'), flags: JSON_THROW_ON_ERROR);
+            self::assertTrue((new Validator())->validate(json_decode($json, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testSharedServiceRecordLimitProducesDeterministicPartialReports(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/Resources/config', 0777, true);
+        $serviceNodes = '';
+        for ($index = 0; $index < 10001; ++$index) {
+            $serviceNodes .= '<service id="fixture.service.' . $index . '" class="Fixture\\Service" />';
+        }
+        file_put_contents($directory . '/Resources/config/services.xml', '<container xmlns="http://symfony.com/schema/dic/services"><services>' . $serviceNodes . '</services></container>');
+        try {
+            $first = $this->analyze($directory, PlatformSelection::Shopware);
+            $second = $this->analyze($directory, PlatformSelection::Shopware);
+            self::assertTrue($first->limitExceeded);
+            self::assertSame($first->services, $second->services);
+            self::assertLessThanOrEqual(10000, count($first->services));
+            self::assertContains('PLATFORM_INTERMEDIATE_LIMIT', array_map(static fn ($item): string => $item->kind, $first->unresolved));
+            $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            $json = (new JsonReportRenderer())->render(new AdvancedPlatformReport($directory, $source, (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware)));
+            $schema = json_decode(file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v4.schema.json'), flags: JSON_THROW_ON_ERROR);
+            self::assertTrue((new Validator())->validate(json_decode($json, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
         } finally {
             $this->removeTree($directory);
         }
@@ -414,9 +547,31 @@ class TaskHandler extends \Shopware\Core\Framework\MessageQueue\ScheduledTask\Sc
 
 class Migration extends \Shopware\Core\Framework\Migration\MigrationStep
 {
-    protected \Doctrine\DBAL\Connection $connection;
     public function getCreationTimestamp(): int { return 20260101000000; }
-    public function update(): void { $this->connection->executeStatement('CREATE TABLE fixture (id INT)'); }
+    public function update(\Doctrine\DBAL\Connection $connection): void { $connection->executeStatement('CREATE TABLE fixture (id INT)'); $callback = static function () use ($connection): void { $connection->executeStatement('DROP TABLE fixture'); }; $callable = $connection->executeStatement(...); }
+    public function updateDestructive(\Doctrine\DBAL\Connection $connection): void {}
+}
+
+class UnrelatedConnectionMigration extends \Shopware\Core\Framework\Migration\MigrationStep
+{
+    private object $connection;
+    public function getCreationTimestamp(): int { return 20260101000001; }
+    public function update(): void { $this->connection->executeStatement('DROP TABLE unrelated'); }
+    public function updateDestructive(): void {}
+}
+
+class PropertyConnectionMigration extends \Shopware\Core\Framework\Migration\MigrationStep
+{
+    private \Doctrine\DBAL\Connection $connection;
+    public function getCreationTimestamp(): int { return 20260101000002; }
+    public function update(): void { $this->connection->insert('fixture_table', []); }
+    public function updateDestructive(): void {}
+}
+
+class DynamicSqlMigration extends \Shopware\Core\Framework\Migration\MigrationStep
+{
+    public function getCreationTimestamp(): int { return 20260101000003; }
+    public function update(\Doctrine\DBAL\Connection $connection): void { $sql = 'CREATE TABLE dynamic'; $connection->executeStatement($sql); }
     public function updateDestructive(): void {}
 }
 
@@ -429,6 +584,7 @@ class Definition extends \Shopware\Core\Framework\DataAbstractionLayer\EntityDef
 class Extension extends \Shopware\Core\Framework\DataAbstractionLayer\EntityExtension
 {
     public function getDefinitionClass(): string { return Definition::class; }
+    public function extendFields(\Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection $collection): void { $collection->add(new \Shopware\Core\Framework\DataAbstractionLayer\Field\StringField('fixture_storage', 'fixtureProperty')); }
 }
 
 class Plugin extends \Shopware\Core\Framework\Plugin
@@ -450,9 +606,22 @@ PHP);
             self::assertSame('fixture.task', $platform->scheduledTasks[0]['technical_name']);
             self::assertContains('Fixture\\TaskHandler', $platform->scheduledTasks[0]['handler_classes']);
             self::assertSame('run', $platform->scheduledTaskHandlers[0]['method']);
-            self::assertSame(['CREATE'], $platform->migrations[0]['operation_categories']);
+            $migration = array_values(array_filter($platform->migrations, static fn (array $record): bool => str_ends_with($record['class'], '\\Migration')))[0];
+            $unrelatedMigration = array_values(array_filter($platform->migrations, static fn (array $record): bool => str_ends_with($record['class'], '\\UnrelatedConnectionMigration')))[0];
+            $propertyMigration = array_values(array_filter($platform->migrations, static fn (array $record): bool => str_ends_with($record['class'], '\\PropertyConnectionMigration')))[0];
+            $dynamicMigration = array_values(array_filter($platform->migrations, static fn (array $record): bool => str_ends_with($record['class'], '\\DynamicSqlMigration')))[0];
+            self::assertSame(['CREATE'], $migration['operation_categories']);
+            self::assertSame([], $unrelatedMigration['operation_categories']);
+            self::assertSame(['INSERT'], $propertyMigration['operation_categories']);
+            self::assertSame([], $dynamicMigration['operation_categories']);
+            self::assertContains('UNSUPPORTED_MIGRATION_DATABASE_OPERATION', array_map(static fn ($item): string => $item->kind, $platform->unresolved));
             self::assertSame('fixture_entity', $platform->dal[0]['entity_name']);
-            self::assertSame('StringField', $platform->dal[0]['fields'][0]['type']);
+            $definitionRecord = array_values(array_filter($platform->dal, static fn (array $record): bool => $record['kind'] === 'ENTITY_DEFINITION'))[0];
+            $extensionRecord = array_values(array_filter($platform->dal, static fn (array $record): bool => $record['kind'] === 'ENTITY_EXTENSION'))[0];
+            self::assertSame('StringField', $definitionRecord['fields'][0]['type']);
+            self::assertSame('fixture_storage', $extensionRecord['fields'][0]['storage_name']);
+            self::assertSame('fixtureProperty', $extensionRecord['fields'][0]['property_name']);
+            self::assertNotContains('DROP', $platform->migrations[0]['operation_categories'], 'A call inside an unrelated nested closure is not an executed migration operation.');
             self::assertContains('install', array_column($platform->lifecycle, 'method'));
         } finally {
             $this->removeTree($directory);

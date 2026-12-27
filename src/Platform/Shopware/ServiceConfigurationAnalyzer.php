@@ -23,10 +23,15 @@ final class ServiceConfigurationAnalyzer
             $service['source_format'] ??= 'XML';
             $service['declaration_origin'] ??= 'Symfony services XML';
             $service['autowire'] ??= null;
-            $service['abstract'] ??= false;
+            if (!array_key_exists('abstract', $service)) {
+                $service['abstract'] = null;
+            }
+            if (!array_key_exists('autoconfigure', $service)) {
+                $service['autoconfigure'] = null;
+            }
         }
         unset($service);
-        usort($services, static fn (array $a, array $b): int => [$a['path'], $a['id'], $a['source_format']] <=> [$b['path'], $b['id'], $b['source_format']]);
+        usort($services, static fn (array $a, array $b): int => [$a['path'], $a['id'], $a['source_format'], $a['line'] ?? 0, $a['fact_id']] <=> [$b['path'], $b['id'], $b['source_format'], $b['line'] ?? 0, $b['fact_id']]);
         usort($inventory, static fn (array $a, array $b): int => [$a['path'], $a['type']] <=> [$b['path'], $b['type']]);
 
         return ['services' => $services, 'configuration_files' => $inventory];

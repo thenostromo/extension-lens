@@ -17,7 +17,7 @@ final readonly class AdvancedPlatformReport
     /** @return array<string, mixed> */
     public function toArray(): array
     {
-        $report = (new PlatformReport($this->target, $this->source, $this->platform))->toArray();
+        $report = (new PlatformReport($this->target, $this->source, $this->platform))->toArrayForAdvancedReport();
         $report['schema_version'] = '4.0.0';
         $report['analysis']['stage'] = $this->platform->selection->value === 'none' ? 'SOURCE_INDEX' : 'SHOPWARE_INTEGRATION_ANALYSIS';
         $report['platform']['routes'] = $this->platform->routes;

@@ -30,6 +30,7 @@ final class PhpServiceAnalyzer
     /** @var array<int, array{kind: string, id: string, class: ?string, arguments: list<array{type: string, value: string|int|float|bool|null, key: ?string}>, tags: list<array<string, mixed>>, decorates: ?string, decoration_priority: ?int, autowire: ?bool, autoconfigure: ?bool, line: int, end_line: int, factory: bool, abstract: ?bool, safe_registration: bool}> */
     private array $definitions = [];
 
+
     /** @param list<IndexedFile> $files
      *  @return array{services: list<array<string, mixed>>, configuration_files: list<array{path: string, type: string, status: string}>}
      */
@@ -49,9 +50,12 @@ final class PhpServiceAnalyzer
                 continue;
             }
             $closures = [];
-            foreach ($parser->descendants($nodes) as $node) {
-                if ($node instanceof Stmt\Return_ && $node->expr instanceof Expr\Closure && $this->isConfiguratorClosure($node->expr)) {
-                    $closures[] = $node->expr;
+            foreach ($nodes as $topLevel) {
+                $statements = $topLevel instanceof Stmt\Namespace_ ? $topLevel->stmts : [$topLevel];
+                foreach ($statements as $statement) {
+                    if ($statement instanceof Stmt\Return_ && $statement->expr instanceof Expr\Closure && $this->isConfiguratorClosure($statement->expr)) {
+                        $closures[] = $statement->expr;
+                    }
                 }
             }
             if ($closures === []) {
@@ -62,6 +66,10 @@ final class PhpServiceAnalyzer
             foreach ($closures as $closure) {
                 $this->bindings = [];
                 $this->defaults = ['autowire' => null, 'autoconfigure' => null, 'tags' => []];
+                if (count($closure->params) !== 1) {
+                    $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_CONFIGURATION', $file, max(1, $closure->getStartLine()), 'Configurator closure must have exactly one parameter.');
+                    continue;
+                }
                 $parameter = $closure->params[0]->var;
                 if (!$parameter instanceof Expr\Variable || !is_string($parameter->name)) {
                     continue;
@@ -70,6 +78,7 @@ final class PhpServiceAnalyzer
                 foreach ($closure->stmts ?? [] as $statement) {
                     if ($statement instanceof Stmt\If_ || $statement instanceof Stmt\Switch_ || $statement instanceof Stmt\Foreach_ || $statement instanceof Stmt\For_ || $statement instanceof Stmt\While_ || $statement instanceof Stmt\Do_ || $statement instanceof Stmt\TryCatch) {
                         $context->addUnresolved('DYNAMIC_PHP_SERVICE_CONTROL_FLOW', $file, max(1, $statement->getStartLine()), 'Conditional or repeated service configuration is not evaluated.');
+                        $this->bindings = [];
                         continue;
                     }
                     if ($statement instanceof Stmt\Expression) {
@@ -129,10 +138,17 @@ final class PhpServiceAnalyzer
     /** @return array{kind: string, index?: int, id?: string}|null */
     private function evaluate(Expr $expression, IndexedFile $file, PlatformAnalysisContext $context): ?array
     {
+        if ($expression instanceof Expr\MethodCall && $expression->isFirstClassCallable()) {
+            $context->addUnresolved('FIRST_CLASS_SERVICE_CALLABLE', $file, max(1, $expression->getStartLine()), 'A first-class callable is not treated as a configurator invocation.');
+            return null;
+        }
         if ($expression instanceof Expr\Assign && $expression->var instanceof Expr\Variable && is_string($expression->var->name)) {
             $descriptor = $this->evaluate($expression->expr, $file, $context);
             if ($descriptor !== null) {
                 $this->bindings[$expression->var->name] = $descriptor;
+            } else {
+                unset($this->bindings[$expression->var->name]);
+                $context->addUnresolved('AMBIGUOUS_PHP_SERVICE_BINDING', $file, max(1, $expression->getStartLine()), 'Variable binding was invalidated by an unsupported or dynamic assignment.');
             }
             return $descriptor;
         }
@@ -140,7 +156,7 @@ final class PhpServiceAnalyzer
             return $this->bindings[$expression->name] ?? null;
         }
         if ($expression instanceof Expr\FuncCall && $this->isServiceReference($expression)) {
-            $id = $this->stringArgument($this->argument($expression->args, 0));
+            $id = $this->stringArgument($this->argument($expression->args, 'id', 0));
             return $id === null ? null : ['kind' => 'reference', 'id' => $id];
         }
         if (!$expression instanceof Expr\MethodCall || !$expression->name instanceof Node\Identifier) {
@@ -158,29 +174,40 @@ final class PhpServiceAnalyzer
             return ['kind' => 'defaults'];
         }
         if (in_array($receiver['kind'], ['collection', 'defaults'], true) && $name === 'set') {
-            $id = $this->staticName($this->argument($expression->args, 0));
-            $class = $this->staticName($this->argument($expression->args, 1));
+            $id = $this->staticName($this->argument($expression->args, 'id', 0));
+            $classExpression = $this->argument($expression->args, 'class', 1);
+            $class = $this->staticName($classExpression);
             if ($id === null) {
                 $context->addUnresolved('DYNAMIC_PHP_SERVICE_ID', $file, max(1, $expression->getStartLine()), 'ContainerConfigurator service ID is not a literal or class constant.');
                 return null;
             }
+            if (($classExpression !== null && $class === null) || ($class === null && !$this->isFqcn($id))) {
+                $context->addUnresolved('DYNAMIC_PHP_SERVICE_CLASS', $file, max(1, $expression->getStartLine()), 'Service class is not a literal class name.');
+            }
+            if (!$context->reserveIntermediate($file, max(1, $expression->getStartLine()))) {
+                return null;
+            }
             $index = count($this->definitions);
-            $this->definitions[$index] = ['kind' => 'SERVICE', 'id' => $id, 'class' => $class ?? ($this->isFqcn($id) ? ltrim($id, '\\') : null), 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'autowire' => $this->defaults['autowire'], 'autoconfigure' => $this->defaults['autoconfigure'], 'line' => max(1, $expression->getStartLine()), 'end_line' => max(1, $expression->getEndLine()), 'factory' => false, 'abstract' => false, 'safe_registration' => true];
+            $resolvedClass = $class ?? ($this->isFqcn($id) ? ltrim($id, '\\') : null);
+            $this->definitions[$index] = ['kind' => 'SERVICE', 'id' => $id, 'class' => $resolvedClass, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'autowire' => $this->defaults['autowire'], 'autoconfigure' => $this->defaults['autoconfigure'], 'line' => max(1, $expression->getStartLine()), 'end_line' => max(1, $expression->getEndLine()), 'factory' => false, 'abstract' => false, 'safe_registration' => $resolvedClass !== null];
             foreach ($this->defaults['tags'] as $tag) {
                 $this->definitions[$index]['tags'][] = $tag;
             }
             return ['kind' => 'service', 'index' => $index];
         }
         if (in_array($receiver['kind'], ['collection', 'defaults'], true) && $name === 'alias') {
-            $id = $this->staticName($this->argument($expression->args, 0));
-            $target = $this->staticName($this->argument($expression->args, 1));
+            $id = $this->staticName($this->argument($expression->args, 'id', 0));
+            $target = $this->staticName($this->argument($expression->args, 'referencedId', 1));
             if ($id === null || $target === null) {
                 $context->addUnresolved('DYNAMIC_PHP_SERVICE_ALIAS', $file, max(1, $expression->getStartLine()), 'ContainerConfigurator alias identifiers must be literal names.');
                 return null;
             }
+            if (!$context->reserveIntermediate($file, max(1, $expression->getStartLine()))) {
+                return null;
+            }
             $fact = $context->addFact('SERVICE_ALIAS_DECLARATION', $id, $file, max(1, $expression->getStartLine()), max(1, $expression->getEndLine()), ['target' => $target]);
             if ($fact !== null) {
-                $this->services[] = ['id' => $id, 'kind' => 'ALIAS', 'class' => null, 'alias_target' => $target, 'factory' => null, 'autoconfigure' => false, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'path' => $file->path, 'line' => max(1, $expression->getStartLine()), 'fact_id' => $fact->id, 'registration_fact_ids' => [], 'registration_declarations' => [], 'source_format' => 'PHP', 'declaration_origin' => 'ContainerConfigurator alias'];
+                $this->services[] = ['id' => $id, 'kind' => 'ALIAS', 'class' => null, 'alias_target' => $target, 'factory' => null, 'autoconfigure' => null, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'path' => $file->path, 'line' => max(1, $expression->getStartLine()), 'fact_id' => $fact->id, 'registration_fact_ids' => [], 'registration_declarations' => [], 'source_format' => 'PHP', 'declaration_origin' => 'ContainerConfigurator alias'];
             }
             return null;
         }
@@ -206,7 +233,7 @@ final class PhpServiceAnalyzer
                 $this->definitions[$serviceIndex]['factory'] = true;
                 $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_FACTORY', $file, max(1, $call->getStartLine()), 'PHP service factories are not resolved in this static subset.');
             } else {
-                $abstract = $call->args === [] ? true : $this->booleanArgument($this->argument($call->args, 0));
+                $abstract = $call->args === [] ? true : $this->booleanArgument($this->argument($call->args, 'abstract', 0));
                 $this->definitions[$serviceIndex]['abstract'] = $abstract;
                 if ($abstract !== false) {
                     $context->addUnresolved('UNSUPPORTED_PHP_ABSTRACT_SERVICE', $file, max(1, $call->getStartLine()), 'Abstract service configuration is not used as subscriber registration evidence.');
@@ -215,7 +242,7 @@ final class PhpServiceAnalyzer
             return;
         }
         if (in_array($method, ['autowire', 'autoconfigure'], true)) {
-            $value = $call->args === [] ? true : $this->booleanArgument($this->argument($call->args, 0));
+            $value = $call->args === [] ? true : $this->booleanArgument($this->argument($call->args, 'enabled', 0));
             if ($value === null) {
                 $context->addUnresolved('DYNAMIC_PHP_SERVICE_OPTION', $file, max(1, $call->getStartLine()), $method . ' setting is not a literal boolean.');
                 return;
@@ -231,34 +258,49 @@ final class PhpServiceAnalyzer
             return;
         }
         if ($method === 'decorate' && $receiver['kind'] === 'service') {
-            $target = $this->staticName($this->argument($call->args, 0));
-            if ($target !== null && $serviceIndex !== null) {
-                $this->definitions[$serviceIndex]['decorates'] = $target;
+            $target = $this->staticName($this->argument($call->args, 'id', 0));
+            $priority = $this->argument($call->args, 'priority', 2);
+            $priorityValue = $priority === null ? 0 : $this->scalar($priority);
+            if ($target !== null && $serviceIndex !== null && is_int($priorityValue)) {
+                if (isset($this->definitions[$serviceIndex])) {
+                    $definition = $this->definitions[$serviceIndex];
+                    $definition['decorates'] = $target;
+                    $definition['decoration_priority'] = $priorityValue;
+                    $this->definitions[$serviceIndex] = $definition;
+                }
             } else {
-                $context->addUnresolved('DYNAMIC_PHP_DECORATION', $file, max(1, $call->getStartLine()), 'Decorated service ID is dynamic.');
+                $context->addUnresolved('DYNAMIC_PHP_DECORATION', $file, max(1, $call->getStartLine()), 'Decorated service ID or priority is dynamic or unsupported.');
             }
             return;
         }
         if ($method === 'tag' || $method === 'tags') {
-            $name = $this->stringArgument($this->argument($call->args, 0));
+            $name = $this->stringArgument($this->argument($call->args, 'name', 0));
             if ($method === 'tag' && $name !== null) {
-                $attributes = $this->literalMap($this->argument($call->args, 1));
+                $attributesExpression = $this->argument($call->args, 'attributes', 1);
+                $attributes = $attributesExpression === null ? [] : $this->literalMap($attributesExpression);
                 $this->appendTag($receiver, $name, $attributes, $call, $file, $context);
                 return;
             }
         }
         if ($method === 'arg' && $receiver['kind'] === 'service') {
-            $key = $this->stringArgument($this->argument($call->args, 0));
-            $argument = $this->argumentValue($this->argument($call->args, 1));
+            $key = $this->stringArgument($this->argument($call->args, 'key', 0));
+            $argument = $this->argumentValue($this->argument($call->args, 'value', 1));
             if ($key !== null && $argument !== null && $serviceIndex !== null) {
                 $this->definitions[$serviceIndex]['arguments'][] = ['type' => $argument[0], 'value' => $argument[1], 'key' => $key];
                 return;
             }
         }
         if ($method === 'args' && $receiver['kind'] === 'service') {
-            $array = $this->argument($call->args, 0);
+            $array = $this->argument($call->args, 'arguments', 0);
             if ($array instanceof Expr\Array_ && $serviceIndex !== null) {
                 foreach ($array->items as $item) {
+                    if (!$context->reserveIntermediate($file, max(1, $item->getStartLine()))) {
+                        break;
+                    }
+                    if ($item->unpack || ($item->key !== null && !$item->key instanceof Scalar\String_ && !$item->key instanceof Scalar\LNumber)) {
+                        $context->addUnresolved('DYNAMIC_PHP_SERVICE_ARGUMENT', $file, max(1, $item->getStartLine()), 'Unpacked arguments and computed argument keys are not interpreted.');
+                        continue;
+                    }
                     $value = $this->argumentValue($item->value);
                     if ($value === null) {
                         $context->addUnresolved('DYNAMIC_PHP_SERVICE_ARGUMENT', $file, max(1, $item->getStartLine()), 'Service argument is not a scalar literal or static service reference.');
@@ -282,6 +324,9 @@ final class PhpServiceAnalyzer
             $context->addUnresolved('DYNAMIC_PHP_SERVICE_TAG', $file, max(1, $call->getStartLine()), 'Tag attributes are not a literal scalar map.');
             return;
         }
+        if (!$context->reserveIntermediate($file, max(1, $call->getStartLine()))) {
+            return;
+        }
         $tag = ['name' => $name, 'attributes' => $attributes, 'line' => max(1, $call->getStartLine()), 'end_line' => max(1, $call->getEndLine())];
         if ($receiver['kind'] === 'defaults') {
             $this->defaults['tags'][] = $tag;
@@ -296,7 +341,7 @@ final class PhpServiceAnalyzer
     private function argumentValue(?Expr $expression): ?array
     {
         if ($expression instanceof Expr\FuncCall && $this->isServiceReference($expression)) {
-            $id = $this->staticName($this->argument($expression->args, 0));
+            $id = $this->staticName($this->argument($expression->args, 'id', 0));
             return $id === null ? null : ['service', $id];
         }
         if ($expression instanceof Expr\ClassConstFetch) {
@@ -304,6 +349,9 @@ final class PhpServiceAnalyzer
             return $name === null ? null : ['value', $name];
         }
         $value = $this->scalar($expression);
+        if ($expression instanceof Expr\ConstFetch && !in_array(strtolower($expression->name->toString()), ['true', 'false', 'null'], true)) {
+            return null;
+        }
         return $value === null && !$expression instanceof Expr\ConstFetch ? null : ['value', $value];
     }
 
@@ -321,26 +369,38 @@ final class PhpServiceAnalyzer
 
     private function isServiceReference(Expr\FuncCall $call): bool
     {
-        if (!$call->name instanceof Name) {
+        if (!$call->name instanceof Name || $call->isFirstClassCallable()) {
             return false;
         }
         $resolved = $call->name->getAttribute('resolvedName');
-        $name = $resolved instanceof Name ? $resolved->toString() : $call->name->toString();
-        return strcasecmp(ltrim($name, '\\'), 'Symfony\\Component\\DependencyInjection\\Loader\\Configurator\\service') === 0
-            || strcasecmp(ltrim($name, '\\'), 'service') === 0;
+        return $resolved instanceof Name
+            && strcasecmp(ltrim($resolved->toString(), '\\'), 'Symfony\\Component\\DependencyInjection\\Loader\\Configurator\\service') === 0;
     }
 
     private function scalar(?Expr $expression): string|int|float|bool|null
     {
+        if ($expression instanceof Expr\UnaryMinus || $expression instanceof Expr\UnaryPlus) {
+            $number = $this->scalar($expression->expr);
+            if ((is_int($number) || is_float($number)) && (!is_float($number) || is_finite($number))) {
+                $signed = $expression instanceof Expr\UnaryMinus ? -$number : +$number;
+                return $signed;
+            }
+            return null;
+        }
         return match (true) {
             $expression instanceof Node\Scalar\String_ => $expression->value,
             $expression instanceof Node\Scalar\Int_ => $expression->value,
-            $expression instanceof Node\Scalar\Float_ => $expression->value,
+            $expression instanceof Node\Scalar\Float_ => $this->finiteFloat($expression->value),
             $expression instanceof Expr\ConstFetch && strtolower($expression->name->toString()) === 'true' => true,
             $expression instanceof Expr\ConstFetch && strtolower($expression->name->toString()) === 'false' => false,
             $expression instanceof Expr\ConstFetch && strtolower($expression->name->toString()) === 'null' => null,
             default => null,
         };
+    }
+
+    private function finiteFloat(mixed $value): ?float
+    {
+        return is_float($value) && is_finite($value) ? $value : null;
     }
 
     /** @return array<int|string, string|int|float|bool|null>|null */
@@ -349,11 +409,18 @@ final class PhpServiceAnalyzer
         if (!$expression instanceof Expr\Array_) {
             return null;
         }
+        if (count($expression->items) > 1000) {
+            return null;
+        }
         $result = [];
         foreach ($expression->items as $item) {
+            if ($item->unpack || ($item->key !== null && !$item->key instanceof Node\Scalar\String_ && !$item->key instanceof Node\Scalar\Int_)) {
+                return null;
+            }
             $key = $item->key instanceof Node\Scalar\String_ || $item->key instanceof Node\Scalar\Int_ ? $item->key->value : count($result);
             $value = $item->value instanceof Expr\ClassConstFetch ? $this->staticName($item->value) : $this->scalar($item->value);
-            if ($value === null && !$item->value instanceof Expr\ConstFetch) {
+            if (($value === null && !$item->value instanceof Expr\ConstFetch)
+                || ($item->value instanceof Expr\ConstFetch && !in_array(strtolower($item->value->name->toString()), ['true', 'false', 'null'], true))) {
                 return null;
             }
             $result[$key] = $value;
@@ -373,10 +440,17 @@ final class PhpServiceAnalyzer
     }
 
     /** @param array<int|string, Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder> $arguments */
-    private function argument(array $arguments, int $index): ?Expr
+    private function argument(array $arguments, string $name, int $position): ?Expr
     {
-        $argument = $arguments[$index] ?? null;
-        return $argument instanceof Arg ? $argument->value : null;
+        foreach ($arguments as $index => $argument) {
+            if (!$argument instanceof Arg) {
+                return null;
+            }
+            if ($argument->name?->toString() === $name || ($argument->name === null && $index === $position)) {
+                return $argument->value;
+            }
+        }
+        return null;
     }
 
     private function isFqcn(string $id): bool

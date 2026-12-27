@@ -6,9 +6,10 @@
 - Add evidence-backed Shopware route, console command, scheduled task, migration, DAL, and plugin lifecycle records in report contract 4.0.0.
 - Preserve accepted report schemas 1.0.0, 2.0.0, and 3.0.0 unchanged.
 
-All notable changes to ExtensionLens are documented here.
+- Harden configurator scope, canonical helper resolution, service and tag bounds, service-tag fact links, class-level routes, XML safety, standard migration parameters, and EntityExtension field extraction.
+- Keep unsupported or ambiguous declarations unresolved, preserve unknown booleans as null, and prevent v3 serialization of advanced reports.
 
-## Unreleased
+All notable changes to ExtensionLens are documented here.
 
 - EL-004A final acceptance: remove the out-of-schema alias property, validate XML factories with explicit boolean logic, and freeze accepted report contracts and schemas 1.0.0, 2.0.0, and 3.0.0.
 - EL-004A-FIX-001: harden Shopware subscriber recognition, Symfony service registration evidence, configuration parsing, SystemConfigService access detection, XML safety, output limits, and Composer evidence locations.

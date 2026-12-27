@@ -50,7 +50,7 @@ See [architecture](docs/architecture.md), the [report contract](docs/report-cont
 
 ## Scope
 
-EL-004A reports static declarations only. It does not execute target code, instantiate a container, prove runtime service registration or compatibility, infer effective configuration values, or interpret business logic. PHP service configuration analysis, AI, and QA scenario generation remain out of scope. ExtensionLens complements code quality tools and does not replace them.
+EL-004B reports a bounded static subset of XML, YAML, and PHP service configuration plus routes, commands, scheduled tasks, migrations, DAL declarations, and plugin lifecycle overrides. It does not execute target code, instantiate a container, prove runtime registration or compatibility, infer effective configuration values, or interpret business logic. AI and QA scenario generation remain out of scope. ExtensionLens complements code quality tools and does not replace them.
 
 ## License
 

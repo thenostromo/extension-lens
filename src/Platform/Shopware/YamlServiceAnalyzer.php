@@ -62,6 +62,9 @@ final class YamlServiceAnalyzer
                     $context->addUnresolved('DYNAMIC_YAML_SERVICE_ID', $file, 1, 'YAML service IDs must be literal strings.');
                     continue;
                 }
+                if (!$context->reserveIntermediate($file, 1)) {
+                    break;
+                }
                 if (is_string($definition) && str_starts_with($definition, '@') && !str_starts_with($definition, '@=')) {
                     $target = ltrim(substr($definition, 1), '?');
                     $this->appendAlias($id, $target, $file, $context, $services);
@@ -73,6 +76,11 @@ final class YamlServiceAnalyzer
                 if (!is_array($definition)) {
                     $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_DEFINITION', $file, 1, 'Service declaration must be a mapping or a literal service alias.');
                     continue;
+                }
+                $supportedKeys = ['class', 'alias', 'arguments', 'autowire', 'autoconfigure', 'tags', 'decorates', 'decoration_priority', 'abstract', 'factory', 'resource', 'exclude', 'load', 'parent', 'configurator'];
+                $unknownKeys = array_diff(array_keys($definition), $supportedKeys);
+                foreach ($unknownKeys as $unknownKey) {
+                    $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_SETTING', $file, 1, 'Service setting ' . (is_string($unknownKey) ? $unknownKey : 'with a dynamic key') . ' is outside the supported subset.');
                 }
                 foreach (['resource', 'exclude', 'load', 'parent', 'configurator', 'factory'] as $unsupported) {
                     if (array_key_exists($unsupported, $definition)) {
@@ -114,6 +122,10 @@ final class YamlServiceAnalyzer
                     $priority = null;
                 }
                 $kind = $hasFactory ? 'FACTORY' : 'SERVICE';
+                $safeRegistration = !$hasFactory && $abstract === false && $class !== null && $unknownKeys === [];
+                foreach (['resource', 'parent', 'configurator'] as $unsafeKey) {
+                    $safeRegistration = $safeRegistration && !array_key_exists($unsafeKey, $definition);
+                }
                 $fact = $context->addFact('SERVICE_DECLARATION', $id, $file, 1, max(1, $file->lineCount), ['service_kind' => $kind, 'class' => $class, 'abstract' => $abstract]);
                 if ($fact === null) {
                     continue;
@@ -121,7 +133,7 @@ final class YamlServiceAnalyzer
                 $registrationFactIds = [];
                 $registrationDeclarations = [];
                 foreach ($tags as $tag) {
-                    if ($hasFactory || $abstract !== false) {
+                    if (!$safeRegistration) {
                         continue;
                     }
                     if ($tag['name'] === 'kernel.event_subscriber') {
@@ -129,7 +141,7 @@ final class YamlServiceAnalyzer
                         $registrationDeclarations[] = ['kind' => 'EXPLICIT_SERVICE_TAG', 'path' => $tag['path'], 'line' => $tag['line'], 'fact_id' => $tag['fact_id']];
                     }
                 }
-                if ($autoconfigure === true && !$hasFactory && $abstract === false) {
+                if ($autoconfigure === true && $safeRegistration) {
                     $autoFact = $context->addFact('SERVICE_AUTOCONFIGURATION', $id, $file, 1, max(1, $file->lineCount), ['enabled' => true]);
                     if ($autoFact !== null) {
                         $registrationFactIds[] = $autoFact->id;
@@ -150,9 +162,12 @@ final class YamlServiceAnalyzer
             $context->addUnresolved('DYNAMIC_YAML_SERVICE_ALIAS', $file, 1, 'Alias IDs and targets must be literal strings.');
             return;
         }
+        if (!$context->reserveIntermediate($file, 1)) {
+            return;
+        }
         $fact = $context->addFact('SERVICE_ALIAS_DECLARATION', $id, $file, 1, max(1, $file->lineCount), ['target' => $target]);
         if ($fact !== null) {
-            $services[] = ['id' => $id, 'kind' => 'ALIAS', 'class' => null, 'alias_target' => $target, 'factory' => null, 'autoconfigure' => false, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'path' => $file->path, 'line' => null, 'fact_id' => $fact->id, 'registration_fact_ids' => [], 'registration_declarations' => [], 'source_format' => 'YAML', 'declaration_origin' => 'services mapping'];
+            $services[] = ['id' => $id, 'kind' => 'ALIAS', 'class' => null, 'alias_target' => $target, 'factory' => null, 'abstract' => null, 'autoconfigure' => null, 'autowire' => null, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'path' => $file->path, 'line' => null, 'fact_id' => $fact->id, 'registration_fact_ids' => [], 'registration_declarations' => [], 'source_format' => 'YAML', 'declaration_origin' => 'services mapping'];
         }
     }
 
@@ -168,6 +183,9 @@ final class YamlServiceAnalyzer
         }
         $arguments = [];
         foreach ($value as $key => $argument) {
+            if (!$context->reserveIntermediate($file, 1)) {
+                break;
+            }
             $type = 'value';
             if (is_string($argument) && str_starts_with($argument, '@') && !str_starts_with($argument, '@@')) {
                 if (str_starts_with($argument, '@=')) {
@@ -181,6 +199,10 @@ final class YamlServiceAnalyzer
                 continue;
             } elseif (is_string($argument) && str_contains($argument, '%')) {
                 $context->addUnresolved('DYNAMIC_YAML_SERVICE_ARGUMENT', $file, 1, 'Parameterized service arguments are not resolved.');
+                continue;
+            }
+            if (is_float($argument) && !is_finite($argument)) {
+                $context->addUnresolved('INVALID_YAML_SERVICE_ARGUMENT', $file, 1, 'Non-finite numeric service arguments are rejected.');
                 continue;
             }
             if (!is_string($argument) && !is_int($argument) && !is_float($argument) && !is_bool($argument) && $argument !== null) {
@@ -203,6 +225,9 @@ final class YamlServiceAnalyzer
         }
         $tags = [];
         foreach ($value as $tag) {
+            if (!$context->reserveIntermediate($file, 1)) {
+                break;
+            }
             $attributes = [];
             if (is_string($tag)) {
                 $name = $tag;
@@ -212,7 +237,9 @@ final class YamlServiceAnalyzer
                     if ($key === 'name') {
                         continue;
                     }
-                    if (is_string($key) && (is_string($attribute) || is_int($attribute) || is_float($attribute) || is_bool($attribute) || $attribute === null)) {
+                    if (is_float($attribute) && !is_finite($attribute)) {
+                        $context->addUnresolved('INVALID_YAML_SERVICE_TAG', $file, 1, 'Non-finite numeric tag attributes are rejected.');
+                    } elseif (is_string($key) && (is_string($attribute) || is_int($attribute) || is_float($attribute) || is_bool($attribute) || $attribute === null)) {
                         $attributes[$key] = $attribute;
                     } else {
                         $context->addUnresolved('DYNAMIC_YAML_SERVICE_TAG', $file, 1, 'Tag attributes must be scalar literals.');

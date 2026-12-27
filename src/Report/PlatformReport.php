@@ -30,6 +30,26 @@ final readonly class PlatformReport
     /** @return array<string, mixed> */
     public function toArray(): array
     {
+        return $this->build(false);
+    }
+
+    /**
+     * Builds the unchanged v3 base projection for AdvancedPlatformReport without exposing it as
+     * a valid standalone v3 serialization of an advanced result.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArrayForAdvancedReport(): array
+    {
+        return $this->build(true);
+    }
+
+    /** @return array<string, mixed> */
+    private function build(bool $forAdvancedReport): array
+    {
+        if (!$forAdvancedReport && $this->hasAdvancedFindings()) {
+            throw new LogicException('Advanced platform findings require report contract 4.0.0.');
+        }
         $facts = [...$this->source->ast->facts, ...$this->platform->facts];
         $evidence = [...$this->source->ast->evidence, ...$this->platform->evidence];
         $unresolved = [...$this->source->ast->unresolved, ...$this->platform->unresolved];
@@ -114,6 +134,23 @@ final readonly class PlatformReport
         ];
     }
 
+    private function hasAdvancedFindings(): bool
+    {
+        foreach ($this->platform->services as $service) {
+            if (($service['source_format'] ?? 'XML') !== 'XML' || ($service['autowire'] ?? null) !== null) {
+                return true;
+            }
+        }
+        return $this->platform->routes !== []
+            || $this->platform->routeImports !== []
+            || $this->platform->scheduledTaskHandlers !== []
+            || $this->platform->commands !== []
+            || $this->platform->scheduledTasks !== []
+            || $this->platform->migrations !== []
+            || $this->platform->dal !== []
+            || $this->platform->lifecycle !== [];
+    }
+
     private function hasUnsupportedConfiguration(): bool
     {
         foreach ($this->platform->configurationFiles as $file) {
@@ -127,6 +164,7 @@ final readonly class PlatformReport
 
     private function validatePlatformFactLinks(): void
     {
+        $serviceTagOwners = [];
         $facts = [];
         foreach ([...$this->source->ast->facts, ...$this->platform->facts] as $fact) {
             $facts[$fact->id] = $fact;
@@ -147,6 +185,9 @@ final readonly class PlatformReport
             }
             foreach ($service['registration_declarations'] as $registration) {
                 $records[] = [$registration['fact_id'], $registration['path'], $registration['line']];
+            }
+            foreach ($service['registration_fact_ids'] as $factId) {
+                $records[] = [$factId, null, null];
             }
         }
         foreach ($this->platform->subscribers as $subscriber) {
@@ -176,6 +217,9 @@ final readonly class PlatformReport
                 foreach ($record['handler_fact_ids'] ?? [] as $factId) {
                     $records[] = [$factId, null, null];
                 }
+                if (is_string($record['service_tag_fact_id'] ?? null)) {
+                    $records[] = [$record['service_tag_fact_id'], null, null];
+                }
             }
         }
         $evidence = [];
@@ -187,6 +231,48 @@ final readonly class PlatformReport
             $item = $fact === null ? null : ($evidence[$fact->evidenceId] ?? null);
             if ($item === null || ($path !== null && ($item->path !== $path || ($line !== null && ($line < $item->startLine || $line > $item->endLine))))) {
                 throw new LogicException('Platform records must link to facts with matching source evidence.');
+            }
+        }
+
+        foreach ($this->platform->services as $service) {
+            $declaration = $facts[$service['fact_id'] ?? ''] ?? null;
+            if ($declaration === null || !in_array($declaration->kind, ['SERVICE_DECLARATION', 'SERVICE_ALIAS_DECLARATION'], true)) {
+                throw new LogicException('Service records must link to service declaration facts.');
+            }
+            foreach ($service['tags'] as $tag) {
+                $tagFact = $facts[$tag['fact_id'] ?? ''] ?? null;
+                $sourceService = $tagFact?->details['service_id'] ?? null;
+                if ($tagFact === null || $tagFact->kind !== 'SERVICE_TAG_DECLARATION' || ($sourceService !== $service['id'] && $sourceService !== '')) {
+                    throw new LogicException('Service tag references must point to a matching service tag declaration.');
+                }
+                $serviceTagOwners[$tagFact->id][$service['class'] ?? $service['id']] = true;
+            }
+            foreach ($service['registration_fact_ids'] as $factId) {
+                $registration = $facts[$factId] ?? null;
+                if ($registration === null || !in_array($registration->kind, ['SERVICE_TAG_DECLARATION', 'SERVICE_AUTOCONFIGURATION'], true)) {
+                    throw new LogicException('Service registration references must point to registration declaration facts.');
+                }
+                $registrationEvidence = $evidence[$registration->evidenceId] ?? null;
+                if ($registrationEvidence === null || $registrationEvidence->path !== $service['path']) {
+                    throw new LogicException('Service registration facts must cite the declaration source file.');
+                }
+            }
+        }
+
+        foreach ([
+            [$this->platform->commands, 'class'],
+            [$this->platform->scheduledTasks, 'task_class'],
+            [$this->platform->scheduledTaskHandlers, 'handler_class'],
+            [$this->platform->dal, 'class'],
+        ] as [$group, $ownerKey]) {
+            foreach ($group as $record) {
+                $tagFactId = $record['service_tag_fact_id'] ?? null;
+                if (is_string($tagFactId)) {
+                    $tagFact = $facts[$tagFactId] ?? null;
+                    if ($tagFact === null || $tagFact->kind !== 'SERVICE_TAG_DECLARATION' || !isset($serviceTagOwners[$tagFactId][$record[$ownerKey] ?? ''])) {
+                        throw new LogicException('Integration service tag references must point to the matching class service declaration.');
+                    }
+                }
             }
         }
     }

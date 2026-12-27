@@ -20,3 +20,13 @@ Every structured finding has a `fact_id` referring to a `facts[].id`; the fact r
 - `platform.lifecycle[]` reports declared overrides of `install`, `postInstall`, `update`, `postUpdate`, `activate`, `deactivate`, and `uninstall` on directly recognized Shopware plugin subclasses, with directly visible method-call names. It does not claim lifecycle execution.
 
 Unsupported or ambiguous declarations are represented in `unresolved` and affect `analysis.status`. The supported subset intentionally does not evaluate configuration code, execute handlers, build a Symfony container, query a database, fetch remote resources, or load Shopware runtime packages.
+
+## EL-004B-FIX-001 hardening semantics
+
+- Unknown service booleans are null. Repeated service declarations and tags remain separate source records; the report does not select an effective override.
+- Parent/resource declarations, unsupported factories, and ambiguous service declarations do not establish subscriber registration. Referenced service-tag and registration facts must resolve to their declaration evidence.
+- PHP service configuration accepts only a direct returned ContainerConfigurator closure with one typed parameter. Unknown assignments and unsupported control flow invalidate variable bindings. First-class callables are not invocations, and Symfony service helpers require canonical resolved names.
+- Class-level route declarations may have null path and method while still carrying explicit route defaults. They and method-level declarations have separate facts and evidence. Dynamic route values are unresolved.
+- Migration operation categories require direct calls on an explicitly typed DBAL connection parameter or property. Calls inside nested closures, first-class callables, dynamic SQL, and unrelated same-named properties do not count as executed operations.
+- DAL field records are limited to resolved Shopware Field classes directly declared in defineFields() or extendFields(); storage and property names are separate nullable values.
+- Report v3 serialization rejects any result containing advanced findings. Contract 4.0.0 remains under review and may still receive corrections before EL-004B acceptance.
