@@ -852,6 +852,196 @@ PHP);
         }
     }
 
+    public function testDalConstructorsUseVerifiedFieldSpecificArgumentPositionsAndLocalEntityConstants(): void
+    {
+        $directory = $this->temporaryDirectory();
+        file_put_contents($directory . '/fields.php', <<<'PHP'
+<?php
+namespace Fixture\Dal;
+use Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\IdField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\StringField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\IntField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\FloatField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\BoolField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\DateField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\DateTimeField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\JsonField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\FkField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToOneAssociationField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\OneToManyAssociationField;
+use Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToManyAssociationField;
+
+final class FieldDefinition extends EntityDefinition
+{
+    public const ENTITY_NAME = 'fixture_fields';
+
+    public function getEntityName(): string
+    {
+        return self::ENTITY_NAME;
+    }
+
+    protected function defineFields(): FieldCollection
+    {
+        return new FieldCollection([
+            new IdField('id', 'id'),
+            new StringField(storageName: 'label_column', propertyName: 'label'),
+            new IntField('count_column', 'count'),
+            new FloatField('price_column', 'price'),
+            new BoolField('active_column', 'active'),
+            new DateField('date_column', 'date'),
+            new DateTimeField('updated_column', 'updatedAt'),
+            new JsonField('metadata_column', 'metadata'),
+            new FkField('parent_id', 'parentId', ParentDefinition::class),
+            new ManyToOneAssociationField('parent', 'parent_id', ParentDefinition::class),
+            new OneToManyAssociationField('children', ChildDefinition::class, 'parent_id', 'id'),
+            new ManyToManyAssociationField('tags', TagDefinition::class, MappingDefinition::class, 'entity_id', 'tag_id'),
+            new ManyToOneAssociationField(storageName: 'owner_id', propertyName: 'owner', referenceClass: OwnerDefinition::class),
+            new ManyToManyAssociationField(
+                propertyName: 'namedTags',
+                toManyDefinitionClass: TagDefinition::class,
+                mappingDefinition: MappingDefinition::class,
+                mappingLocalColumn: 'entity_id',
+                mappingReferenceColumn: 'tag_id',
+            ),
+        ]);
+    }
+}
+PHP);
+        try {
+            $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware);
+            $report = json_decode((new JsonReportRenderer())->render(new AdvancedPlatformReport($directory, $source, $platform)), flags: JSON_THROW_ON_ERROR);
+            $schema = json_decode(file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v4.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+            self::assertTrue((new Validator())->validate($report, $schema)->isValid());
+            $definition = array_values(array_filter($platform->dal, static fn (array $record): bool => $record['kind'] === 'ENTITY_DEFINITION'))[0];
+            self::assertSame('fixture_fields', $definition['entity_name']);
+            $fields = array_column($definition['fields'], null, 'property_name');
+            self::assertCount(14, $fields);
+            self::assertSame(['storage_name' => 'parent_id', 'property_name' => 'parentId', 'type' => 'FkField'], array_intersect_key($fields['parentId'], array_fill_keys(['storage_name', 'property_name', 'type'], true)));
+            self::assertSame(['storage_name' => 'parent_id', 'property_name' => 'parent', 'type' => 'ManyToOneAssociationField'], array_intersect_key($fields['parent'], array_fill_keys(['storage_name', 'property_name', 'type'], true)));
+            self::assertSame(['storage_name' => null, 'property_name' => 'children', 'type' => 'OneToManyAssociationField'], array_intersect_key($fields['children'], array_fill_keys(['storage_name', 'property_name', 'type'], true)));
+            self::assertSame(['storage_name' => null, 'property_name' => 'tags', 'type' => 'ManyToManyAssociationField'], array_intersect_key($fields['tags'], array_fill_keys(['storage_name', 'property_name', 'type'], true)));
+            self::assertSame('label_column', $fields['label']['storage_name']);
+            self::assertSame('label', $fields['label']['property_name']);
+            self::assertSame('owner_id', $fields['owner']['storage_name'], 'Named arguments are mapped by constructor parameter name.');
+
+            $factById = array_column($platform->facts, null, 'id');
+            foreach ($definition['fields'] as $field) {
+                self::assertArrayHasKey($field['fact_id'], $factById);
+                self::assertSame($field['property_name'], $factById[$field['fact_id']]->details['property_name']);
+                self::assertSame($field['storage_name'], $factById[$field['fact_id']]->details['storage_name']);
+            }
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testInvalidDalPropertyArgumentsAreUnresolvedWhileKnownFieldsRemainAndStorageIsNotInvented(): void
+    {
+        $directory = $this->temporaryDirectory();
+        file_put_contents($directory . '/fields.php', <<<'PHP'
+<?php
+namespace Fixture\Dal;
+class InvalidFields extends \Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition
+{
+    public function getEntityName(): string { return 'fixture_invalid_fields'; }
+    protected function defineFields(): \Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection
+    {
+        return new \Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection([
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\StringField('stable_storage', 'stableProperty'),
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\StringField(storageName: 'dynamic_storage', propertyName: $dynamicProperty),
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\StringField(storageName: 'missing_property'),
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\StringField(storageName: 'duplicate_one', propertyName: 'duplicateProperty', storageName: 'duplicate_two'),
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\StringField(storageName: 'duplicate_property', propertyName: 'firstProperty', propertyName: 'secondProperty'),
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\StringField(...$dynamicArguments),
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\StringField($dynamicStorage, 'knownProperty'),
+        ]);
+    }
+}
+PHP);
+        try {
+            $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware);
+            $definition = array_values(array_filter($platform->dal, static fn (array $record): bool => $record['kind'] === 'ENTITY_DEFINITION'))[0];
+            self::assertSame(['stableProperty', 'duplicateProperty', 'knownProperty'], array_column($definition['fields'], 'property_name'));
+            self::assertSame('stable_storage', $definition['fields'][0]['storage_name']);
+            self::assertNull($definition['fields'][1]['storage_name']);
+            self::assertGreaterThanOrEqual(5, count(array_filter($platform->unresolved, static fn ($item): bool => $item->kind === 'DYNAMIC_DAL_FIELD')));
+            foreach ($platform->unresolved as $reference) {
+                if ($reference->kind === 'DYNAMIC_DAL_FIELD') {
+                    self::assertGreaterThanOrEqual(1, $reference->line);
+                }
+            }
+            self::assertSame('PARTIAL', (new AdvancedPlatformReport($directory, $source, $platform))->toArray()['analysis']['status']);
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testPlatformIntegrityValidatorRejectsSchemaInvalidDalPropertyName(): void
+    {
+        $valid = $this->analyze(dirname(__DIR__, 2) . '/fixtures/shopware/SyntheticIntegration', PlatformSelection::Shopware);
+        $dal = $valid->dal;
+        $recordIndex = array_search('ENTITY_DEFINITION', array_column($dal, 'kind'), true);
+        self::assertIsInt($recordIndex);
+        $dal[$recordIndex]['fields'][0]['property_name'] = null;
+        $invalid = new \ExtensionLens\Platform\Shopware\PlatformAnalysisResult(
+            $valid->selection,
+            $valid->detection,
+            $valid->metadata,
+            $valid->services,
+            $valid->subscribers,
+            $valid->configuration,
+            $valid->systemConfigAccesses,
+            $valid->configurationFiles,
+            $valid->facts,
+            $valid->evidence,
+            $valid->unresolved,
+            $valid->limitExceeded,
+            $valid->routes,
+            $valid->routeImports,
+            $valid->scheduledTaskHandlers,
+            $valid->commands,
+            $valid->scheduledTasks,
+            $valid->migrations,
+            $dal,
+            $valid->lifecycle,
+        );
+
+        $this->expectException(\LogicException::class);
+        (new \ExtensionLens\Platform\Shopware\PlatformAnalysisIntegrityValidator())->validate($invalid);
+    }
+
+    public function testExternalDalEntityConstantRemainsUnresolvedWithoutInventedRelationship(): void
+    {
+        $directory = $this->temporaryDirectory();
+        file_put_contents($directory . '/extension.php', <<<'PHP'
+<?php
+namespace Fixture\Dal;
+final class ExternalEntityExtension extends \Shopware\Core\Framework\DataAbstractionLayer\EntityExtension
+{
+    public function getEntityName(): string
+    {
+        return \Shopware\Core\System\Tag\TagDefinition::ENTITY_NAME;
+    }
+
+    public function extendFields(\Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection $collection): void {}
+}
+PHP);
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            $extension = array_values(array_filter($result->dal, static fn (array $record): bool => $record['kind'] === 'ENTITY_EXTENSION'))[0];
+            self::assertNull($extension['entity_name']);
+            self::assertNull($extension['related_definition_class']);
+            self::assertContains('DYNAMIC_DAL_ENTITY_NAME', array_map(static fn ($item): string => $item->kind, $result->unresolved));
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
     public function testCommittedSyntheticIntegrationFixtureCoversAllStaticFamilies(): void
     {
         $fixture = dirname(__DIR__, 2) . '/fixtures/shopware/SyntheticIntegration';

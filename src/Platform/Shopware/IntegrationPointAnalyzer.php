@@ -309,7 +309,7 @@ final class IntegrationPointAnalyzer
                 }
                 if ($this->hasParent($parents, 'Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityDefinition') || $this->hasParent($parents, 'Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityExtension')) {
                     $kind = $this->hasParent($parents, 'Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityDefinition') ? 'ENTITY_DEFINITION' : 'ENTITY_EXTENSION';
-                    $entity = $this->literalReturn($methods['getentityname'] ?? null);
+                    $entity = $this->dalEntityName($methods['getentityname'] ?? null, $node);
                     $definition = $methods['getdefinitionclass'] ?? null;
                     $definitionExpression = $definition !== null && count($definition->stmts ?? []) === 1 && $definition->stmts[0] instanceof Stmt\Return_ ? $definition->stmts[0]->expr : null;
                     $relatedClass = $definitionExpression instanceof Expr\ClassConstFetch && $definitionExpression->name instanceof Node\Identifier && strtolower($definitionExpression->name->toString()) === 'class' && $definitionExpression->class instanceof Node\Name ? $this->resolved($definitionExpression->class) : null;
@@ -328,16 +328,29 @@ final class IntegrationPointAnalyzer
                             if ($fieldType === null) {
                                 continue;
                             }
-                            $storageArgument = $fieldNode->args[0] ?? null;
-                            $propertyArgument = $fieldNode->args[1] ?? null;
-                            $storageName = $storageArgument instanceof Node\Arg ? $this->exprValue($storageArgument->value) : null;
-                            $propertyName = $propertyArgument instanceof Node\Arg ? $this->exprValue($propertyArgument->value) : null;
-                            if (!is_string($storageName) || $storageName === '' || !is_string($propertyName) || $propertyName === '') {
-                                $context->addUnresolved('DYNAMIC_DAL_FIELD', $file, max(1, $fieldNode->getStartLine()), 'DAL field storage and property names must be literal strings.');
-                                $storageName = is_string($storageName) ? $storageName : null;
-                                $propertyName = is_string($propertyName) ? $propertyName : null;
+                            $argumentMap = $this->fieldConstructorArguments($fieldType);
+                            $property = $this->literalStringArgument($fieldNode->args, ...$argumentMap['property_name']);
+                            if ($property['status'] !== 'RESOLVED') {
+                                $context->addUnresolved('DYNAMIC_DAL_FIELD', $file, max(1, $fieldNode->getStartLine()), 'DAL field property name is missing, dynamic, duplicated, unpacked, or ambiguous.');
+                                continue;
                             }
-                            $fieldFact = $context->addFact('DAL_FIELD_DECLARATION', $propertyName ?? $storageName ?? $fieldType, $file, max(1, $fieldNode->getStartLine()), max(1, $fieldNode->getEndLine()), ['field_type' => $fieldType, 'entity_class' => $class, 'storage_name' => $storageName, 'property_name' => $propertyName]);
+
+                            $propertyName = $property['value'];
+                            if (!is_string($propertyName)) {
+                                $context->addUnresolved('DYNAMIC_DAL_FIELD', $file, max(1, $fieldNode->getStartLine()), 'DAL field property name could not be represented as a non-empty literal string.');
+                                continue;
+                            }
+                            $storageName = null;
+                            if ($argumentMap['storage_name'] !== null) {
+                                $storage = $this->literalStringArgument($fieldNode->args, ...$argumentMap['storage_name']);
+                                if ($storage['status'] === 'RESOLVED') {
+                                    $storageName = $storage['value'];
+                                } else {
+                                    $context->addUnresolved('DYNAMIC_DAL_FIELD', $file, max(1, $fieldNode->getStartLine()), 'DAL field storage name is missing, dynamic, duplicated, unpacked, or ambiguous; the statically resolved property name is retained.');
+                                }
+                            }
+
+                            $fieldFact = $context->addFact('DAL_FIELD_DECLARATION', $propertyName, $file, max(1, $fieldNode->getStartLine()), max(1, $fieldNode->getEndLine()), ['field_type' => $fieldType, 'entity_class' => $class, 'storage_name' => $storageName, 'property_name' => $propertyName]);
                             if ($fieldFact !== null) {
                                 $fields[] = ['storage_name' => $storageName, 'property_name' => $propertyName, 'type' => $fieldType, 'fact_id' => $fieldFact->id];
                             }
@@ -599,6 +612,94 @@ final class IntegrationPointAnalyzer
         return in_array($type, ['IdField', 'StringField', 'IntField', 'FloatField', 'BoolField', 'DateField', 'DateTimeField', 'JsonField', 'FkField', 'ManyToOneAssociationField', 'OneToManyAssociationField', 'ManyToManyAssociationField'], true)
             ? $type
             : null;
+    }
+
+    /**
+     * Maps each supported Shopware field constructor independently. Association reference classes,
+     * mapping columns, and reference fields are not local storage names.
+     *
+     * @return array{property_name: array{string, int}, storage_name: ?array{string, int}}
+     */
+    private function fieldConstructorArguments(string $fieldType): array
+    {
+        return match ($fieldType) {
+            'IdField' => ['property_name' => ['propertyName', 1], 'storage_name' => ['storageName', 0]],
+            'StringField' => ['property_name' => ['propertyName', 1], 'storage_name' => ['storageName', 0]],
+            'IntField' => ['property_name' => ['propertyName', 1], 'storage_name' => ['storageName', 0]],
+            'FloatField' => ['property_name' => ['propertyName', 1], 'storage_name' => ['storageName', 0]],
+            'BoolField' => ['property_name' => ['propertyName', 1], 'storage_name' => ['storageName', 0]],
+            'DateField' => ['property_name' => ['propertyName', 1], 'storage_name' => ['storageName', 0]],
+            'DateTimeField' => ['property_name' => ['propertyName', 1], 'storage_name' => ['storageName', 0]],
+            'JsonField' => ['property_name' => ['propertyName', 1], 'storage_name' => ['storageName', 0]],
+            'FkField' => ['property_name' => ['propertyName', 1], 'storage_name' => ['storageName', 0]],
+            'ManyToOneAssociationField' => ['property_name' => ['propertyName', 0], 'storage_name' => ['storageName', 1]],
+            'OneToManyAssociationField' => ['property_name' => ['propertyName', 0], 'storage_name' => null],
+            'ManyToManyAssociationField' => ['property_name' => ['propertyName', 0], 'storage_name' => null],
+            default => throw new \LogicException('The DAL field type is not in the supported constructor map.'),
+        };
+    }
+
+    /**
+     * Resolves one constructor string argument without coercing unknown, duplicate, or unpacked values.
+     *
+     * @param array<int|string, Node\Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder> $arguments
+     * @return array{status: 'RESOLVED'|'OMITTED'|'AMBIGUOUS'|'DYNAMIC'|'INVALID', value: ?string}
+     */
+    private function literalStringArgument(array $arguments, string $parameterName, int $position): array
+    {
+        $resolution = $this->argumentResolution($arguments, $parameterName, $position);
+        if ($resolution['status'] !== 'RESOLVED' || !$resolution['expression'] instanceof Expr) {
+            return ['status' => $resolution['status'], 'value' => null];
+        }
+
+        $known = false;
+        $value = $this->exprValue($resolution['expression'], $known);
+        if (!$known) {
+            return ['status' => 'DYNAMIC', 'value' => null];
+        }
+        if (!is_string($value) || trim($value) === '') {
+            return ['status' => 'INVALID', 'value' => null];
+        }
+
+        return ['status' => 'RESOLVED', 'value' => $value];
+    }
+
+    /**
+     * Resolves a direct literal getEntityName() return, including self::ENTITY_NAME when declared
+     * as a literal string constant on the same indexed class.
+     */
+    private function dalEntityName(?Stmt\ClassMethod $method, Stmt\ClassLike $class): ?string
+    {
+        if ($method === null || count($method->stmts ?? []) !== 1 || !$method->stmts[0] instanceof Stmt\Return_ || $method->stmts[0]->expr === null) {
+            return null;
+        }
+
+        $expression = $method->stmts[0]->expr;
+        if (!$expression instanceof Expr\ClassConstFetch
+            || !$expression->class instanceof Node\Name
+            || strcasecmp($expression->class->toString(), 'self') !== 0
+            || !$expression->name instanceof Node\Identifier
+            || strtoupper($expression->name->toString()) !== 'ENTITY_NAME') {
+            $known = false;
+            $value = $this->exprValue($expression, $known);
+            return $known && is_string($value) && trim($value) !== '' ? $value : null;
+        }
+
+        foreach ($class->stmts as $statement) {
+            if (!$statement instanceof Stmt\ClassConst) {
+                continue;
+            }
+            foreach ($statement->consts as $constant) {
+                if (strtoupper($constant->name->toString()) !== 'ENTITY_NAME') {
+                    continue;
+                }
+                $known = false;
+                $value = $this->exprValue($constant->value, $known);
+                return $known && is_string($value) && trim($value) !== '' ? $value : null;
+            }
+        }
+
+        return null;
     }
 
     /** @param array<string, true> $connections */
