@@ -1,68 +1,75 @@
-<?php
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×¾tN‹Z–‹­¦ëeŠw¬ÔðýÁ¡À()‘•±…É”¡ÍÑÉ¥Ñ}ÑåÁ•ÌôÄ¤ì()¹…µ•ÍÁ…”áÑ•¹Í¥½¹1•¹ÍqQ•ÍÑÍqM•µ…¹Ñ¥Œì()ÕÍ”áÑ•¹Í¥½¹1•¹Íq¹…±åÍ¥ÍqA¡ÁÍÑ¹…±åé•Èì)ÕÍ”áÑ•¹Í¥½¹1•¹Íq¹…±åÍ¥ÍqM½ÕÉ•¹…±åÍ¥ÍM•ÉÙ¥”ì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqÙ¥‘•¹•qÙ¥‘•¹•Y…±¥‘…Ñ½Èì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqA±…Ñ™½ÉµqA±…Ñ™½ÉµM•±•Ñ¥½¸ì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqA±…Ñ™½ÉµqM¡½ÁÝ…É•qM¡½ÁÝ…É•¹…±åé•Èì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqA±…Ñ™½ÉµqM¡½ÁÝ…É•qM¡½ÁÝ…É•M•µ…¹Ñ¥%¹ÁÕÑ…Ñ½Éäì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqI•Á½ÉÑq‘Ù…¹•‘A±…Ñ™½ÉµI•Á½ÉÐì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqI•Á½ÉÑqM•µ…¹Ñ¥I•Á½ÉÐì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqM•µ…¹Ñ¥qM•µ…¹Ñ¥¹…±åÍ¥ÍI•ÍÕ±Ðì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqM•µ…¹Ñ¥qM•µ…¹Ñ¥¹…±åé•Èì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqM•µ…¹Ñ¥qM•µ…¹Ñ¥%¹ÁÕÐì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqM½ÕÉ•qM½ÕÉ•M…¹¹•Èì)ÕÍ”A!AU¹¥ÑqÉ…µ•Ý½É­qQ•ÍÑ…Í”ì()™¥¹…°±…ÍÌM•µ…¹Ñ¥¹…±åé•ÉQ•ÍÐ•áÑ•¹‘ÌQ•ÍÑ…Í”)ì(€€€ÁÕ‰±¥Œ™Õ¹Ñ¥½¸Ñ•ÍÑMå¹Ñ¡•Ñ¥%¹Ñ•É…Ñ¥½¹¥áÑÕÉ•½Ù•ÉÍ±±%¹¥Ñ¥…±…Á…‰¥±¥Ñå…Ñ•½É¥•Í¹‘MÑ…‰±•I•±…Ñ¥½¹Í¡¥ÁÌ ¤èÙ½¥(€€€ì(€€€€€€€l‘Í½ÕÉ”°€‘Á±…Ñ™½Éµt€ô€‘Ñ¡¥Ì´ù…¹…±åé•‘¥áÑÕÉ” ¤ì(€€€€€€€€‘…¹…±åé•È€ô¹•ÜM•µ…¹Ñ¥¹…±åé•È ¤ì(€€€€€€€€‘¥¹ÁÕÐ€ô€¡¹•ÜM¡½ÁÝ…É•M•µ…¹Ñ¥%¹ÁÕÑ…Ñ½Éä ¤¤´ùÉ•…Ñ” ‘Í½ÕÉ”°€‘Á±…Ñ™½É´°€‘Ñ¡¥Ì´ùÕÁÍÑÉ•…µMÑ…ÑÕÌ ‘Í½ÕÉ”°€‘Á±…Ñ™½É´¤¤ì(€€€€€€€€‘™¥ÉÍÐ€ô€‘…¹…±åé•È´ù…¹…±åé” ‘¥¹ÁÕÐ¤´ùÑ½ÉÉ…ä ¤ì(€€€€€€€€‘Í•½¹€ô€‘…¹…±åé•È´ù…¹…±åé” ‘¥¹ÁÕÐ¤´ùÑ½ÉÉ…ä ¤ì((€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ” ‘™¥ÉÍÐ°€‘Í•½¹¤ì(€€€€€€€€‘…Ñ•½É¥•Ì€ô…ÉÉ…å}Ù…±Õ•Ì¡…ÉÉ…å}Õ¹¥ÅÕ”¡…ÉÉ…å}½±Õµ¸ ‘™¥ÉÍÑl…Á…‰¥±¥Ñ¥•Ìt°€…Ñ•½Éäœ¤¤¤ì(€€€€€€€Í½ÉÐ ‘…Ñ•½É¥•Ì¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑM…µ”¡l(€€€€€€€€€€€€1%}=559œ°€=9%UIQ%=9}MLœ°€1}%9QIQ%=8œ°€Q	M}5%IQ%=8œ°€Y9Q}I%Y9}%9QIQ%=8œ°(€€€€€€€€€€€€!QQA}9QIe}A=%9Pœ°€A1U%9}1%e1œ°€M!U1}AI=MM%9œ°€MIY%}=IQ%=8œ°(€€€€€€€t°€‘…Ñ•½É¥•Ì¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑ½¹Ñ…¥¹Ì MU	MI%	I}!91Hœ°…ÉÉ…å}½±Õµ¸ ‘™¥ÉÍÑlÉ•±…Ñ¥½¹Í¡¥ÁÌt°€­¥¹œ¤¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑ½¹Ñ…¥¹Ì M!U1}QM-}!91Hœ°…ÉÉ…å}½±Õµ¸ ‘™¥ÉÍÑlÉ•±…Ñ¥½¹Í¡¥ÁÌt°€­¥¹œ¤¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑ½¹Ñ…¥¹Ì =9QI=11I}I=UQœ°…ÉÉ…å}½±Õµ¸ ‘™¥ÉÍÑlÉ•±…Ñ¥½¹Í¡¥ÁÌt°€­¥¹œ¤¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑ½¹Ñ…¥¹Ì =559}5Q!=œ°…ÉÉ…å}½±Õµ¸ ‘™¥ÉÍÑlÉ•±…Ñ¥½¹Í¡¥ÁÌt°€­¥¹œ¤¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑ½¹Ñ…¥¹Ì 1}aQ9M%=9}%9%Q%=8œ°…ÉÉ…å}½±Õµ¸ ‘™¥ÉÍÑlÉ•±…Ñ¥½¹Í¡¥ÁÌt°€­¥¹œ¤¤ì(€€€€€€€Í•±˜èé…ÍÍ•ÉÑ½¹Ñ…¥¹Ì MIY%}=IQ%=8œ°…ÉÉ…å}½±Õµ¸ ‘™¥ÉÍÑlÉ•±…Ñ¥½¹Í¡¥ÁÌt°€­¥¹œ¤¤ì(€€€€€€€€‘É½ÕÑ•Ïnt¶‰žËkºwµçI˜XÝ
+NˆÝš[™ÈOˆ	˜XÝOšYË‹‹‰ÛÝ\˜ÙKO˜\ÝO™˜XÝË‹‹‰]›Ü›KO™˜XÝ×JKYJNÂˆ›Ü™XXÚ
+Ë‹‹‰š\œÝÉØØ\Xš[]Y\É×K‹‹‰š\œÝÉÜ™[][ÛœÚ\É×WH\È	™XÛÜ™
+HÂˆÙ[ŽŽ˜\ÜÙ\›Ý[\J	™XÛÜ™ÉÜÝ\Ü[™×Ù˜XÝÚYÉ×JNÂˆ›Ü™XXÚ
+	™XÛÜ™ÉÜÝ\Ü[™×Ù˜XÝÚYÉ×H\È	˜XÝY
+HÂˆÙ[ŽŽ˜\ÜÙ\\œ˜^R\ÒÙ^J	˜XÝY	\™XÝYÊNÂˆBˆBˆB‚ˆX›XÈ[˜Ý[Ûˆ\ÝÙ[X[XÔ™\Ý[Ø\›ÙXÙ\Ñ]\›Z[š\ÝXÔ\X[ÛÝ™\˜YÙJ
+Nˆ›ÚYˆÂˆÉÛÝ\˜ÙK	]›Ü›WHH	\ËO˜[˜[^™Yš^\™J
+NÂˆ	[œ]H
+™]ÈÚÜØ\™TÙ[X[XÒ[œ]˜XÝÜžJ
+JKO˜Ü™X]J	ÛÝ\˜ÙK	]›Ü›K	\ËO\Ý™X[TÝ]\Ê	ÛÝ\˜ÙK	]›Ü›JJNÂˆ	™\Ý[H
+™]ÈÙ[X[XÐ[˜[^™\ŠKJJKO˜[˜[^™J	[œ]
+NÂ‚ˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	ÔT•PS	Ë	™\Ý[OœÝ]\ÊNÂˆÙ[ŽŽ˜\ÜÙ\YJ	™\Ý[O›[Z]™XXÚY
+NÂˆÙ[ŽŽ˜\ÜÙ\ÛÝ[
+K	™\Ý[O˜Ø\Xš[]Y\ÊNÂˆÙ[ŽŽ˜\ÜÙ\ÛÝ[
+K	™\Ý[Oœ™[][ÛœÚ\ÊNÂˆB‚ˆX›XÈ[˜Ý[Ûˆ\ÝÙ[X[XÐ[˜[^™\”™Z™XÝÓZ\ÜÚ[™Ñ[\P[™\XØ]Q˜XÝ™[][ÛœÚ\Ê
+Nˆ›ÚYˆÂˆ	[˜[^™\ˆH™]ÈÙ[X[XÐ[˜[^™\Š
+NÂˆ	˜[YH	\ËO˜Ø\Xš[]J	ØØ\IÈˆÝ—Ü™\X]
+	ØIË
+KÉÙ˜XÝIÈˆÝ—Ü™\X]
+	Ø‰Ë
+WJNÂˆ	\™XÝYÈHÉÙ˜XÝIÈˆÝ—Ü™\X]
+	Ø‰Ë
+WNÂ‚ˆ›Ü™XXÚ
+ÂˆÖÉ\ËO˜Ø\Xš[]J	ØØ\IÈˆÝ—Ü™\X]
+	ØÉË
+KÉÙ˜XÝIÈˆÝ—Ü™\X]
+	Ù	Ë
+WJWK	\™XÝY×KˆÖÉ\ËO˜Ø\Xš[]J	ØØ\IÈˆÝ—Ü™\X]
+	ÙIË
+K×JWK	\™XÝY×KˆÖÉ˜[Y	˜[YK	\™XÝY×KˆH\ÈÉØ\Xš[]Y\Ë	˜XÝ×JHÂˆžHÂˆ	[˜[^™\‹O˜[˜[^™J™]ÈÙ[X[XÒ[œ]
+	ÐÓÓTUIË	Ø\Xš[]Y\Ë×K×K˜[ÙK	˜XÝÊJNÂˆÙ[ŽŽ™˜Z[
+	Ñ^XÝYÙ[X[XÈ[YÜš]H˜[Y][ÛˆÈ™Z™XÝ[˜[Y™XÛÜ™Ë‰ÊNÂˆHØ]Ú
+ÙÚXÑ^Ù\[ÛŠHÂˆÙ[ŽŽ˜\ÜÙ\YJYJNÂˆBˆBˆB‚ˆX›XÈ[˜Ý[Ûˆ\ÝX[›Ü›YY[\TÙ\šXÙ\Ö[ÙY\ÔÙ[X[XÐ[™ÛÝ™\˜YÙT\X[
 
-declare(strict_types=1);
-
-namespace ExtensionLens\Tests\Semantic;
-
-use ExtensionLens\Analysis\PhpAstAnalyzer;
-use ExtensionLens\Analysis\SourceAnalysisService;
-use ExtensionLens\Evidence\EvidenceValidator;
-use ExtensionLens\Platform\PlatformSelection;
-use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
-use ExtensionLens\Platform\Shopware\ShopwareSemanticInputFactory;
-use ExtensionLens\Semantic\SemanticAnalyzer;
-use ExtensionLens\Source\SourceScanner;
-use PHPUnit\Framework\TestCase;
-
-final class SemanticAnalyzerTest extends TestCase
-{
-    public function testSyntheticIntegrationFixtureCoversAllInitialCapabilityCategoriesAndStableRelationships(): void
-    {
-        [$source, $platform] = $this->analyzedFixture();
-        $analyzer = new SemanticAnalyzer();
-        $input = (new ShopwareSemanticInputFactory())->create($source, $platform);
-        $first = $analyzer->analyze($input)->toArray();
-        $second = $analyzer->analyze($input)->toArray();
-
-        self::assertSame($first, $second);
-        $categories = array_values(array_unique(array_column($first['capabilities'], 'category')));
-        sort($categories);
-        self::assertSame([
-            'CLI_COMMAND', 'CONFIGURATION_ACCESS', 'DAL_INTEGRATION', 'DATABASE_MIGRATION', 'EVENT_DRIVEN_INTEGRATION',
-            'HTTP_ENTRY_POINT', 'PLUGIN_LIFECYCLE', 'SCHEDULED_PROCESSING', 'SERVICE_DECORATION',
-        ], $categories);
-        self::assertContains('SUBSCRIBER_HANDLER', array_column($first['relationships'], 'kind'));
-        self::assertContains('SCHEDULED_TASK_HANDLER', array_column($first['relationships'], 'kind'));
-        self::assertContains('CONTROLLER_ROUTE', array_column($first['relationships'], 'kind'));
-        self::assertContains('COMMAND_METHOD', array_column($first['relationships'], 'kind'));
-        self::assertContains('DAL_EXTENSION_DEFINITION', array_column($first['relationships'], 'kind'));
-        self::assertContains('SERVICE_DECORATION', array_column($first['relationships'], 'kind'));
-        $directIds = array_fill_keys(array_map(static fn ($fact): string => $fact->id, [...$source->ast->facts, ...$platform->facts]), true);
-        foreach ([...$first['capabilities'], ...$first['relationships']] as $record) {
-            self::assertNotEmpty($record['supporting_fact_ids']);
-            foreach ($record['supporting_fact_ids'] as $factId) {
-                self::assertArrayHasKey($factId, $directIds);
-            }
-        }
-    }
-
-    public function testSemanticResultCapProducesDeterministicPartialCoverage(): void
-    {
-        [$source, $platform] = $this->analyzedFixture();
-        $input = (new ShopwareSemanticInputFactory())->create($source, $platform);
-        $result = (new SemanticAnalyzer(1, 1))->analyze($input);
-
-        self::assertSame('PARTIAL', $result->status);
-        self::assertTrue($result->limitReached);
-        self::assertCount(1, $result->capabilities);
-        self::assertCount(1, $result->relationships);
-    }
-
-    /** @return array{\ExtensionLens\Analysis\SourceAnalysisResult, \ExtensionLens\Platform\Shopware\PlatformAnalysisResult} */
-    private function analyzedFixture(): array
-    {
-        $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze(dirname(__DIR__, 2) . '/fixtures/shopware/SyntheticIntegration');
-
-        return [$source, (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Auto)];
-    }
-}
+Nˆ›ÚYˆÂˆ	›ÛÝHÞ\×ÙÙ]Ý[\Ù\Š
+Hˆ	ËÙ^[œÚ[Û‹[[œË[X[›Ü›YY\Ù\šXÙ\ËIÈˆš[Œš^
+˜[™ÛWØž]\ÊJJNÂˆZÙ\Š	›ÛÝˆ	ËÜÜ˜ËÔ™\ÛÝ\˜Ù\ËØÛÛ™šYÉËÍÍËYJNÂˆš[WÜ]ØÛÛ[Ê	›ÛÝˆ	ËØÛÛ\ÜÙ\‹šœÛÛ‰Ë	ÞÈ›˜[YHŽˆ™š^\™KÛX[›Ü›YY‹\HŽˆœÚÜØ\™K\]›Ü›K\YÚ[ˆŸIÊNÂˆš[WÜ]ØÛÛ[Ê	›ÛÝˆ	ËÜÜ˜ËÑ^[\Kœ	ËÜ›˜[Y\ÜXÙHš^\™N×™š[˜[Û\ÜÈ^[\HßWˆŠNÂˆš[WÜ]ØÛÛ[Ê	›ÛÝˆ	ËÜÜ˜ËÔ™\ÛÝ\˜Ù\ËØÛÛ™šYËÜÙ\šXÙ\Ëž[	Ë	ÉÊNÂˆžHÂˆ	ÛÝ\˜ÙHH
+™]ÈÛÝ\˜ÙP[˜[\Ú\ÔÙ\šXÙJ™]ÈÛÝ\˜ÙTØØ[›™\Š
+K™]È\Ý[˜[^™\Š
+K™]È]šY[˜ÙU˜[Y]ÜŠ
+JJKO˜[˜[^™J	›ÛÝ
+NÂˆ	]›Ü›HH
+™]ÈÚÜØ\™P[˜[^™\Š
+JKO˜[˜[^™J	ÛÝ\˜ÙK]›Ü›TÙ[XÝ[ÛŽŽ]]ÊNÂˆ	\Ý™X[TÝ]\ÈH
+™]ÈY˜[˜ÙY]›Ü›T™\Ü
+	›ÛÝ	ÛÝ\˜ÙK	]›Ü›JJKOÐ\œ˜^J
+VÉØ[˜[\Ú\É×VÉÜÝ]\É×NÂˆ	[œ]H
+™]ÈÚÜØ\™TÙ[X[XÒ[œ]˜XÝÜžJ
+JKO˜Ü™X]J	ÛÝ\˜ÙK	]›Ü›K	\Ý™X[TÝ]\ÊNÂˆ	Ù[X[XÈH
+™]ÈÙ[X[XÐ[˜[^™\Š
+JKO˜[˜[^™J	[œ]
+NÂ‚ˆÙ[ŽŽ˜\ÜÙ\›Ý[\J	ÛÝ\˜ÙKO˜\ÝO™˜XÝÊNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	ÔT•PS	Ë	\Ý™X[TÝ]\ÊNÂˆÙ[ŽŽ˜\ÜÙ\Ø[YJ	ÔT•PS	Ë	Ù[X[XËOœÝ]\ÊNÂˆHš[˜[HÂˆ[›[šÊ	›ÛÝˆ	ËÜÜ˜ËÔ™\ÛÝ\˜Ù\ËØÛÛ™šYËÜÙ\šXÙ\Ëž[	ÊNÂˆ[›[šÊ	›ÛÝˆ	ËÜÜ˜ËÑ^[\Kœ	ÊNÂˆ[›[šÊ	›ÛÝˆ	ËØÛÛ\ÜÙ\‹šœÛÛ‰ÊNÂˆ›Y\Š	›ÛÝˆ	ËÜÜ˜ËÔ™\ÛÝ\˜Ù\ËØÛÛ™šYÉÊNÂˆ›Y\Š	›ÛÝˆ	ËÜÜ˜ËÔ™\ÛÝ\˜Ù\ÉÊNÂˆ›Y\Š	›ÛÝˆ	ËÜÜ˜ÉÊNÂˆ›Y\Š	›ÛÝ
+NÂˆBˆB‚ˆX›XÈ[˜Ý[Ûˆ\ÝÙ\šX[^™Y™\Ü™Z™XÝÔÙ[X[XÑ˜XÝÐXœÙ[œ›ÛR]Ñ\™XÝ˜XÝÛÛXÝ[ÛŠ
+Nˆ›ÚYˆÂˆÉÛÝ\˜ÙK	]›Ü›WHH	\ËO˜[˜[^™Yš^\™J
+NÂˆ	ÛZ[HH	\ËO˜Ø\Xš[]J	ØØ\IÈˆÝ—Ü™\X]
+	Ù‰Ë
+KÉÙ˜XÝIÈˆÝ—Ü™\X]
+	Ì	Ë
+WJNÂˆ	Ù[X[XÈH™]ÈÙ[X[XÐ[˜[\Ú\Ô™\Ý[
+	ÐÓÓTUIËÉÛZ[WK×K×K˜[ÙJNÂ‚ˆ	\ËO™^XÝ^Ù\[ÛŠÙÚXÑ^Ù\[ÛŽŽ˜Û\ÜÊNÂˆ
+™]ÈÙ[X[XÔ™\Ü
+	Ùš^\™IË	ÛÝ\˜ÙK	]›Ü›K	Ù[X[XÊJKOÐ\œ˜^J
+NÂˆB‚ˆÊŠˆ™]\›ˆ\œ˜^^×^[œÚ[Û“[œ×[˜[\Ú\×ÛÝ\˜ÙP[˜[\Ú\Ô™\Ý[^[œÚ[Û“[œ×]›Ü›WÚÜØ\™W]›Ü›P[˜[\Ú\Ô™\Ý[H
+‹Âˆš]˜]H[˜Ý[Ûˆ[˜[^™Yš^\™J
+Nˆ\œ˜^BˆÂˆ	ÛÝ\˜ÙHH
+™]ÈÛÝ\˜ÙP[˜[\Ú\ÔÙ\šXÙJ™]ÈÛÝ\˜ÙTØØ[›™\Š
+K™]È\Ý[˜[^™\Š
+K™]È]šY[˜ÙU˜[Y]ÜŠ
+JJKO˜[˜[^™J\›˜[YJ×ÑT—×ËŠHˆ	ËÙš^\™\ËÜÚÜØ\™KÔÞ[]XÒ[YÜ˜][Û‰ÊNÂ‚ˆ™]\›ˆÉÛÝ\˜ÙK
+™]ÈÚÜØ\™P[˜[^™\Š
+JKO˜[˜[^™J	ÛÝ\˜ÙK]›Ü›TÙ[XÝ[ÛŽŽ]]ÊWNÂˆB‚ˆš]˜]H[˜Ý[Ûˆ\Ý™X[TÝ]\Ê^[œÚ[Û“[œ×[˜[\Ú\×ÛÝ\˜ÙP[˜[\Ú\Ô™\Ý[	ÛÝ\˜ÙK^[œÚ[Û“[œ×]›Ü›WÚÜØ\™W]›Ü›P[˜[\Ú\Ô™\Ý[	]›Ü›JNˆÝš[™ÂˆÂˆ™]\›ˆ
+™]ÈY˜[˜ÙY]›Ü›T™\Ü
+	Ùš^\™\ËÜÚÜØ\™KÔÞ[]XÒ[YÜ˜][Û‰Ë	ÛÝ\˜ÙK	]›Ü›JJKOÐ\œ˜^J
+VÉØ[˜[\Ú\É×VÉÜÝ]\É×NÂˆB‚ˆÊŠˆ\˜[H\ÝÝš[™Ïˆ	˜XÝYÈ™]\›ˆ\œ˜^^ÚYˆÝš[™ËØ]YÛÜžNˆÝš[™Ë]NˆÝš[™Ë\ØÜš\[ÛŽˆÝš[™Ë™[]YØÛÛ\Û™[Îˆ\ÝÝš[™Ï‹Ý\Ü[™×Ù˜XÝÚYÎˆ\ÝÝš[™Ï‹[Z]][ÛœÎˆ\ÝÝš[™ÏŸH
+‹Âˆš]˜]H[˜Ý[ÛˆØ\Xš[]JÝš[™È	Y\œ˜^H	˜XÝYÊNˆ\œ˜^BˆÂˆ™]\›ˆÉÚY	ÈOˆ	Y	ØØ]YÛÜžIÈOˆ	ÒÑS•–WÔÒS•	Ë	Ý]IÈOˆ	Ô›Ý]IË	Ù\ØÜš\[Û‰ÈOˆ	Ó]\˜[›Ý]K‰Ë	Ü™[]YØÛÛ\Û™[ÉÈOˆ×K	ÜÝ\Ü[™×Ù˜XÝÚYÉÈOˆ	˜XÝYË	Û[Z]][ÛœÉÈOˆ×WNÂˆBŸB

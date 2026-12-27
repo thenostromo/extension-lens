@@ -1,61 +1,54 @@
-<?php
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×¾tN‹Z–‹­¦ëeŠw¬ÔğıÁ¡À()‘•±…É”¡ÍÑÉ¥Ñ}ÑåÁ•ÌôÄ¤ì()ÕÍ”áÑ•¹Í¥½¹1•¹ÍqI•Á½ÉÑq)Í½¹I•Á½ÉÑI•¹‘•É•Èì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqI•Á½ÉÑqI•Á½ÉĞì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqI•Á½ÉÑqM½ÕÉ•I•Á½ÉĞì)ÕÍ”áÑ•¹Í¥½¹1•¹Íq¹…±åÍ¥ÍqA¡ÁÍÑ¹…±åé•Èì)ÕÍ”áÑ•¹Í¥½¹1•¹Íq¹…±åÍ¥ÍqM½ÕÉ•¹…±åÍ¥ÍM•ÉÙ¥”ì)ÕÍ”=Á¥Íq)Í½¹M¡•µ…qY…±¥‘…Ñ½Èì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqÙ¥‘•¹•qÙ¥‘•¹•Y…±¥‘…Ñ½Èì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqA±…Ñ™½ÉµqA±…Ñ™½ÉµM•±•Ñ¥½¸ì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqA±…Ñ™½ÉµqM¡½Áİ…É•qM¡½Áİ…É•¹…±åé•Èì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqA±…Ñ™½ÉµqM¡½Áİ…É•qM¡½Áİ…É•M•µ…¹Ñ¥%¹ÁÕÑ…Ñ½Éäì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqM½ÕÉ•qM½ÕÉ•M…¹¹•Èì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqI•Á½ÉÑqA±…Ñ™½ÉµI•Á½ÉĞì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqI•Á½ÉÑq‘Ù…¹•‘A±…Ñ™½ÉµI•Á½ÉĞì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqI•Á½ÉÑqM•µ…¹Ñ¥I•Á½ÉĞì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqM•µ…¹Ñ¥qM•µ…¹Ñ¥¹…±åé•Èì()É•ÅÕ¥É”‘¥É¹…µ”¡}}%I}|¤€¸€œ½Ù•¹‘½È½…ÕÑ½±½…¹Á¡Àœì((‘É½½Ğ€ô‘¥É¹…µ”¡}}%I}|¤ì(‘É•¹‘•É•È€ô¹•Ü)Í½¹I•Á½ÉÑI•¹‘•É•È ¤ì(‘Ù…±¥‘…Ñ½È€ô¹•ÜY…±¥‘…Ñ½È ¤ì(‘±•…åM¡•µ„€ô©Í½¹}‘•½‘”¡™¥±•}•Ñ}½¹Ñ•¹ÑÌ ‘É½½Ğ€¸€œ½‘½Ì½Í¡•µ…Ì½É•Á½ÉĞµØÄ¹Í¡•µ„¹©Í½¸œ¤°™±…Ìè)M=9}Q!I=]}=9}II=H¤ì(‘±•…åI•Á½ÉĞ€ô©Í½¹}‘•½‘” ‘É•¹‘•É•È´ùÉ•¹‘•È¡¹•ÜI•Á½ÉĞ Í¡•µ„µÙ…±¥‘…Ñ¥½¸µ™¥áÑÕÉ”œ¤¤°™±…Ìè)M=9}Q!I=]}=9}II=H¤ì(‘±•…åI•ÍÕ±Ğ€ô€‘Ù…±¥‘…Ñ½È´ùÙ…±¥‘…Ñ” ‘±•…åI•Á½ÉĞ°€‘±•…åM¡•µ„¤ì(‘…¹…±åÍ¥Ì€ô€¡¹•ÜM½ÕÉ•¹…±åÍ¥ÍM•ÉÙ¥”¡¹•ÜM½ÕÉ•M…¹¹•È ¤°¹•ÜA¡ÁÍÑ¹…±åé•È ¤°¹•ÜÙ¥‘•¹•Y…±¥‘…Ñ½È ¤¤¤´ù…¹…±åé” ‘É½½Ğ€¸€œ½™¥áÑÕÉ•Ì½Í¡½Áİ…É”½Må¹Ñ¡•Ñ¥AÉ½µ½Ñ¥½¸œ¤ì(‘Í¡•µ„€ô©Í½¹}‘•½‘”¡™¥±•}•Ñ}½¹Ñ•¹ÑÌ ‘É½½Ğ€¸€œ½‘½Ì½Í¡•µ…Ì½É•Á½ÉĞµØÈ¹Í¡•µ„¹©Í½¸œ¤°™±…Ìè)M=9}Q!I=]}=9}II=H¤ì(‘É•Á½ÉĞ€ô©Í½¹}‘•½‘” ‘É•¹‘•É•È´ùÉ•¹‘•È¡¹•ÜM½ÕÉ•I•Á½ÉĞ Í¡•µ„µÙ…±¥‘…Ñ¥½¸µ™¥áÑÕÉ”œ°€‘…¹…±åÍ¥Ì¤¤°™±…Ìè)M=9}Q!I=]}=9}II=H¤ì(‘É•ÍÕ±Ğ€ô€‘Ù…±¥‘…Ñ½È´ùÙ…±¥‘…Ñ” ‘É•Á½ÉĞ°€‘Í¡•µ„¤ì(‘Á±…Ñ™½É´€ô€¡¹•ÜM¡½Áİ…É•¹…±åé•È ¤¤´ù…¹…±åé” ‘…¹…±åÍ¥Ì°A±…Ñ™½ÉµM•±•Ñ¥½¸èéÕÑ¼¤ì(‘Á±…Ñ™½ÉµM¡•µ„€ô©Í½¹}‘•½‘”¡™¥±•}•Ñ}½¹Ñ•¹ÑÌ ‘É½½Ğ€¸€œ½‘½Ì½Í¡•µ…Ì½É•Á½ÉĞµØÌ¹Í¡•µ„¹©Í½¸œ¤°™±…Ìè)M=9}Q!I=]}=9}II=H¤ì(‘Á±…Ñ™½Éµ	…Í”€ô€¡¹•ÜM¡½Áİ…É•¹…±åé•È ¤¤´ù…¹…±åé” ‘…¹…±åÍ¥Ì°A±…Ñ™½ÉµM•±•Ñ¥½¸èé9½¹”¤ì(‘Á±…Ñ™½ÉµI•Á½ÉĞ€ô©Í½¹}‘•½‘” ‘É•¹‘•É•È´ùÉ•¹‘•È¡¹•ÜA±…Ñ™½ÉµI•Á½ÉĞ Í¡•µ„µÙ…±¥‘…Ñ¥½¸µ™¥áÑÕÉ”œ°€‘…¹…±åÍ¥Ì°€‘Á±…Ñ™½Éµ	…Í”¤¤°™±…Ìè)M=9}Q!I=]}=9}II=H¤ì(‘Á±…Ñ™½ÉµI•ÍÕ±Ğ€ô€‘Ù…±¥‘…Ñ½È´ùÙ…±¥‘…Ñ” ‘Á±…Ñ™½ÉµI•Á½ÉĞ°€‘Á±…Ñ™½ÉµM¡•µ„¤ì(‘…‘Ù…¹•‘M¡•µ„€ô©Í½¹}‘•½‘”¡™¥±•}•Ñ}½¹Ñ•¹ÑÌ ‘É½½Ğ€¸€œ½‘½Ì½Í¡•µ…Ì½É•Á½ÉĞµØĞ¹Í¡•µ„¹©Í½¸œ¤°™±…Ìè)M=9}Snt¶‰ËkºwµçIÊK›YÜÎˆ”ÓÓ—Õ“Õ×ÓÓ—ÑT”“ÔŠNÂ‰Ù[X[XÒ[œ]H
+™]ÈÚÜØ\™TÙ[X[XÒ[œ]˜XİÜJ
+JKO˜Ü™X]J	Ù[X[XĞ[˜[\Ú\Ë	Ù[X[XÔ]›Ü›K	Ù[X[XÕÉØ[˜[\Ú\É×VÉÜİ]\É×JNÂ‰Ù[X[XÔ™\ÜHœÛÛ—ÙXÛÙJ	™[™\™\‹Oœ™[™\Š™]ÈÙ[X[XÔ™\Ü
+	Ùš^\™\ËÜÚÜØ\™KÔŞ[]XÒ[YÜ˜][Û‰Ë	Ù[X[XĞ[˜[\Ú\Ë	Ù[X[XÔ]›Ü›K
+™]ÈÙ[X[XĞ[˜[^™\Š
+JKO˜[˜[^™J	Ù[X[XÒ[œ]
+JJK›YÜÎˆ”ÓÓ—Õ“Õ×ÓÓ—ÑT”“ÔŠNÂ‰Ù[X[XÔ™\İ[H	˜[Y]Ü‹O˜[Y]J	Ù[X[XÔ™\Ü	Ù[X[XÔØÚ[XJNÂ‰^[\T]H	›Ûİˆ	ËÙØÜËÙ^[\\ËÜ™\Ü]K\Ù[X[XËšœÛÛ‰ÎÂ‰^[\PÛÛ[Hš[WÙÙ]ØÛÛ[Ê	^[\T]
+NÂšYˆ
+Z\×Üİš[™Ê	^[\PÛÛ[
+H™Y×ÛX]Ú
+	ËËİIË	^[\PÛÛ[
+HOOHJHÂˆÜš]JÕT”‹•HÛÛ[Z]YH™\Ü^[\H\È›İ˜[YU‹N—ˆŠNÂˆ^]
+JNÂŸB‰^[\T™\ÜHœÛÛ—ÙXÛÙJ	^[\PÛÛ[›YÜÎˆ”ÓÓ—Õ“Õ×ÓÓ—ÑT”“ÔŠNÂ‰^[\T™\İ[H	˜[Y]Ü‹O˜[Y]J	^[\T™\Ü	Ù[X[XÔØÚ[XJNÂ‰›ØÙ\ÜÈH›Ø×ÛÜ[ŠˆÔĞ’ST–K	›Ûİˆ	ËØš[‹Ù^[œÚ[Û‹[[œÉË	Ø[˜[^™IË	Ùš^\™\ËÜÚÜØ\™KÔŞ[]XÒ[YÜ˜][Û‰Ë	ËK\Ù[X[XÏ\İ]XÉ×KˆÌHOˆÉÜ\IË	İÉ×KˆOˆÉÜ\IË	İÉ×WKˆ	\\Ëˆ	›ÛİŠNÂšYˆ
+Z\×Ü™\Ûİ\˜ÙJ	›ØÙ\ÜÊJHÂˆÜš]JÕT”‹•[˜X›HÈ[ˆHÓH›ÜˆH^[\HÛÛ\\š\ÛÛ‹—ˆŠNÂˆ^]
+JNÂŸB‰ÛSİ]]Hİ™X[WÙÙ]ØÛÛ[Ê	\\ÖÌWJNÂ‰ÛQ\œ›ÜˆHİ™X[WÙÙ]ØÛÛ[Ê	\\ÖÌ—JNÂ™˜ÛÜÙJ	\\ÖÌWJNÂ™˜ÛÜÙJ	\\ÖÌ—JNÂ‰ÛQ^]ÛÙHH›Ø×ØÛÜÙJ	›ØÙ\ÜÊNÂšYˆ
+	ÛQ^]ÛÙHOOH	ÛQ\œ›ÜˆOOH	ÉÈ	ÛSİ]]OOH	^[\PÛÛ[
+HÂˆÜš]JÕT”‹•HÛÛ[Z]YH™\Ü^[\HÙ\È›İX]Ú]\›Z[š\İXÈÓHİ]]—ˆŠNÂˆ^]
+JNÂŸB‰[\U\™Ù]HŞ\×ÙÙ]İ[\Ù\Š
+Hˆ	ËÙ^[œÚ[Û‹[[œË\ØÚ[XKY[\KIÈˆš[Œš^
+˜[™ÛWØ]\ÊJJNÂ›ZÙ\Š	[\U\™Ù]
+NÂ‰[\P[˜[\Ú\ÈH
+™]ÈÛİ\˜ÙP[˜[\Ú\ÔÙ\šXÙJ™]ÈÛİ\˜ÙTØØ[›™\Š
+K™]È\İ[˜[^™\Š
+K™]È]šY[˜ÙU˜[Y]ÜŠ
+JJKO˜[˜[^™J	[\U\™Ù]
+NÂ‰[\T]›Ü›HH
+™]ÈÚÜØ\™P[˜[^™\Š
+JKO˜[˜[^™J	[\P[˜[\Ú\Ë]›Ü›TÙ[Xİ[Û]]ÊNÂ‰[\UH
+™]ÈY˜[˜ÙY]›Ü›T™\Ü
+	[\U\™Ù]	[\P[˜[\Ú\Ë	[\T]›Ü›JJKOĞ\œ˜^J
+NÂ‰[\TÙ[X[XÒ[œ]H
+™]ÈÚÜØ\™TÙ[X[XÒ[œ]˜XİÜJ
+JKO˜Ü™X]J	[\P[˜[\Ú\Ë	[\T]›Ü›K	[\UÉØ[˜[\Ú\É×VÉÜİ]\É×JNÂ‰[\TÙ[X[XÔ™\ÜHœÛÛ—ÙXÛÙJ	™[™\™\‹Oœ™[™\Š™]ÈÙ[X[XÔ™\Ü
+	[\U\™Ù]	[\P[˜[\Ú\Ë	[\T]›Ü›K
+™]ÈÙ[X[XĞ[˜[^™\Š
+JKO˜[˜[^™J	[\TÙ[X[XÒ[œ]
+JJK›YÜÎˆ”ÓÓ—Õ“Õ×ÓÓ—ÑT”“ÔŠNÂ‰[\TÙ[X[XÔ™\İ[H	˜[Y]Ü‹O˜[Y]J	[\TÙ[X[XÔ™\Ü	Ù[X[XÔØÚ[XJNÂœ›Y\Š	[\U\™Ù]
+NÂ‚šYˆ
+IYØXŞT™\İ[Oš\Õ˜[Y
 
-declare(strict_types=1);
+HI™\İ[Oš\Õ˜[Y
 
-use ExtensionLens\Report\JsonReportRenderer;
-use ExtensionLens\Report\Report;
-use ExtensionLens\Report\SourceReport;
-use ExtensionLens\Analysis\PhpAstAnalyzer;
-use ExtensionLens\Analysis\SourceAnalysisService;
-use Opis\JsonSchema\Validator;
-use ExtensionLens\Evidence\EvidenceValidator;
-use ExtensionLens\Platform\PlatformSelection;
-use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
-use ExtensionLens\Platform\Shopware\ShopwareSemanticInputFactory;
-use ExtensionLens\Source\SourceScanner;
-use ExtensionLens\Report\PlatformReport;
-use ExtensionLens\Report\AdvancedPlatformReport;
-use ExtensionLens\Report\SemanticReport;
-use ExtensionLens\Semantic\SemanticAnalyzer;
+HI]›Ü›T™\İ[Oš\Õ˜[Y
 
-require dirname(__DIR__) . '/vendor/autoload.php';
+HIY˜[˜ÙY™\İ[Oš\Õ˜[Y
 
-$root = dirname(__DIR__);
-$renderer = new JsonReportRenderer();
-$validator = new Validator();
-$legacySchema = json_decode(file_get_contents($root . '/docs/schemas/report-v1.schema.json'), flags: JSON_THROW_ON_ERROR);
-$legacyReport = json_decode($renderer->render(new Report('schema-validation-fixture')), flags: JSON_THROW_ON_ERROR);
-$legacyResult = $validator->validate($legacyReport, $legacySchema);
-$analysis = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($root . '/fixtures/shopware/SyntheticPromotion');
-$schema = json_decode(file_get_contents($root . '/docs/schemas/report-v2.schema.json'), flags: JSON_THROW_ON_ERROR);
-$report = json_decode($renderer->render(new SourceReport('schema-validation-fixture', $analysis)), flags: JSON_THROW_ON_ERROR);
-$result = $validator->validate($report, $schema);
-$platform = (new ShopwareAnalyzer())->analyze($analysis, PlatformSelection::Auto);
-$platformSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v3.schema.json'), flags: JSON_THROW_ON_ERROR);
-$platformBase = (new ShopwareAnalyzer())->analyze($analysis, PlatformSelection::None);
-$platformReport = json_decode($renderer->render(new PlatformReport('schema-validation-fixture', $analysis, $platformBase)), flags: JSON_THROW_ON_ERROR);
-$platformResult = $validator->validate($platformReport, $platformSchema);
-$advancedSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v4.schema.json'), flags: JSON_THROW_ON_ERROR);
-$advancedReport = json_decode($renderer->render(new AdvancedPlatformReport('schema-validation-fixture', $analysis, $platform)), flags: JSON_THROW_ON_ERROR);
-$advancedResult = $validator->validate($advancedReport, $advancedSchema);
-$semanticAnalysis = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($root . '/fixtures/shopware/SyntheticIntegration');
-$semanticPlatform = (new ShopwareAnalyzer())->analyze($semanticAnalysis, PlatformSelection::Auto);
-$semanticSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v5.schema.json'), flags: JSON_THROW_ON_ERROR);
-$semanticInput = (new ShopwareSemanticInputFactory())->create($semanticAnalysis, $semanticPlatform);
-$semanticReport = json_decode($renderer->render(new SemanticReport('fixtures/shopware/SyntheticIntegration', $semanticAnalysis, $semanticPlatform, (new SemanticAnalyzer())->analyze($semanticInput))), flags: JSON_THROW_ON_ERROR);
-$semanticResult = $validator->validate($semanticReport, $semanticSchema);
-$emptyTarget = sys_get_temp_dir() . '/extension-lens-schema-empty-' . bin2hex(random_bytes(5));
-mkdir($emptyTarget);
-$emptyAnalysis = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($emptyTarget);
-$emptyPlatform = (new ShopwareAnalyzer())->analyze($emptyAnalysis, PlatformSelection::Auto);
-$emptySemanticInput = (new ShopwareSemanticInputFactory())->create($emptyAnalysis, $emptyPlatform);
-$emptySemanticReport = json_decode($renderer->render(new SemanticReport($emptyTarget, $emptyAnalysis, $emptyPlatform, (new SemanticAnalyzer())->analyze($emptySemanticInput))), flags: JSON_THROW_ON_ERROR);
-$emptySemanticResult = $validator->validate($emptySemanticReport, $semanticSchema);
-rmdir($emptyTarget);
+HIÙ[X[XÔ™\İ[Oš\Õ˜[Y
 
-if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid() || !$advancedResult->isValid() || !$semanticResult->isValid() || !$emptySemanticResult->isValid()) {
-    fwrite(STDERR, "A generated report does not satisfy its Draft 2020-12 schema.\n");
-    exit(1);
-}
+HI^[\T™\İ[Oš\Õ˜[Y
 
-fwrite(STDOUT, "Report schemas 1.0.0 through 5.0.0 validate against Draft 2020-12.\n");
+HI[\TÙ[X[XÔ™\İ[Oš\Õ˜[Y
+
+JHÂˆÜš]JÕT”‹HÙ[™\˜]Y™\ÜÙ\È›İØ]\ÙH]È˜YŒŒLLˆØÚ[XK—ˆŠNÂˆ^]
+JNÂŸB‚™Üš]JÕÕU”™\ÜØÚ[X\ÈKŒŒ›İYÚKŒŒ[™HÛÛ[Z]YHÓH^[\H˜[Y]HYØZ[œİ˜YŒŒLL‹—ˆŠNÂ

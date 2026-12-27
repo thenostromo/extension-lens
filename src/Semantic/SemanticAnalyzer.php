@@ -18,16 +18,22 @@ final readonly class SemanticAnalyzer
 
     public function analyze(SemanticInput $input): SemanticAnalysisResult
     {
+        if (!in_array($input->upstreamStatus, ['COMPLETE', 'PARTIAL', 'NOT_ANALYZED'], true)) {
+            throw new LogicException('Semantic input has an invalid upstream status.');
+        }
         if ($input->upstreamStatus === 'NOT_ANALYZED') {
-            return new SemanticAnalysisResult('NOT_ANALYZED', [], [], $input->limitations, false);
+            if ($input->capabilities !== [] || $input->relationships !== [] || $input->limitReached) {
+                throw new LogicException('NOT_ANALYZED semantic input cannot contain claims or reached limits.');
+            }
+            $result = new SemanticAnalysisResult('NOT_ANALYZED', [], [], $input->limitations, false);
+            (new SemanticIntegrityValidator())->validate($result, $input->directFactIds, $input->upstreamStatus);
+
+            return $result;
         }
         $capabilities = $input->capabilities;
         $relationships = $input->relationships;
         usort($capabilities, static fn (array $a, array $b): int => strcmp($a['id'], $b['id']));
         usort($relationships, static fn (array $a, array $b): int => strcmp($a['id'], $b['id']));
-        $limitReached = $input->limitReached || count($capabilities) > $this->maxCapabilities || count($relationships) > $this->maxRelationships;
-        $capabilities = array_slice($capabilities, 0, $this->maxCapabilities);
-        $relationships = array_slice($relationships, 0, $this->maxRelationships);
         $knownFacts = array_fill_keys($input->directFactIds, true);
         $seen = [];
         foreach ([...$capabilities, ...$relationships] as $record) {
@@ -44,12 +50,18 @@ final readonly class SemanticAnalyzer
                 }
             }
         }
+        $limitReached = $input->limitReached || count($capabilities) > $this->maxCapabilities || count($relationships) > $this->maxRelationships;
+        $capabilities = array_slice($capabilities, 0, $this->maxCapabilities);
+        $relationships = array_slice($relationships, 0, $this->maxRelationships);
         $limitations = $input->limitations;
         if ($limitReached) {
             $limitations[] = 'A source or semantic output limit was reached; the result is bounded and partial.';
         }
         $partial = $input->upstreamStatus === 'PARTIAL' || $limitReached;
 
-        return new SemanticAnalysisResult($partial ? 'PARTIAL' : 'COMPLETE', $capabilities, $relationships, array_values(array_unique($limitations)), $limitReached);
+        $result = new SemanticAnalysisResult($partial ? 'PARTIAL' : 'COMPLETE', $capabilities, $relationships, array_values(array_unique($limitations)), $limitReached);
+        (new SemanticIntegrityValidator())->validate($result, $input->directFactIds, $input->upstreamStatus);
+
+        return $result;
     }
 }

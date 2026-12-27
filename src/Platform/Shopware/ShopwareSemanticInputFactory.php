@@ -1,150 +1,102 @@
-<?php
-
-declare(strict_types=1);
-
-namespace ExtensionLens\Platform\Shopware;
-
-use ExtensionLens\Analysis\SourceAnalysisResult;
-use ExtensionLens\Report\AnalysisStatus;
-use ExtensionLens\Semantic\SemanticInput;
-use LogicException;
-
-/** Maps Shopware's validated platform records to platform-neutral semantic inputs. */
-final readonly class ShopwareSemanticInputFactory
-{
-    public function create(SourceAnalysisResult $source, PlatformAnalysisResult $platform): SemanticInput
-    {
-        if ($source->status === AnalysisStatus::NotAnalyzed || $platform->selection->value === 'none'
-            || ($platform->selection->value === 'auto' && $platform->detection['status'] === 'ABSENT')) {
-            return new SemanticInput('NOT_ANALYZED', [], [], ['No selected, analyzed platform declarations are available.'], false, []);
-        }
-
-        $knownFacts = [];
-        foreach ([...$source->ast->facts, ...$platform->facts] as $fact) {
-            $knownFacts[$fact->id] = true;
-        }
-        $capabilities = [];
-        $relationships = [];
-        $addCapability = function (string $category, string $subject, string $title, string $description, array $factIds, array $related = [], array $limitations = []) use (&$capabilities, $knownFacts): void {
-            $factIds = $this->validatedFactIds($factIds, $knownFacts);
-            if ($factIds === []) {
-                return;
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×¾tN‹Z–‹­¦ëeŠw¬ÔðýÁ¡À()‘•±…É”¡ÍÑÉ¥Ñ}ÑåÁ•ÌôÄ¤ì()¹…µ•ÍÁ…”áÑ•¹Í¥½¹1•¹ÍqA±…Ñ™½ÉµqM¡½ÁÝ…É”ì()ÕÍ”áÑ•¹Í¥½¹1•¹Íq¹…±åÍ¥ÍqM½ÕÉ•¹…±åÍ¥ÍI•ÍÕ±Ðì)ÕÍ”áÑ•¹Í¥½¹1•¹ÍqM•µ…¹Ñ¥qM•µ…¹Ñ¥%¹ÁÕÐì)ÕÍ”1½¥á•ÁÑ¥½¸ì((¼¨¨5…ÁÌM¡½ÁÝ…É”ÌÙ…±¥‘…Ñ•Á±…Ñ™½É´É•½É‘ÌÑ¼Á±…Ñ™½É´µ¹•ÕÑÉ…°Í•µ…¹Ñ¥Œ¥¹ÁÕÑÌ¸€¨¼)™¥¹…°É•…‘½¹±ä±…ÍÌM¡½ÁÝ…É•M•µ…¹Ñ¥%¹ÁÕÑ…Ñ½Éä)ì(€€€ÁÕ‰±¥Œ™Õ¹Ñ¥½¸É•…Ñ”¡M½ÕÉ•¹…±åÍ¥ÍI•ÍÕ±Ð€‘Í½ÕÉ”°A±…Ñ™½Éµ¹…±åÍ¥ÍI•ÍÕ±Ð€‘Á±…Ñ™½É´°ÍÑÉ¥¹œ€‘ÕÁÍÑÉ•…µI•Á½ÉÑMÑ…ÑÕÌ¤èM•µ…¹Ñ¥%¹ÁÕÐ(€€€ì(€€€€€€€¥˜€ …¥¹}…ÉÉ…ä ‘ÕÁÍÑÉ•…µI•Á½ÉÑMÑ…ÑÕÌ°l=5A1Qœ°€AIQ%0œ°€9=Q}91eit°ÑÉÕ”¤¤ì(€€€€€€€€€€€Ñ¡É½Ü¹•Üq%¹Ù…±¥‘ÉÕµ•¹Ñá•ÁÑ¥½¸ M•µ…¹Ñ¥Œ¥¹ÁÕÐÉ•ÅÕ¥É•Ì„Ù…±¥ÕÁÍÑÉ•…´É•Á½ÉÐÍÑ…ÑÕÌ¸œ¤ì(€€€€€€€ô(€€€€€€€¥˜€ ‘ÕÁÍÑÉ•…µI•Á½ÉÑMÑ…ÑÕÌ€ôôô€9=Q}91eiœñð€‘Á±…Ñ™½É´´ùÍ•±•Ñ¥½¸´ùÙ…±Õ”€ôôô€¹½¹”œ(€€€€€€€€€€€ñð€ ‘Á±…Ñ™½É´´ùÍ•±•Ñ¥½¸´ùÙ…±Õ”€ôôô€…ÕÑ¼œ€˜˜€‘Á±…Ñ™½É´´ù‘•Ñ•Ñ¥½¹lÍÑ…ÑÕÌt€ôôô€	M9Pœ¤¤ì(€€€€€€€€€€€É•ÑÕÉ¸¹•ÜM•µ…¹Ñ¥%¹ÁÕÐ 9=Q}91eiœ°mt°mt°l9¼Í•±•Ñ•°…¹…±åé•Á±…Ñ™½É´‘•±…É…Ñ¥½¹Ì…É”…Ù…¥±…‰±”¸t°™…±Í”°mt¤ì(€€€€€€€ô((€€€€€€€€‘­¹½Ý¹…ÑÌ€ômtì(€€€€€€€™½É•… €¡l¸¸¸‘Í½ÕÉ”´ù…ÍÐ´ù™…ÑÌ°€¸¸¸‘Á±…Ñ™½É´´ù™…ÑÍt…Ì€‘™…Ð¤ì(€€€€€€€€€€€€‘­¹½Ý¹…ÑÍl‘™…Ð´ù¥‘t€ôÑÉÕ”ì(€€€€€€€ô(€€€€€€€€‘…Á…‰¥±¥Ñ¥•Ì€ômtì(€€€€€€€€‘É•±…Ñ¥½¹Í¡¥ÁÌ€ômtì(€€€€€€€€‘…‘‘…Á…‰¥±¥Ñä€ô™Õ¹Ñ¥½¸€¡ÍÑÉ¥¹œ€‘…Ñ•½Éä°ÍÑÉ¥¹œ€‘ÍÕ‰©•Ð°ÍÑÉ¥¹œ€‘Ñ¥Ñ±”°ÍÑÉ¥¹œ€‘‘•ÍÉ¥ÁÑ¥½¸°…ÉÉ…ä€‘™…Ñ%‘Ì°…ÉÉ…ä€‘É•±…Ñ•€ômt°…ÉÉ…ä€‘±¥µ¥Ñ…Ñ¥½¹Ì€ômt¤ÕÍ”€ ˜‘…Á…‰¥±¥Ñ¥•Ì°€‘­¹½Ý¹…ÑÌ¤èÙ½¥ì(€€€€€€€€€€€€‘™…Ñ%‘Ì€ô€‘Ñ¡¥Ì´ùÙ…±¥‘…Ñ•‘…Ñ%‘Ì ‘™…Ñ%‘Ì°€‘­¹½Ý¹…ÑÌ¤ì(€€€€€€€€€€€¥˜€ ‘™…Ñ%‘Ì€ôôômt¤ì(€€€€€€€€€€€€€€€É•ÑÕÉ¸ì(€€€€€€€€€€€ô(€€€€€€€€€€€€‘É•±…Ñ•€ô…ÉÉ…å}Ù…±Õ•Ì¡…ÉÉ…å}Õ¹¥ÅÕ”¡…ÉÉ…å}™¥±Ñ•È ‘É•±…Ñ•°€¥Í}ÍÑÉ¥¹œœ¤¤¤ì(€€€€€€€€€€€Í½ÉÐ ‘™…Ñ%‘Ì¤ì(€€€€€€€€€€€Í½ÉÐ ‘É•±…Ñ•¤ì(€€€€€€€€€€€€‘¥€ô€…À´œ€¸ÍÕ‰ÍÑÈ¡¡…Í  Í¡„ÈÔØœ°€‘…Ñ•½Éä€¸€‰pÀˆ€¸€‘ÍÕ‰©•Ð€¸€‰pÀˆ€¸¥µÁ±½‘” ‰pÀˆ°€‘™…Ñ%‘Ì¤¤°€À°€ÐÀ¤ì(€€€€€€€€€€€€‘…Á…‰¥±¥Ñ¥•Íl‘¥‘t€ôl¥œ€ôø€‘¥°€…Ñ•½Éäœ€ôø€‘…Ñ•½Éä°€Ñ¥Ñ±”œ€ôø€‘Ñ¥Ñ±”°€‘•ÍÉ¥ÁÑ¥½¸œ€ôø€‘‘•ÍÉ¥ÁÑ¥½¸°€É•±…Ñ•‘}½µÁ½¹•¹ÑÌœ€ôø€‘É•±…Ñ•°€ÍÕÁÁ½ÉÑ¥¹}™…Ñ}¥‘Ìœ€ôø€‘™…Ñ%‘Ì°€±¥µ¥Ñ…Ñ¥½¹Ìœ€ôø…ÉÉ…å}Ù…±Õ•Ì¡…ÉÉ…å}Õ¹¥ÅÕ” ‘±¥µ¥Ñ…Ñ¥½¹Ì¤¥tì(€€€€€€€ôì(€€€€€€€€‘…‘‘I•±…Ñ¥½¹Í¡¥À€ô™Õ¹Ñ¥½¸€¡ÍÑÉ¥¹œ€‘­¥¹°ÍÑÉ¥¹œ€‘™É½´°ÍÑÉ¥¹œ€‘Ñ¼°ÍÑÉ¥¹œ€‘‘•ÍÉ¥ÁÑ¥½¸°…ÉÉ…ä€‘™…Ñ%‘Ì¤ÕÍ”€ ˜‘É•±…Ñ§nt¶‰žËkºwµç][ÛŠHÂˆ	[™\ˆH	ÝXœØÜš\[Û–ÉÚ[™\‰×HÏÈ[Âˆ	]™[H	ÝXœØÜš\[Û–ÉÙ]™[	×HÏÈ[Âˆ	YÈHÉÝXœØÜšX™\–ÉÙ˜XÝÚY	×HÏÈ	ÉË	ÝXœØÜš\[Û–ÉÙ˜XÝÚY	×HÏÈ	É×NÂˆ	Û\ÜÈH
+Ýš[™ÊH
+	ÝXœØÜšX™\–ÉØÛ\ÜÉ×HÏÈ	ÉÊNÂˆ	Y]ÙH\×ÜÝš[™Ê	[™\ŠH	‰ˆ	[™\ˆOOH	ÉÈÈ	Û\ÜÈˆ	ÎŽ‰Èˆ	[™\ˆˆ[Âˆ	\ØÜš\[ÛˆH\×ÜÝš[™Ê	]™[
+H	‰ˆ	]™[OOH	ÉÈÈ	ÑXÛ\™\È]™[	Èˆ	]™[ˆ	ÑXÛ\™\ÈHÝXœØÜš\[ÛˆÚ][ˆ[œ™\ÛÛ™Y]™[Y[YšY\‰ÎÂˆYˆ
+	Y]ÙOOH[
+HÂˆ	\ØÜš\[ÛˆH	È[™YžH	Èˆ	Y]Ùˆ	Ë‰ÎÂˆH[ÙHÂˆ	\ØÜš\[ÛˆH	Ë‰ÎÂˆBˆ	[Z]][ÛœÈH×NÂˆYˆ
+Z\×ÜÝš[™Ê	]™[
+H	]™[OOH	ÉÊHÂˆ	[Z]][ÛœÖ×HH	ÕH]™[Y[YšY\ˆ\È[œ™\ÛÛ™Y‰ÎÂˆBˆYˆ
+	Y]ÙOOH[
+HÂˆ	[Z]][ÛœÖ×HH	ÕH[™\ˆY]Ù\È[œ™\ÛÛ™Y‰ÎÂˆBˆ	YØ\Xš[]J	ÑU‘S•Ñ’U‘S—ÒS•QÔUSÓ‰Ë	Û\ÜÈˆ	Î‰Èˆ
+Ýš[™ÊH	]™[ˆ	Î‰Èˆ
+Ýš[™ÊH	[™\‹	Ñ]™[Yš]™[ˆ[YÜ˜][Û‰Ë	\ØÜš\[Û‹	YË\œ˜^WÙš[\ŠÉÛ\ÜË	Y]ÙJK	[Z]][ÛœÊNÂˆYˆ
+\×ÜÝš[™Ê	[™\ŠH	‰ˆ	[™\ˆOOH	ÉÈ	‰ˆ\×ÜÝš[™Ê	]™[
+H	‰ˆ	]™[OOH	ÉÊHÂˆ	Y™[][ÛœÚ\
+	ÔÕP”ÐÔ’P‘T—ÒS‘T‰Ë	Û\ÜË	Y]ÙÏÈ	ÉË	ÑXÛ\™\È]™[	Èˆ	]™[ˆ	ÈÛˆ\È[™\ˆY]Ù‰Ë	YÊNÂˆBˆBˆBˆ›Ü™XXÚ
+	]›Ü›KOœ›Ý]\È\È	›Ý]JHÂˆ	ÛÛ\Û™[H
+Ýš[™ÊH
+	›Ý]VÉØÛÛ›Û\‰×HÏÈ	ÉÊNÂˆ	Y]ÙH	›Ý]VÉÛY]Ù	×HÏÈ[Âˆ	›Ý]S˜[YHH\×ÜÝš[™Ê	›Ý]VÉÛ˜[YI×HÏÈ[
+H	‰ˆ	›Ý]VÉÛ˜[YI×HOOH	ÉÈÈ	›Ý]VÉÛ˜[YI×Hˆ
+\×ÜÝš[™Ê	›Ý]VÉÜ]	×HÏÈ[
+H	‰ˆ	›Ý]VÉÜ]	×HOOH	ÉÈÈ	›Ý]VÉÜ]	×Hˆ[
+NÂˆYˆ
+	ÛÛ\Û™[OOH	ÉÈZ\×ÜÝš[™Ê	Y]Ù
+H	Y]ÙOOH	ÉÈ	›Ý]S˜[YHOOH[
+HÂˆÛÛ[YNÂˆBˆ	Y]ÙYH	ÛÛ\Û™[ˆ	ÎŽ‰Èˆ	Y]ÙÂˆ	YÈHÉ›Ý]VÉÙ˜XÝÚY	×HÏÈ	É×NÂˆ	]Z[ÈH×NÂˆYˆ
+\×ÜÝš[™Ê	›Ý]VÉÛ˜[YI×HÏÈ[
+H	‰ˆ	›Ý]VÉÛ˜[YI×HOOH	ÉÊHÂˆj¹âžkºwµçhºÚn¶Šâ‚)Ú–Ú$zw(º{uï¢Ö¥¢ëiºÙbë5          $details[] = 'name ' . $route['name'];
             }
-            $related = array_values(array_unique(array_filter($related, 'is_string')));
-            sort($factIds);
-            sort($related);
-            $id = 'cap-' . substr(hash('sha256', $category . "\0" . $subject . "\0" . implode("\0", $factIds)), 0, 40);
-            $capabilities[$id] = ['id' => $id, 'category' => $category, 'title' => $title, 'description' => $description, 'related_components' => $related, 'supporting_fact_ids' => $factIds, 'limitations' => array_values(array_unique($limitations))];
-        };
-        $addRelationship = function (string $kind, string $from, string $to, string $description, array $factIds) use (&$relationships, $knownFacts): void {
-            $factIds = $this->validatedFactIds($factIds, $knownFacts);
-            if ($factIds === [] || $from === '' || $to === '') {
-                return;
+            if (is_string($route['path'] ?? null) && $route['path'] !== '') {
+                $details[] = 'path ' . $route['path'];
             }
-            sort($factIds);
-            $id = 'rel-' . substr(hash('sha256', $kind . "\0" . $from . "\0" . $to . "\0" . implode("\0", $factIds)), 0, 40);
-            $relationships[$id] = ['id' => $id, 'kind' => $kind, 'from' => $from, 'to' => $to, 'description' => $description, 'supporting_fact_ids' => $factIds, 'limitations' => ['This records a static declaration and does not establish runtime execution.']];
-        };
-
-        foreach ($platform->subscribers as $subscriber) {
-            foreach ($subscriber['subscriptions'] as $subscription) {
-                $handler = $subscription['handler'] ?? null;
-                $event = $subscription['event'] ?? null;
-                $ids = [$subscriber['fact_id'] ?? '', $subscription['fact_id'] ?? ''];
-                $addCapability('EVENT_DRIVEN_INTEGRATION', (string) ($subscriber['class'] ?? '') . ':' . (string) $event . ':' . (string) $handler, 'Event-driven integration', 'A subscriber declares a handler for event ' . (is_string($event) ? $event : '(unresolved)') . '.', $ids, array_filter([$subscriber['class'] ?? null, $handler]));
-                if (is_string($handler) && $handler !== '' && is_string($event) && $event !== '') {
-                    $addRelationship('SUBSCRIBER_HANDLER', (string) $subscriber['class'], (string) $handler, 'Subscriber declares this method for event ' . $event . '.', $ids);
-                }
+            $httpMethods = array_values(array_filter($route['methods'] ?? [], 'is_string'));
+            $description = 'Route on ' . $methodId . ' declares ' . implode(' and ', $details);
+            if ($httpMethods !== []) {
+                $description .= ' with HTTP methods ' . implode(', ', $httpMethods);
             }
-        }
-        foreach ($platform->routes as $route) {
-            $component = (string) ($route['controller'] ?? '');
-            $routeName = (string) ($route['name'] ?? $route['path'] ?? 'route');
-            $ids = [$route['fact_id'] ?? ''];
-            $addCapability('HTTP_ENTRY_POINT', $component . ':' . $routeName, 'HTTP entry point', 'A route declaration exposes the statically declared path ' . (string) ($route['path'] ?? '(unspecified)') . '.', $ids, array_filter([$component, $route['method'] ?? null]));
-            if ($component !== '' && $routeName !== '') {
-                $addRelationship('CONTROLLER_ROUTE', $component, $routeName, 'Controller route declaration.', $ids);
+            $description .= '.';
+            $limitations = [];
+            if (!is_string($route['path'] ?? null) || $route['path'] === '') {
+                $limitations[] = 'A literal route path is not available.';
             }
+            if ($httpMethods === []) {
+                $limitations[] = 'HTTP methods are not explicitly declared.';
+            }
+            $addCapability('HTTP_ENTRY_POINT', $methodId . ':' . $routeName, 'HTTP entry point', $description, $ids, [$methodId, $routeName], $limitations);
+            $addRelationship('CONTROLLER_ROUTE', $methodId, $routeName, 'Controller method declares this route.', $ids);
         }
         foreach ($platform->commands as $command) {
             $class = (string) ($command['class'] ?? '');
-            $name = (string) ($command['name'] ?? '');
+            $name = is_string($command['name'] ?? null) ? $command['name'] : '';
+            $handler = is_string($command['handler'] ?? null) && $command['handler'] !== '' ? $class . '::' . $command['handler'] : null;
             $ids = [$command['fact_id'] ?? '', $command['service_tag_fact_id'] ?? ''];
-            $addCapability('CLI_COMMAND', $class . ':' . $name, 'CLI command', 'A command declaration names ' . ($name !== '' ? $name : '(dynamic or absent command)') . '.', $ids, array_filter([$class, $command['handler'] ?? null]));
-            if ($class !== '' && is_string($command['handler'] ?? null) && $command['handler'] !== '') {
-                $addRelationship('COMMAND_METHOD', $class, $command['handler'], 'Command declaration identifies this method.', $ids);
+            $description = $name !== '' ? 'Declares CLI command ' . $name . ' on ' . $class : 'Declares a CLI command class with no statically established command name: ' . $class;
+            if ($handler !== null) {
+                $description .= '; declared execution method ' . $handler;
             }
-        }
-        foreach ($platform->scheduledTasks as $task) {
-            $class = (string) ($task['task_class'] ?? '');
-            $name = (string) ($task['technical_name'] ?? '');
-            $ids = [$task['fact_id'] ?? '', ...($task['handler_fact_ids'] ?? [])];
-            $addCapability('SCHEDULED_PROCESSING', $class . ':' . $name, 'Scheduled processing', 'A scheduled task declaration defines the technical name ' . ($name !== '' ? $name : '(unresolved)') . '.', $ids, array_filter([$class, ...($task['handler_classes'] ?? [])]), ['A declaration does not establish that the task is scheduled or dispatched at runtime.']);
-        }
-        foreach ($platform->scheduledTaskHandlers as $handler) {
-            $ids = [$handler['fact_id'] ?? '', $handler['service_tag_fact_id'] ?? ''];
-            if (is_string($handler['method'] ?? null) && $handler['method'] !== '') {
-                $addRelationship('SCHEDULED_TASK_HANDLER', (string) ($handler['task_class'] ?? ''), (string) ($handler['handler_class'] ?? '') . '::' . $handler['method'], 'A static task-to-handler declaration identifies this handler method.', $ids);
+            if (is_string($command['description'] ?? null) && $command['description'] !== '') {
+                $description .= '; description: ' . $command['description'];
             }
-        }
-        foreach ($platform->systemConfigAccesses as $access) {
-            $addCapability('CONFIGURATION_ACCESS', $access['key'], 'Configuration access', 'A supported SystemConfigService call references a literal configuration key.', [$access['fact_id']]);
-        }
-        foreach ($platform->migrations as $migration) {
-            $class = (string) ($migration['class'] ?? '');
-            $addCapability('DATABASE_MIGRATION', $class, 'Database migration', 'A migration class declares update methods and any statically classified database operation categories.', [$migration['fact_id'] ?? ''], [$class]);
-        }
-        foreach ($platform->dal as $dal) {
-            $class = (string) ($dal['class'] ?? '');
-            $ids = [$dal['fact_id'] ?? '', ...array_map(static fn (array $field): string => (string) ($field['fact_id'] ?? ''), $dal['fields'] ?? [])];
-            $addCapability('DAL_INTEGRATION', $class, 'Data abstraction layer integration', 'A Shopware data abstraction layer declaration contains statically supported entity or extension details.', $ids, array_filter([$class, $dal['entity_name'] ?? null, $dal['related_definition_class'] ?? null]));
-            if (($dal['kind'] ?? '') === 'ENTITY_EXTENSION' && is_string($dal['related_definition_class'] ?? null) && $dal['related_definition_class'] !== '') {
-                $addRelationship('DAL_EXTENSION_DEFINITION', $class, $dal['related_definition_class'], 'Entity extension declares its related definition.', [$dal['fact_id'] ?? '']);
-            }
-        }
-        foreach ($platform->lifecycle as $lifecycle) {
-            $addCapability('PLUGIN_LIFECYCLE', (string) ($lifecycle['class'] ?? '') . '::' . (string) ($lifecycle['method'] ?? ''), 'Plugin lifecycle hook', 'A Shopware plugin class declares a lifecycle method override.', [$lifecycle['fact_id'] ?? ''], array_filter([$lifecycle['class'] ?? null, $lifecycle['method'] ?? null]));
-        }
-        foreach ($platform->services as $service) {
-            if (is_string($service['decorates'] ?? null) && $service['decorates'] !== '') {
-                $class = (string) ($service['class'] ?? $service['id'] ?? 'service');
-                $id = (string) ($service['id'] ?? $class);
-                $addCapability('SERVICE_DECORATION', $id . ':' . $service['decorates'], 'Service decoration', 'A service declaration decorates the explicitly named service.', [$service['fact_id'] ?? ''], array_filter([$id, $class, $service['decorates']]));
-                $addRelationship('SERVICE_DECORATION', $id, $service['decorates'], 'Service declaration names the decorated service.', [$service['fact_id'] ?? '']);
-            }
-        }
+            $description .= '.';
+            $limitations = [];
+            if ($name === '') {
+                $limitations[] = 'A literal command name Û-¢G§²ÚîÆ­yÒGF6µ²vf7Eö–BuÒóòrrÂâââ‚GF6µ²v†æFÆW%öf7Eö–G2uÒóòµÒ•Ó°¢F–çFW'fÂÒGF6µ²vFVfVÇEö–çFW'fÅ÷6V6öæG2uÒóòçVÆÃ°¢FFW67&—F–öâÒFæÖRÓÒrròtFV6Æ&W266†VGVÆVBF6²râFæÖR¢tFV6Æ&W266†VGVÆVBF6²6Æ72râF6Æ72ârv—F‚æòÆ—FW&ÂFV6†æ–6ÂæÖRs°¢–b†—5ö–çB‚F–çFW'fÂ’’°¢FFW67&—F–öâãÒs²FVfVÇB–çFW'fÂrâF–çFW'fÂâr6V6öæG2s°¢Ð¢FFW67&—F–öâãÒrâs°¢FÆ–Ö—FF–öç2Ò²tFV6Æ&F–öâFöW2æ÷BW7F&Æ—6‚F†BF†RF6²—266†VGVÆVB÷"F—7F6†VBB'VçF–ÖRâuÓ°¢–b‚—5ö–çB‚F–çFW'fÂ’’°¢FÆ–Ö—FF–öç5µÒÒtÆ—FW&ÂFVfVÇB–çFW'fÂ—2æ÷Bf–Æ&ÆRâs°¢Ð¢FFD6&–Æ—G’‚u44„TETÄTEõ$ô4U54”ärrÂF6Æ72âs¢râFæÖRÂu66†VGVÆVB&ö6W76–ærrÂFFW67&—F–öâÂF–G2Â'&•öf–ÇFW"…²F6Æ72Ââââ‚GF6µ²v†æFÆW%ö6Æ76W2uÒóòµÒ•Ò’ÂFÆ–Ö—FF–öç2“°¢Ð¢f÷&V6‚‚GÆFf÷&ÒÓç66†VGVÆVEF6´†æFÆW'22F†æFÆW"’°¢F–G2Ò²F†æFÆW%²vf7Eö–BuÒóòrrÂF†æFÆW%²w6W'f–6U÷Fuöf7Eö–BuÒóòruÓ°¢–b†—5÷7G&–ær‚F†æFÆW%²vÖWF†öBuÒóòçVÆÂ’bbF†æFÆW%²vÖWF†öBuÒÓÒrr’°¢FFE&VÆF–öç6†—‚u44„TETÄTEõD4µô„äDÄU"rÂ‡7G&–ær’‚F†æFÆW%²wF6µö6Æ72uÒóòrr’Â‡7G&–ær’‚F†æFÆW%²v†æFÆW%ö6Æ72uÒóòrr’âs£¢râF†æFÆW%²vÖWF†öBuÒÂt7FF–2F6²×FòÖ†æFÆW"FV6Æ&F–öâ–FVçF–f–W2F†—2†æFÆW"ÖWF†öBârÂF–G2“°¢Ð¢Ð¢f÷&V6‚‚GÆFf÷&ÒÓç7—7FVÔ6öæf–t66W76W22F66W72’°¢FFD6&–Æ—G’‚t4ôäd”uU$D”ôåô44U52rÂF66W75²v¶W’uÒÂt6öæf–wW&F–öâ66W72rÂu7—7FVÔ6öæf–u6W'f–6S£¢râF66W75²vÖWF†öBuÒâr‚’66W76W2F†RÆ—FW&Â¶W’râF66W75²v¶W’uÒârârÂ²F66W75²vf7Eö–BuÕÒ“°¢Ð¢f÷&V6‚‚GÆFf÷&ÒÓæÖ–w&F–öç22FÖ–w&F–öâ’°¢F6Æ72Ò‡7G&–ær’‚FÖ–w&F–öå²v6Æ72uÒóòrr“°¢F÷W&F–öç2Ò'&•÷fÇVW2†'&•öf–ÇFW"‚FÖ–w&F–öå²v÷W&F–öåö6FVv÷&–W2uÒóòµÒÂv—5÷7G&–ærr’“°¢FFWF–Ç2ÒµÓ°¢–b‚FÖ–w&F–öå²v†5÷WFFRuÒóòfÇ6R’°¢FFWF–Ç5µÒÒwWFFR‚’s°¢Ð¢–b‚FÖ–w&F–öå²v†5÷WFFUöFW7G'V7F—fRuÒóòfÇ6R’°¢FFWF–Ç5µÒÒwWFFTFW7G'V7F—fR‚’s°¢Ð¢FFW67&—F–öâÒtÖ–w&F–öârâF6Æ72ârš®x§‚ÚîÆ­yÚ.¶›­¢¸ Šv¥¶‰Ê.žÝzãÔèµ©hºÚn¶X§zÍYXÛ\™\È	Èˆ
+	]Z[ÈOOH×HÈ[\ÙJ	È[™	Ë	]Z[ÊHˆ	Û›ÈÝ\ÜY\]HY]Ù	ÊNÂˆYˆ
+	Ü\˜][ÛœÈOOH×JHÂˆ	\ØÜš\[ÛˆH	ÎÈÝ]XØ[HØœÙ\™YÜ\˜][ÛˆØ]YÛÜšY\Îˆ	Èˆ[\ÙJ	Ë	Ë	Ü\˜][ÛœÊNÂˆBˆ	\ØÜš\[ÛˆH	Ë‰ÎÂˆ	YØ\Xš[]J	ÑUPTÑWÓRQÔUSÓ‰Ë	Û\ÜË	Ñ]X˜\ÙHZYÜ˜][Û‰Ë	\ØÜš\[Û‹ÉZYÜ˜][Û–ÉÙ˜XÝÚY	×HÏÈ	É×KÉÛ\Ü×JNÂˆBˆ›Ü™XXÚ
+	]›Ü›KO™[\È	[
+HÂˆ	Û\ÜÈH
+Ýš[™ÊH
+	[ÉØÛ\ÜÉ×HÏÈ	ÉÊNÂˆ	YÈHÉ[ÉÙ˜XÝÚY	×HÏÈ	ÉË‹‹˜\œ˜^WÛX\
+Ý]XÈ›ˆ
+\œ˜^H	šY[
+NˆÝš[™ÈOˆ
+Ýš[™ÊH
+	šY[ÉÙ˜XÝÚY	×HÏÈ	ÉÊK	[ÉÙšY[É×HÏÈ×JWNÂˆYˆ
 
-        ksort($capabilities);
-        ksort($relationships);
-        $partial = $source->status === AnalysisStatus::Partial || $platform->unresolved !== [] || $platform->limitExceeded;
-        $limitations = [];
-        if ($source->status === AnalysisStatus::Partial || $platform->unresolved !== []) {
-            $limitations[] = 'Upstream source or platform analysis contains unresolved or incomplete declarations.';
-        }
-        if ($platform->limitExceeded) {
-            $limitations[] = 'A source or platform output limit was reached; the result is bounded and partial.';
-        }
-        if ($capabilities === [] && $relationships === []) {
-            $limitations[] = 'No supported evidence-backed capability declarations were found.';
-        }
+	[ÉÚÚ[™	×HÏÈ	ÉÊHOOH	Ô‘TÔÒUÔ–WÓÔTUSÓ‰ÊHÂˆ	\ØÜš\[ÛˆH	Ñ[]T™\ÜÚ]ÜžHÜ\˜][Ûˆ	Èˆ
+Ýš[™ÊH
+	[ÉÛÜ\˜][Û‰×HÏÈ	Ê[œ™\ÛÛ™Y
+IÊHˆ	È\ÈÝ]XØ[HXÛ\™Y[ˆ	Èˆ	Û\ÜÈˆ	ÎŽ‰Èˆ
+Ýš[™ÊH
+	[ÉÛY]Ù	×HÏÈ	Ê[šÛ›ÝÛˆY]Ù
+IÊHˆ	Ê
+K‰ÎÂˆH[ÙZYˆ
 
-        return new SemanticInput($partial ? 'PARTIAL' : 'COMPLETE', array_values($capabilities), array_values($relationships), $limitations, $platform->limitExceeded, array_keys($knownFacts));
-    }
+	[ÉÚÚ[™	×HÏÈ	ÉÊHOOH	ÑS•UWÑVS”ÒSÓ‰ÊHÂˆ	\ØÜš\[ÛˆH	Ñ[]H^[œÚ[Ûˆ	Èˆ	Û\ÜÈˆ	ÈXÛ\™\ÈH™[][ÛœÚ\ÈYš[š][Ûˆ	Èˆ
+Ýš[™ÊH
+	[ÉÜ™[]YÙYš[š][Û—ØÛ\ÜÉ×HÏÈ	Ê[œ™\ÛÛ™Y
+IÊHˆ	Ë‰ÎÂˆH[ÙHÂˆ	\ØÜš\[ÛˆH	Ñ[]HYš[š][Ûˆ	Èˆ	Û\ÜÈˆ	ÈXÛ\™\È[]H	Èˆ
+Ýš[™ÊH
+	[ÉÙ[]WÛ˜[YI×HÏÈ	Ê[œ™\ÛÛ™Y
+IÊHˆ	Ë‰ÎÂˆBˆ	YØ\Xš[]J	ÑSÒS•QÔUSÓ‰Ë	Û\ÜÈˆ	Î‰Èˆ
+Ýš[™ÊH
+	[ÉÛÜ\˜][Û‰×HÏÈ	[ÉÙ[]WÛ˜[YI×HÏÈ	[ÉÜ™[]YÙYš[š][Û—ØÛ\ÜÉ×HÏÈ	ÉÊK	Ñ]HXœÝ˜XÝ[Ûˆ^Y\ˆ[YÜ˜][Û‰Ë	\ØÜš\[Û‹	YË\œ˜^WÙš[\ŠÉÛ\ÜË	[ÉÙ[]WÛ˜[YI×HÏÈ[	[ÉÜ™[]YÙYš[š][Û—ØÛ\ÜÉ×HÏÈ[JJNÂˆYˆ
 
-    /**
-     * @param array<int|string, mixed> $factIds
-     * @param array<string, bool> $knownFacts
-     * @return list<string>
-     */
-    private function validatedFactIds(array $factIds, array $knownFacts): array
-    {
-        $factIds = array_values(array_unique(array_filter($factIds, static fn (mixed $id): bool => is_string($id) && $id !== '')));
-        foreach ($factIds as $id) {
-            if (!isset($knownFacts[$id])) {
-                throw new LogicException('Semantic observation references a missing direct fact.');
-            }
-        }
-        return $factIds;
-    }
-
-}
+	[ÉÚÚ[™	×HÏÈ	ÉÊHOOH	ÑS•UWÑVS”ÒSÓ‰È	‰ˆ\×ÜÝš[™Ê	[ÉÜ™[]YÙYš[š][Û—ØÛ\ÜÉ×HÏÈ[
+H	‰ˆ	[ÉÜ™[]YÙYš[š][Û—ØÛ\ÜÉ×HOOH	ÉÊHÂˆ	Y™[][ÛœÚ\
+	ÑSÑVS”ÒSÓ—ÑQ’S’USÓ‰Ë	Û\ÜË	[ÉÜ™[]YÙYš[š][Û—ØÛ\ÜÉ×K	Ñ[]H^[œÚ[ÛˆXÛ\™\È]È™[]YYš[š][Û‹‰ËÉ[ÉÙ˜XÝÚY	×HÏÈ	É×JNÂˆBˆBˆ›Ü™XXÚ
+	]›Ü›KO›Y™XÞXÛH\È	Y™XÞXÛJHÂˆ	Û\ÜÈH
+Ýš[™ÊH
+	Y™XÞXÛVÉØÛ\ÜÉ×HÏÈ	ÉÊNÂˆ	Y]ÙH
+Ýš[™ÊH
+	Y™XÞXÛVÉÛY]Ù	×HÏÈ	ÉÊNÂˆ	ØuãÛh‘éì¶»§q«^u™•å±•l™…Ñ}¥t€üü€œt°…ÉÉ…å}™¥±Ñ•È¡l‘±…ÍÌ°€‘µ•Ñ¡½‘t¤¤ì(€€€€€€€ô(€€€€€€€™½É•… € ‘Á±…Ñ™½É´´ùÍ•ÉÙ¥•Ì…Ì€‘Í•ÉÙ¥”¤ì(€€€€€€€€€€€¥˜€¡¥Í}ÍÑÉ¥¹œ ‘Í•ÉÙ¥•l‘•½É…Ñ•Ìt€üü¹Õ±°¤€˜˜€‘Í•ÉÙ¥•l‘•½É…Ñ•Ìt€„ôô€œœ¤ì(€€€€€€€€€€€€€€€€‘±…ÍÌ€ô€¡ÍÑÉ¥¹œ¤€ ‘Í•ÉÙ¥•l±…ÍÌt€üü€‘Í•ÉÙ¥•l¥t€üü€Í•ÉÙ¥”œ¤ì(€€€€€€€€€€€€€€€€‘¥€ô€¡ÍÑÉ¥¹œ¤€ ‘Í•ÉÙ¥•l¥t€üü€‘±…ÍÌ¤ì(€€€€€€€€€€€€€€€€‘…‘‘…Á…‰¥±¥Ñä MIY%}=IQ%=8œ°€‘¥€¸€œèœ€¸€‘Í•ÉÙ¥•l‘•½É…Ñ•Ìt°€M•ÉÙ¥”‘•½É…Ñ¥½¸œ°€M•ÉÙ¥”€œ€¸€‘¥€¸€œ‘•½É…Ñ•ÌÍ•ÉÙ¥”€œ€¸€‘Í•ÉÙ¥•l‘•½É…Ñ•Ìt€¸€œ¸œ°l‘Í•ÉÙ¥•l™…Ñ}¥t€üü€œt°…ÉÉ…å}™¥±Ñ•È¡l‘¥°€‘±…ÍÌ°€‘Í•ÉÙ¥•l‘•½É…Ñ•Ìut¤¤ì(€€€€€€€€€€€€€€€€‘…‘‘I•±…Ñ¥½¹Í¡¥À MIY%}=IQ%=8œ°€‘¥°€‘Í•ÉÙ¥•l‘•½É…Ñ•Ìt°€M•ÉÙ¥”‘•±…É…Ñ¥½¸¹…µ•ÌÑ¡”‘•½É…Ñ•Í•ÉÙ¥”¸œ°l‘Í•ÉÙ¥•l™…Ñ}¥t€üü€œt¤ì(€€€€€€€€€€€ô(€€€€€€€ô((€€€€€€€­Í½ÉÐ ‘…Á…‰¥±¥Ñ¥•Ì¤ì(€€€€€€€­Í½ÉÐ ‘É•±…Ñ¥½¹Í¡¥ÁÌ¤ì(€€€€€€€€‘Á…ÉÑ¥…°€ô€‘ÕÁÍÑÉ•…µI•Á½ÉÑMÑ…ÑÕÌ€ôôô€AIQ%0œì(€€€€€€€€‘±¥µ¥Ñ…Ñ¥½¹Ì€ômtì(€€€€€€€¥˜€ ‘Á…ÉÑ¥…°¤ì(€€€€€€€€€€€€‘±¥µ¥Ñ…Ñ¥½¹Ímt€ô€Q¡”ØÐÍ½ÕÉ”½ÈÁ±…Ñ™½É´É•Á½ÉÐ¥ÌAIQ%0‰•…ÕÍ”½˜¥¹½µÁ±•Ñ”½ÈÕ¹ÍÕÁÁ½ÉÑ•…¹…±åÍ¥Ì¥¹ÁÕÐ¸œì(€€€€€€€ô(€€€€€€€¥˜€ ‘Á±…Ñ™½É´´ù±¥µ¥Ñá••‘•¤ì(€€€€€€€€€€€€‘±¥µ¥Ñ…Ñ¥½¹Ímt€ô€Í½ÕÉ”½ÈÁ±…Ñ™½É´½ÕÑÁÕÐ±¥µ¥ÐÝ…ÌÉ•…¡•ìÑ¡”É•ÍÕ±Ð¥Ì‰½Õ¹‘•…¹Á…ÉÑ¥…°¸œì(€€€€€€€ô(€€€€€€€¥˜€ ‘…Á…‰¥±¥Ñ¥•Ì€ôôômt€˜˜€‘É•±…Ñ¥½¹Í¡¥ÁÌ€ôôômt¤ì(€€€€€€€€€€€€‘±¥µ¥Ñ…Ñ¥½¹Ímt€ô€9¼ÍÕÁÁ½ÉÑ••Ù¥‘•¹”µ‰…­•…Á…‰¥±¥Ñä‘•±…É…Ñ¥½¹ÌÝ•É”™½Õ¹¸œì(€€€€€€€ô((€€€€€€€É•ÑÕÉ¸¹•ÜM•µ…¹Ñ¥%¹ÁÕÐ ‘Á…ÉÑ¥…°€ü€AIQ%0œ€è€=5A1Qœ°…ÉÉ…å}Ù…±Õ•Ì ‘…Á…‰¥±¥Ñ¥•Ì¤°…ÉÉ…å}Ù…±Õ•Ì ‘É•±…Ñ¥½¹Í¡¥ÁÌ¤°€‘±¥µ¥Ñ…Ñ¥½¹Ì°€‘Á±…Ñ™½É´´ù±¥µ¥Ñá••‘•°…ÉÉ…å}­•åÌ ‘­¹½Ý¹…ÑÌ¤¤ì(€€€ô((€€€€¼¨¨(€€€€€¨Á…É…´…ÉÉ…äñ¥¹ÑñÍÑÉ¥¹œ°µ¥á•ø€‘™…Ñ%‘Ì(€€€€€¨Á…É…´…ÉÉ…äñÍÑÉ¥¹œ°‰½½°ø€‘­¹½Ý¹…ÑÌ(€€€€€¨É•ÑÕÉ¸±¥ÍÐñÍÑÉ¥¹œø(€€€€€¨¼(€€€ÁÉ¥Ù…Ñ”™Õ¹Ñ¥½¸Ù…±¥‘…Ñ•‘…Ñ%‘Ì¡…ÉÉ…ä€‘™…Ñ%‘Ì°…ÉÉ…ä€‘­¹½Ý¹…ÑÌ¤è…ÉÉ…ä(€€€ì(€€€€€€€€‘™…Ñ%‘Ì€ô…ÉÉ…å}Ù…±Õ•Ì¡…ÉÉ…å}Õ¹¥ÅÕ”¡…ÉÉ…å}™¥±Ñ•È ‘™…Ñ%‘Ì°ÍÑ…Ñ¥Œ™¸€¡µ¥á•€‘¥¤è‰½½°€ôø¥Í}ÍÑÉ¥¹œ ‘¥¤€˜˜€‘¥€„ôô€œœ¤¤¤ì(€€€€€€€™½É•… € ‘™…Ñ%‘Ì…Ì€‘¥¤ì(€€€€€€€€€€€¥˜€ …¥ÍÍ•Ð ‘­¹½Ý¹…ÑÍl‘¥‘t¤¤ì(€€€€€€€€€€€€€€€Ñ¡É½Ü¹•Ü1½¥á•ÁÑ¥½¸ M•µ…¹Ñ¥Œ½‰Í•ÉÙ…Ñ¥½¸É•™•É•¹•Ì„µ¥ÍÍ¥¹œ‘¥É•Ð™…Ð¸œ¤ì(€€€€€€€€€€€ô(€€€€€€€ô(€€€€€€€É•ÑÕÉ¸€‘™…Ñ%‘Ìì(€€€ô()ô(

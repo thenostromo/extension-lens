@@ -6,7 +6,7 @@ namespace Fixture\SyntheticIntegration;
 
 use Symfony\Component\Routing\Attribute\Route;
 
-#[Route('/fixture')]
+#[Route('/fixture', defaults: ['_routeScope' => ['store-api']])]
 final class Controller
 {
     #[Route('/item', name: 'fixture.synthetic.item', methods: ['GET'], defaults: ['_routeScope' => ['store-api']])]

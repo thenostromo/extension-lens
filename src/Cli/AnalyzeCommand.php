@@ -80,7 +80,8 @@ final class AnalyzeCommand extends Command
 
         $report = new AdvancedPlatformReport($target, $result, $platform);
         if ($semanticMode === 'static') {
-            $input = (new ShopwareSemanticInputFactory())->create($result, $platform);
+            $upstreamReport = $report->toArray();
+            $input = (new ShopwareSemanticInputFactory())->create($result, $platform, $upstreamReport['analysis']['status']);
             $report = new SemanticReport($target, $result, $platform, (new SemanticAnalyzer())->analyze($input));
         }
         $output->writeln($this->renderer->render($report), OutputInterface::OUTPUT_RAW);
