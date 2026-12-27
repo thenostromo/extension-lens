@@ -10,7 +10,7 @@ use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\ApplicationTester;
 
-final class AnalyzeCommandBehaviorTest extends TestCase
+final class AnalyzeCommandTest extends TestCase
 {
     public function testHelpDescribesImplementedLocalSourceAnalysis(): void
     {
