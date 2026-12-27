@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ExtensionLens\Application;
 
+use ExtensionLens\Ai\AiProviderFactoryInterface;
 use ExtensionLens\Analysis\PhpAstAnalyzer;
 use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Cli\AnalyzeCommand;
@@ -14,12 +15,16 @@ use ExtensionLens\Source\SourceScanner;
 
 final class ApplicationFactory
 {
+    public function __construct(private readonly ?AiProviderFactoryInterface $aiProviderFactory = null)
+    {
+    }
+
     public function create(): ExtensionLensApplication
     {
         $application = new ExtensionLensApplication('ExtensionLens', '0.1.0');
         $application->setAutoExit(false);
         $analysisService = new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator());
-        $application->addCommand(new AnalyzeCommand(new JsonReportRenderer(), $analysisService, new ShopwareAnalyzer()));
+        $application->addCommand(new AnalyzeCommand(new JsonReportRenderer(), $analysisService, new ShopwareAnalyzer(), $this->aiProviderFactory));
 
         return $application;
     }

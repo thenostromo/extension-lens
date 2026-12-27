@@ -18,14 +18,17 @@ The command scans a local directory without executing its code. PHP files are pa
 
 Contract 4.0.0 represents the implemented static subset. Findings do not establish effective container configuration, runtime route availability, command execution, scheduled-task dispatch, migration execution, database state, or complete DAL schemas. See [the report contract](docs/report-contract-v4.md) for precise record shapes and limits.
 
-Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is accepted and frozen; contracts and schemas 1.0.0–5.0.0 remain immutable.
+Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is accepted and frozen; contracts and schemas 1.0.0–5.0.0 remain immutable. Contract 6.0.0 adds a draft, opt-in AI interpretation path that requires explicit transmission authorization. Default and static semantic analysis remain offline.
 
 ```sh
 ./bin/extension-lens analyze ./plugin --platform=auto
 ./bin/extension-lens analyze ./plugin --platform=shopware
 ./bin/extension-lens analyze ./plugin --platform=none
 ./bin/extension-lens analyze ./plugin --semantic=static
+./bin/extension-lens analyze ./plugin --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-context=facts-only --ai-preview
 ```
+
+AI transmission is opt-in and requires `--allow-ai-transmission` plus `OPENAI_API_KEY`. Review the offline context preview before sending proprietary source. AI output is an interpretation and may be incorrect; see [report contract 6.0.0](docs/report-contract-v6.md) for the context and privacy limits.
 
 Scanner exclusions, limits, coverage, and the precise report fields are documented in [report contract v2](docs/report-contract-v2.md) and [report contract v3](docs/report-contract-v3.md). Version 3 documents platform detection, plugin metadata, XML service/configuration declarations, subscriber registrations, evidence, and unresolved static constructs.
 

@@ -4,11 +4,18 @@ declare(strict_types=1);
 
 namespace ExtensionLens\Cli;
 
+use ExtensionLens\Ai\AiAnalysisService;
+use ExtensionLens\Ai\AiContextBuilder;
+use ExtensionLens\Ai\AiContextLimits;
+use ExtensionLens\Ai\AiContextMode;
+use ExtensionLens\Ai\AiProviderFactoryInterface;
+use ExtensionLens\Ai\OpenAiProviderFactory;
 use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Platform\PlatformSelection;
 use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
 use ExtensionLens\Platform\Shopware\ShopwareSemanticInputFactory;
 use ExtensionLens\Report\AdvancedPlatformReport;
+use ExtensionLens\Report\AiReport;
 use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Report\JsonReportRenderer;
 use ExtensionLens\Report\SemanticReport;
@@ -27,11 +34,15 @@ use ValueError;
 #[AsCommand(name: 'analyze', description: 'Analyze a local extension and its statically supported platform declarations.')]
 final class AnalyzeCommand extends Command
 {
+    private readonly AiProviderFactoryInterface $aiProviderFactory;
+
     public function __construct(
         private readonly JsonReportRenderer $renderer,
         private readonly SourceAnalysisService $analysisService,
         private readonly ShopwareAnalyzer $shopwareAnalyzer,
+        ?AiProviderFactoryInterface $aiProviderFactory = null,
     ) {
+        $this->aiProviderFactory = $aiProviderFactory ?? new OpenAiProviderFactory();
         parent::__construct();
     }
 
@@ -39,7 +50,15 @@ final class AnalyzeCommand extends Command
     {
         $this->addArgument('target', InputArgument::REQUIRED, 'Path or identifier of the extension to report on.');
         $this->addOption('platform', null, InputOption::VALUE_REQUIRED, 'Platform analysis mode: auto, shopware, or none.', 'auto');
-        $this->addOption('semantic', null, InputOption::VALUE_REQUIRED, 'Semantic analysis mode: static or none.', 'none');
+        $this->addOption('semantic', null, InputOption::VALUE_REQUIRED, 'Semantic analysis mode: static, ai, or none.', 'none');
+        $this->addOption('ai-provider', null, InputOption::VALUE_REQUIRED, 'AI provider (openai when semantic=ai).');
+        $this->addOption('ai-model', null, InputOption::VALUE_REQUIRED, 'Provider model identifier; required for semantic=ai.');
+        $this->addOption('ai-context', null, InputOption::VALUE_REQUIRED, 'AI context: facts-only or selected-source.', 'facts-only');
+        $this->addOption('ai-max-excerpt-bytes', null, InputOption::VALUE_REQUIRED, 'Maximum bytes in each selected source excerpt.', '4096');
+        $this->addOption('ai-max-excerpts', null, InputOption::VALUE_REQUIRED, 'Maximum selected source excerpts.', '24');
+        $this->addOption('ai-max-request-bytes', null, InputOption::VALUE_REQUIRED, 'Maximum serialized provider request size.', '32768');
+        $this->addOption('allow-ai-transmission', null, InputOption::VALUE_NONE, 'Authorize sending the selected analysis context to the requested AI provider.');
+        $this->addOption('ai-preview', null, InputOption::VALUE_NONE, 'Print an offline AI context preview without contacting a provider.');
     }
 
     /**
@@ -64,8 +83,43 @@ final class AnalyzeCommand extends Command
             return ExitCode::InvalidInput->value;
         }
         $semanticMode = strtolower((string) $input->getOption('semantic'));
-        if (!in_array($semanticMode, ['none', 'static'], true)) {
-            $this->writeDiagnostic($output, 'The semantic mode must be one of: none, static.');
+        if (!in_array($semanticMode, ['none', 'static', 'ai'], true)) {
+            $this->writeDiagnostic($output, 'The semantic mode must be one of: none, static, ai.');
+            return ExitCode::InvalidInput->value;
+        }
+        $aiPreview = (bool) $input->getOption('ai-preview');
+        $allowAiTransmission = (bool) $input->getOption('allow-ai-transmission');
+        if ($semanticMode !== 'ai' && ($aiPreview || $allowAiTransmission || $input->getOption('ai-provider') !== null || $input->getOption('ai-model') !== null)) {
+            $this->writeDiagnostic($output, 'AI options require --semantic=ai.');
+            return ExitCode::InvalidInput->value;
+        }
+        $aiProviderName = strtolower((string) ($input->getOption('ai-provider') ?? ''));
+        $aiModel = (string) ($input->getOption('ai-model') ?? '');
+        try {
+            $aiContextMode = AiContextMode::from(strtolower((string) $input->getOption('ai-context')));
+        } catch (ValueError) {
+            $this->writeDiagnostic($output, 'The AI context must be one of: facts-only, selected-source.');
+            return ExitCode::InvalidInput->value;
+        }
+        if ($semanticMode === 'ai' && ($aiProviderName !== 'openai' || trim($aiModel) === '' || strlen($aiModel) > 128 || preg_match('/[\x00-\x1F\x7F]/', $aiModel) === 1)) {
+            $this->writeDiagnostic($output, 'AI mode requires --ai-provider=openai and a valid --ai-model value.');
+            return ExitCode::InvalidInput->value;
+        }
+        if ($aiPreview && $allowAiTransmission) {
+            $this->writeDiagnostic($output, '--ai-preview cannot be combined with --allow-ai-transmission.');
+            return ExitCode::InvalidInput->value;
+        }
+        $limitValues = ['ai-max-excerpt-bytes' => 4096, 'ai-max-excerpts' => 24, 'ai-max-request-bytes' => 32768];
+        foreach (['ai-max-excerpt-bytes' => [1, 65536], 'ai-max-excerpts' => [0, 100], 'ai-max-request-bytes' => [4096, 1048576]] as $option => [$minimum, $maximum]) {
+            $value = (string) $input->getOption($option);
+            if (preg_match('/^(?:0|[1-9][0-9]*)$/', $value) !== 1 || (int) $value < $minimum || (int) $value > $maximum) {
+                $this->writeDiagnostic($output, 'AI context limits must be valid integers within their documented ranges.');
+                return ExitCode::InvalidInput->value;
+            }
+            $limitValues[$option] = (int) $value;
+        }
+        if ($semanticMode === 'ai' && !$aiPreview && !$allowAiTransmission) {
+            $this->writeDiagnostic($output, 'AI mode requires explicit --allow-ai-transmission authorization.');
             return ExitCode::InvalidInput->value;
         }
 
@@ -79,10 +133,43 @@ final class AnalyzeCommand extends Command
         $platform = $this->shopwareAnalyzer->analyze($result, $selection);
 
         $report = new AdvancedPlatformReport($target, $result, $platform);
-        if ($semanticMode === 'static') {
+        $semanticReport = null;
+        if ($semanticMode === 'static' || $semanticMode === 'ai') {
             $upstreamReport = $report->toArray();
             $input = (new ShopwareSemanticInputFactory())->create($result, $platform, $upstreamReport['analysis']['status']);
-            $report = new SemanticReport($target, $result, $platform, (new SemanticAnalyzer())->analyze($input));
+            $semanticReport = new SemanticReport($target, $result, $platform, (new SemanticAnalyzer())->analyze($input));
+            $report = $semanticReport;
+        }
+        if ($semanticMode === 'ai') {
+            $v5Report = $semanticReport->toArray();
+            $maxRequestBytes = $limitValues['ai-max-request-bytes'];
+            $contextLimits = new AiContextLimits($limitValues['ai-max-excerpt-bytes'], $limitValues['ai-max-excerpts'], max(256, intdiv($maxRequestBytes - 2048, 3)));
+            $service = new AiAnalysisService(new AiContextBuilder($contextLimits));
+            if ($aiPreview) {
+                $ai = $service->preview($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiProviderName, $aiModel, $maxRequestBytes);
+            } elseif ($result->status === AnalysisStatus::NotAnalyzed) {
+                $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, null, true, $maxRequestBytes, $aiProviderName);
+            } else {
+                $apiKey = getenv('OPENAI_API_KEY');
+                if (!is_string($apiKey) || trim($apiKey) === '') {
+                    $this->writeDiagnostic($output, 'OPENAI_API_KEY is required for the explicitly authorized provider request.');
+                    return ExitCode::InvalidInput->value;
+                }
+                try {
+                    $provider = $this->aiProviderFactory->create($aiProviderName, $apiKey);
+                } catch (InvalidArgumentException) {
+                    $this->writeDiagnostic($output, 'OPENAI_API_KEY is not valid for this provider request.');
+                    return ExitCode::InvalidInput->value;
+                }
+                $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, $provider, true, $maxRequestBytes);
+            }
+            $report = new AiReport($semanticReport, $ai);
+            $rendered = $this->renderer->render($report);
+            $output->writeln($rendered, OutputInterface::OUTPUT_RAW);
+            if ($ai->status === 'FAILED') {
+                return ExitCode::AiProviderFailed->value;
+            }
+            return $result->status === AnalysisStatus::NotAnalyzed ? ExitCode::AnalysisFailed->value : ExitCode::Success->value;
         }
         $output->writeln($this->renderer->render($report), OutputInterface::OUTPUT_RAW);
 

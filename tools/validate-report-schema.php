@@ -81,10 +81,33 @@ $emptySemanticInput = (new ShopwareSemanticInputFactory())->create($emptyAnalysi
 $emptySemanticReport = json_decode($renderer->render(new SemanticReport($emptyTarget, $emptyAnalysis, $emptyPlatform, (new SemanticAnalyzer())->analyze($emptySemanticInput))), flags: JSON_THROW_ON_ERROR);
 $emptySemanticResult = $validator->validate($emptySemanticReport, $semanticSchema);
 rmdir($emptyTarget);
+$aiSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v6.schema.json'), flags: JSON_THROW_ON_ERROR);
+$aiExamplePath = $root . '/docs/examples/report-v6-ai-mocked.json';
+$aiExampleContent = file_get_contents($aiExamplePath);
+if (!is_string($aiExampleContent) || preg_match('//u', $aiExampleContent) !== 1) {
+    fwrite(STDERR, "The committed v6 mocked AI report example is not valid UTF-8.\n");
+    exit(1);
+}
+$aiExample = json_decode($aiExampleContent, flags: JSON_THROW_ON_ERROR);
+$aiExampleResult = $validator->validate($aiExample, $aiSchema);
+$mockProcess = proc_open([PHP_BINARY, $root . '/tools/generate-mocked-ai-example.php'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $mockPipes, $root);
+if (!is_resource($mockProcess)) {
+    fwrite(STDERR, "Unable to generate deterministic mocked AI example.\n");
+    exit(1);
+}
+$mockOutput = stream_get_contents($mockPipes[1]);
+$mockError = stream_get_contents($mockPipes[2]);
+fclose($mockPipes[1]);
+fclose($mockPipes[2]);
+$mockExitCode = proc_close($mockProcess);
+if ($mockExitCode !== 0 || $mockError !== '' || $mockOutput !== $aiExampleContent) {
+    fwrite(STDERR, "The committed v6 mocked AI example does not match deterministic fake-provider output.\n");
+    exit(1);
+}
 
-if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid() || !$advancedResult->isValid() || !$semanticResult->isValid() || !$exampleResult->isValid() || !$emptySemanticResult->isValid()) {
+if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid() || !$advancedResult->isValid() || !$semanticResult->isValid() || !$exampleResult->isValid() || !$emptySemanticResult->isValid() || !$aiExampleResult->isValid()) {
     fwrite(STDERR, "A generated report does not satisfy its Draft 2020-12 schema.\n");
     exit(1);
 }
 
-fwrite(STDOUT, "Report schemas 1.0.0 through 5.0.0 and the committed v5 CLI example validate against Draft 2020-12.\n");
+fwrite(STDOUT, "Report schemas 1.0.0 through 6.0.0, the committed v5 CLI example, and the committed v6 mocked AI example validate against Draft 2020-12.\n");
