@@ -7,6 +7,7 @@
 - Fixture: `fixtures/shopware/SyntheticIntegration` (synthetic Shopware fixture only).
 - Fixture fingerprint: `7dcff892d2956f229f16557758a6a60efe9fee64df11bea2b6041c42b36f03cc`.
 - Context mode: `selected-source`.
+- Prepared evaluation limits: maximum request size 524,288 bytes, maximum 100 excerpts, and maximum output 2,048 tokens. The final successful diagnostic invocation used an explicitly increased output-token limit of 16,384 after the 2,048-token attempt returned `INCOMPLETE_RESPONSE`; it was therefore an evaluation-parameter deviation, not the originally prepared exact invocation. The actual serialized request byte count was not retained.
 - Offline preview digest: `feca6b8952486091b2db63e42537be5ee1f653c18bfe5bf6f4c11830a844a887`.
 - Preview context: 72,291 bytes; 100 selected facts; 51 excerpts; truncation was reported at the 100-fact cap.
 - Model identifier recorded by the client: `gpt-6.1-terra`.
