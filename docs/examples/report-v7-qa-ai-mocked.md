@@ -211,19 +211,17 @@ These are evidence-backed manual recommendations. They are not executed tests or
 
 ### DAL INTEGRATION
 
-- **ENTITY\_DEFINITION: fixture\_synthetic\_record** — A ENTITY\_DEFINITION declaration is present\. Statically reported details: entity\_name=fixture\_synthetic\_record\. Statically reported details: entity\_name=fixture\_synthetic\_record; kind=ENTITY\_DEFINITION\. [F012] [F031] [F013]
-  - **What to verify:** How does the declared DAL component handle the identified synthetic record or operation?
-  - **Safe setup:** Use a disposable or staging installation with synthetic records; avoid production data changes\.
-  - **Suggested check:** Inspect the declared entity, extension, fields, or repository operation\.
-  - **Suggested check:** With synthetic records in an isolated environment, verify only the operation identified by source evidence\.
-  - **Unknown:** The report does not reconstruct the complete DAL schema or observe data state\.
+- **ENTITY\_DEFINITION: fixture\_synthetic\_record** — A ENTITY\_DEFINITION declaration is present\. Statically reported details: entity\_name=fixture\_synthetic\_record; class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition; field\(storage\_name=label, property\_name=label, type=StringField\)\. Statically reported details: entity\_name=fixture\_synthetic\_record; kind=ENTITY\_DEFINITION\. [F012] [F031] [F013]
+  - **What to verify:** Does the isolated installation expose the declared entity and reported fields as expected by its effective DAL definition?
+  - **Safe setup:** Use an isolated disposable or staging installation with synthetic records; do not change production data\.
+  - **Suggested check:** Inspect the declared entity definition and verify only its reported fields with synthetic records in an isolated installation\.
+  - **Unknown:** Only the listed declarations and operations are represented; this is not a complete DAL schema or data\-flow analysis\.
 
-- **ENTITY\_EXTENSION: Fixture\\SyntheticIntegration\\Data\\RecordExtension** — A ENTITY\_EXTENSION declaration is present\. Statically reported details: kind=ENTITY\_EXTENSION\. [F014] [F034]
-  - **What to verify:** How does the declared DAL component handle the identified synthetic record or operation?
-  - **Safe setup:** Use a disposable or staging installation with synthetic records; avoid production data changes\.
-  - **Suggested check:** Inspect the declared entity, extension, fields, or repository operation\.
-  - **Suggested check:** With synthetic records in an isolated environment, verify only the operation identified by source evidence\.
-  - **Unknown:** The report does not reconstruct the complete DAL schema or observe data state\.
+- **ENTITY\_EXTENSION: Fixture\\SyntheticIntegration\\Data\\RecordExtension** — A ENTITY\_EXTENSION declaration is present\. Statically reported details: class=Fixture\\SyntheticIntegration\\Data\\RecordExtension; related\_definition\_class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition\. Statically reported details: kind=ENTITY\_EXTENSION\. [F014] [F034]
+  - **What to verify:** Does the effective DAL definition include the declared extension relationship?
+  - **Safe setup:** Use an isolated disposable or staging installation with synthetic records; do not change production data\.
+  - **Suggested check:** Inspect the declared extension\-to\-definition relationship, then verify the extension against that definition using synthetic records in isolation\.
+  - **Unknown:** Only the listed declarations and operations are represented; this is not a complete DAL schema or data\-flow analysis\.
 
 ### DATABASE MIGRATION
 
@@ -238,33 +236,33 @@ These are evidence-backed manual recommendations. They are not executed tests or
 ### EVENT SUBSCRIBER
 
 - **Event subscription: fixture\.synthetic\.event** — The declared subscriber Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent is associated with fixture\.synthetic\.event\. Statically reported details: path=src/Subscriber/FixtureSubscriber\.php; event=fixture\.synthetic\.event; handler=onFixtureEvent\. [F015] [F016]
-  - **What to verify:** Does the declared subscription map fixture\.synthetic\.event to Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent in the test installation?
-  - **Safe setup:** Use an isolated staging installation with a controlled event and synthetic data\.
-  - **Suggested check:** Inspect the event declaration and registration independently\.
-  - **Suggested check:** Trigger only the controlled event and observe whether the declared handler boundary is reached\.
+  - **What to verify:** Does the test installation dispatch this event to the declared handler?
+  - **Safe setup:** Use an isolated test installation with a controlled event and synthetic data\.
+  - **Suggested check:** Review the declared handler and its side effects before dispatching the event\.
+  - **Suggested check:** Dispatch only a controlled event after review and observe whether the declared handler boundary is reached\.
   - **Unknown:** The subscription declaration does not establish runtime registration, dispatch, order, or handler effects\.
 
 ### HTTP ROUTE
 
 - **Route import: \.\./Controller/\*\.php** — A route import declaration references \.\./Controller/\*\.php\. [F025]
-  - **What to verify:** Does the platform load this route resource, and what routes does it declare?
-  - **Safe setup:** Use an isolated staging installation and inspect the effective route registry before sending requests\.
-  - **Suggested check:** Review whether the declared resource is loaded and which routes it declares\.
-  - **Suggested check:** Exercise any resulting route only after separately reviewing its handler and side effects\.
+  - **What to verify:** Does the effective route registry contain entries originating from this resource, and which paths and methods does it confirm?
+  - **Safe setup:** Use an isolated test installation with synthetic data\.
+  - **Suggested check:** Inspect whether the resource is loaded and inspect the effective route registry for its resolved entries\.
+  - **Suggested check:** After reviewing each resolved handler and its side effects, send requests only to exact registry\-confirmed paths and HTTP methods; do not derive request targets from the import declaration\.
   - **Unknown:** Resource expansion and effective route registration are not established by this static declaration\.
 
 - **Route: fixture\.synthetic\.item** — A method\-level or XML route declaration records path /item; methods GET\. Statically reported details: path=/item; name=fixture\.synthetic\.item; methods=GET; scope=store\-api; method=show\. [F011]
   - **What to verify:** Does the declared route resolve to Fixture\\SyntheticIntegration\\Controller::show with the recorded route metadata in the test installation?
-  - **Safe setup:** Use staging and synthetic requests; review handler side effects before exercising the route\.
-  - **Suggested check:** In an isolated staging installation, inspect the effective route registry and compare it with the declared route metadata\.
-  - **Suggested check:** Use synthetic requests against the declared path and methods only after reviewing the handler and its side effects\.
+  - **Safe setup:** Use an isolated test installation with synthetic requests; review handler side effects before sending any request\.
+  - **Suggested check:** In an isolated test installation, inspect the effective route registry and compare its entries with this source declaration\.
+  - **Suggested check:** After reviewing the handler and its side effects, send synthetic requests only to a path and HTTP method confirmed by the effective route registry; do not exercise the raw declared values as an effective endpoint\.
   - **Unknown:** A declaration does not establish effective route registration, accessibility, authentication, or runtime behavior\.
 
 - **XML route: fixture\.synthetic\.xml** — A method\-level or XML route declaration records path /fixture/synthetic; methods GET\. Statically reported details: path=/fixture/synthetic; name=fixture\.synthetic\.xml; methods=GET; scope=store\-api; method=show\. [F020]
   - **What to verify:** Does the declared route resolve to Fixture\\SyntheticIntegration\\Controller::show with the recorded route metadata in the test installation?
-  - **Safe setup:** Use staging and synthetic requests; review handler side effects before exercising the route\.
-  - **Suggested check:** In an isolated staging installation, inspect the effective route registry and compare it with the declared route metadata\.
-  - **Suggested check:** Use synthetic requests against the declared path and methods only after reviewing the handler and its side effects\.
+  - **Safe setup:** Use an isolated test installation with synthetic requests; review handler side effects before sending any request\.
+  - **Suggested check:** In an isolated test installation, inspect the effective route registry and compare its entries with this source declaration\.
+  - **Suggested check:** After reviewing the handler and its side effects, send synthetic requests only to a path and HTTP method confirmed by the effective route registry; do not exercise the raw declared values as an effective endpoint\.
   - **Unknown:** A declaration does not establish effective route registration, accessibility, authentication, or runtime behavior\.
 
 ### PLUGIN LIFECYCLE
@@ -279,19 +277,19 @@ These are evidence-backed manual recommendations. They are not executed tests or
 
 ### SCHEDULED TASK
 
-- **Scheduled task handler: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask** — A scheduled\-task handler declaration is present\. Statically reported details: method=run\. [F028] [F018]
-  - **What to verify:** Does the declared task dispatch to this handler method in the test installation?
-  - **Safe setup:** Use a disposable staging installation with a controlled scheduler and synthetic data\.
-  - **Suggested check:** Inspect the declared task\-to\-handler wiring and handler method\.
-  - **Suggested check:** Trigger only a controlled dispatch after reviewing possible side effects\.
-  - **Unknown:** Static wiring does not establish runtime dispatch or handler effects\.
+- **Scheduled task handler: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler::run\(\)** — A handler declaration associates task Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask with Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler::run\(\)\. Statically reported details: method=run\. [F028] [F018]
+  - **What to verify:** Does the isolated installation dispatch the declared task to Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler::run\(\) after its effects have been reviewed?
+  - **Safe setup:** Use a disposable isolated test installation with a controlled scheduler and synthetic data; keep production scheduling disabled\.
+  - **Suggested check:** Review the handler method and its side effects before any controlled dispatch\.
+  - **Suggested check:** Inspect the declared task\-to\-handler wiring; do not treat static wiring as proof of runtime dispatch\.
+  - **Unknown:** The handler declaration does not establish runtime registration, scheduling, dispatch, or effects\.
 
-- **Scheduled task: fixture\.synthetic\.rebuild** — A scheduled task declaration is present\. Statically reported details: technical\_name=fixture\.synthetic\.rebuild; default\_interval\_seconds=600\. [F017] [F018] [F027]
-  - **What to verify:** Does the test installation register the declared task and dispatch only to its supported handler?
-  - **Safe setup:** Use a disposable staging installation with a controlled scheduler and synthetic data; leave production scheduling disabled\.
-  - **Suggested check:** Inspect registration and compare any declared interval with the test configuration\.
-  - **Suggested check:** Review the task and handler before triggering a single controlled dispatch\.
-  - **Unknown:** A declaration does not establish scheduling, execution, or handler effects\.
+- **Scheduled task: fixture\.synthetic\.rebuild** — A scheduled task fixture\.synthetic\.rebuild is declared\. Declared default interval: 600 seconds\. Statically related handler\(s\): Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler::run\(\)\. Statically reported details: technical\_name=fixture\.synthetic\.rebuild; default\_interval\_seconds=600\. [F017] [F018] [F027]
+  - **What to verify:** Does the isolated installation register this task and dispatch it to the statically related handler?
+  - **Safe setup:** Use a disposable isolated test installation with a controlled scheduler and synthetic data; keep production scheduling disabled\.
+  - **Suggested check:** Inspect the declared task name and interval, then verify the statically related handler declaration\.
+  - **Suggested check:** Only after reviewing handler side effects, test one controlled dispatch in the isolated installation\.
+  - **Unknown:** Declared task\-to\-handler wiring does not establish runtime scheduling or dispatch\.
 
 ### SERVICE DECLARATION
 

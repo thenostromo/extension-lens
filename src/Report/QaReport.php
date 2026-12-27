@@ -212,7 +212,7 @@ final readonly class QaReport
         if (preg_match('//u', $value) !== 1) {
             return false;
         }
-        return preg_match('/^.{'.$minimum.','.$maximum.'}$/us', $value) === 1;
+        return preg_match('/\A.{'.$minimum.','.$maximum.'}\z/us', $value) === 1;
     }
 
     /** @param array<string, mixed> $record */

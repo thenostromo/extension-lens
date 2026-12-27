@@ -73,19 +73,19 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
                 ? 'Does the declared route resolve to ' . $handler . ' with the recorded route metadata in the test installation?'
                 : 'What controller and handler, if any, does this route declaration resolve to in the test installation?';
             $steps = $hasHandler
-                ? ['In an isolated staging installation, inspect the effective route registry and compare it with the declared route metadata.', 'Use synthetic requests against the declared path and methods only after reviewing the handler and its side effects.']
-                : ['In an isolated staging installation, inspect how the route declaration or imported resource resolves before sending any request.', 'Do not infer a handler or endpoint from the declaration when its controller or method is unresolved.'];
-            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $route, $facts, $evidence, 'HTTP_ROUTE', ($isXml ? 'XML route: ' : 'Route: ') . $name, $description, ['Use staging and synthetic requests; review handler side effects before exercising the route.'], $steps, $question, ['A declaration does not establish effective route registration, accessibility, authentication, or runtime behavior.']);
+                ? ['In an isolated test installation, inspect the effective route registry and compare its entries with this source declaration.', 'After reviewing the handler and its side effects, send synthetic requests only to a path and HTTP method confirmed by the effective route registry; do not exercise the raw declared values as an effective endpoint.']
+                : ['In an isolated test installation, inspect how the route declaration or imported resource resolves in the effective route registry.', 'After reviewing any resolved handler and its side effects, send synthetic requests only to exact registry-confirmed paths and HTTP methods; do not infer an endpoint from this declaration.'];
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $route, $facts, $evidence, 'HTTP_ROUTE', ($isXml ? 'XML route: ' : 'Route: ') . $name, $description, ['Use an isolated test installation with synthetic requests; review handler side effects before sending any request.'], $steps, $question, ['A declaration does not establish effective route registration, accessibility, authentication, or runtime behavior.']);
         }
         foreach ($this->records($platform['route_imports'] ?? []) as $import) {
             $resource = $this->firstString($import, ['resource', 'path', 'type']) ?? 'resource unresolved';
-            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $import, $facts, $evidence, 'HTTP_ROUTE', 'Route import: ' . $resource, 'A route import declaration references ' . $resource . '.', ['Use an isolated staging installation and inspect the effective route registry before sending requests.'], ['Review whether the declared resource is loaded and which routes it declares.', 'Exercise any resulting route only after separately reviewing its handler and side effects.'], 'Does the platform load this route resource, and what routes does it declare?', ['Resource expansion and effective route registration are not established by this static declaration.']);
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $import, $facts, $evidence, 'HTTP_ROUTE', 'Route import: ' . $resource, 'A route import declaration references ' . $resource . '.', ['Use an isolated test installation with synthetic data.'], ['Inspect whether the resource is loaded and inspect the effective route registry for its resolved entries.', 'After reviewing each resolved handler and its side effects, send requests only to exact registry-confirmed paths and HTTP methods; do not derive request targets from the import declaration.'], 'Does the effective route registry contain entries originating from this resource, and which paths and methods does it confirm?', ['Resource expansion and effective route registration are not established by this static declaration.']);
         }
 
         foreach ($this->records($platform['subscribers'] ?? []) as $subscriber) {
             $subscriptions = $this->records($subscriber['subscriptions'] ?? []);
             if ($subscriptions === []) {
-                $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $subscriber, $facts, $evidence, 'EVENT_SUBSCRIBER', 'Subscriber declaration: ' . ($this->firstString($subscriber, ['class']) ?? 'class unresolved'), 'A subscriber implementation is declared without a statically resolved event mapping.', ['Use a controlled staging event and synthetic data after reviewing the handler.'], ['Inspect service registration and determine whether any event mapping is declared before triggering behavior.'], 'Which event mapping, if any, is effective for this subscriber?', ['No event or handler is inferred from unresolved subscriber declarations.']);
+                $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $subscriber, $facts, $evidence, 'EVENT_SUBSCRIBER', 'Subscriber declaration: ' . ($this->firstString($subscriber, ['class']) ?? 'class unresolved'), 'A subscriber implementation is declared without a statically resolved event mapping.', ['Use an isolated test installation and synthetic data.'], ['Review any identified handler and its side effects before dispatching a controlled event.', 'Inspect service registration and determine whether an event mapping is declared before triggering behavior.'], 'Which event mapping, if any, is effective for this subscriber?', ['No event or handler is inferred from unresolved subscriber declarations.']);
                 continue;
             }
             foreach ($subscriptions as $subscription) {
@@ -96,13 +96,30 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
                 $handler = $this->firstString($subscription, ['handler']);
                 $who = $this->firstString($subscriber, ['class']) ?? 'subscriber unresolved';
                 $who .= $handler === null ? '' : '::' . $handler;
-                $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $subscription, $facts, $evidence, 'EVENT_SUBSCRIBER', 'Event subscription: ' . $event, 'The declared subscriber ' . $who . ' is associated with ' . $event . '.', ['Use an isolated staging installation with a controlled event and synthetic data.'], ['Inspect the event declaration and registration independently.', 'Trigger only the controlled event and observe whether the declared handler boundary is reached.'], 'Does the declared subscription map ' . $event . ' to ' . $who . ' in the test installation?', ['The subscription declaration does not establish runtime registration, dispatch, order, or handler effects.']);
+                $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $subscription, $facts, $evidence, 'EVENT_SUBSCRIBER', 'Event subscription: ' . $event, 'The declared subscriber ' . $who . ' is associated with ' . $event . '.', ['Use an isolated test installation with a controlled event and synthetic data.'], ['Review the declared handler and its side effects before dispatching the event.', 'Dispatch only a controlled event after review and observe whether the declared handler boundary is reached.'], 'Does the test installation dispatch this event to the declared handler?', ['The subscription declaration does not establish runtime registration, dispatch, order, or handler effects.']);
             }
         }
 
         $this->simpleRecords($candidates, $seen, $overflow, $candidateRecords, $platform['commands'] ?? [], $facts, $evidence, 'CONSOLE_COMMAND', ['name', 'command_name', 'class'], 'Console command', 'A console command declaration is present.', ['Use a disposable or staging installation with synthetic data; inspect the command before invoking it.', 'Do not invoke unreviewed commands in production.'], ['Inspect registration, declared name, and supported handler information.', 'Only run the command in an isolated environment after reviewing all external and destructive effects.'], 'Is the declared command registered with its stated name and supported handler?', 'The report does not execute the command or establish its runtime effects.');
-        $this->simpleRecords($candidates, $seen, $overflow, $candidateRecords, $platform['scheduled_tasks'] ?? [], $facts, $evidence, 'SCHEDULED_TASK', ['technical_name', 'task_class', 'class'], 'Scheduled task', 'A scheduled task declaration is present.', ['Use a disposable staging installation with a controlled scheduler and synthetic data; leave production scheduling disabled.'], ['Inspect registration and compare any declared interval with the test configuration.', 'Review the task and handler before triggering a single controlled dispatch.'], 'Does the test installation register the declared task and dispatch only to its supported handler?', 'A declaration does not establish scheduling, execution, or handler effects.');
-        $this->simpleRecords($candidates, $seen, $overflow, $candidateRecords, $platform['scheduled_task_handlers'] ?? [], $facts, $evidence, 'SCHEDULED_TASK', ['task_class', 'class', 'method'], 'Scheduled task handler', 'A scheduled-task handler declaration is present.', ['Use a disposable staging installation with a controlled scheduler and synthetic data.'], ['Inspect the declared task-to-handler wiring and handler method.', 'Trigger only a controlled dispatch after reviewing possible side effects.'], 'Does the declared task dispatch to this handler method in the test installation?', 'Static wiring does not establish runtime dispatch or handler effects.');
+        foreach ($this->records($platform['scheduled_tasks'] ?? []) as $task) {
+            $handlers = $this->scheduledHandlerDetails($task, $platform['scheduled_task_handlers'] ?? []);
+            $taskName = $this->firstString($task, ['technical_name', 'task_class', 'class']) ?? 'declaration';
+            $detail = 'A scheduled task ' . $taskName . ' is declared.';
+            if (is_int($task['default_interval_seconds'] ?? null)) {
+                $detail .= ' Declared default interval: ' . $task['default_interval_seconds'] . ' seconds.';
+            }
+            if ($handlers !== []) {
+                $detail .= ' Statically related handler(s): ' . implode(', ', $handlers) . '.';
+            }
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $task, $facts, $evidence, 'SCHEDULED_TASK', 'Scheduled task: ' . $taskName, $detail, ['Use a disposable isolated test installation with a controlled scheduler and synthetic data; keep production scheduling disabled.'], ['Inspect the declared task name and interval, then verify the statically related handler declaration.', 'Only after reviewing handler side effects, test one controlled dispatch in the isolated installation.'], 'Does the isolated installation register this task and dispatch it to the statically related handler?', ['Declared task-to-handler wiring does not establish runtime scheduling or dispatch.']);
+        }
+        foreach ($this->records($platform['scheduled_task_handlers'] ?? []) as $handler) {
+            $taskClass = $this->firstString($handler, ['task_class']) ?? 'task unresolved';
+            $handlerClass = $this->firstString($handler, ['handler_class', 'class']) ?? 'handler unresolved';
+            $method = $this->firstString($handler, ['method']);
+            $target = $handlerClass . ($method === null ? '' : '::' . $method . '()');
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $handler, $facts, $evidence, 'SCHEDULED_TASK', 'Scheduled task handler: ' . $target, 'A handler declaration associates task ' . $taskClass . ' with ' . $target . '.', ['Use a disposable isolated test installation with a controlled scheduler and synthetic data; keep production scheduling disabled.'], ['Review the handler method and its side effects before any controlled dispatch.', 'Inspect the declared task-to-handler wiring; do not treat static wiring as proof of runtime dispatch.'], 'Does the isolated installation dispatch the declared task to ' . $target . ' after its effects have been reviewed?', ['The handler declaration does not establish runtime registration, scheduling, dispatch, or effects.']);
+        }
 
         foreach ($this->records($platform['configuration'] ?? []) as $field) {
             $name = $this->firstString($field, ['name', 'key']) ?? 'configuration field';
@@ -123,7 +140,20 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
         foreach ($this->records($platform['dal'] ?? []) as $dal) {
             $kind = $this->firstString($dal, ['kind', 'record_type']) ?? 'DAL declaration';
             $detail = $this->dalSummary($dal);
-            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $dal, $facts, $evidence, 'DAL_INTEGRATION', $kind . ': ' . ($this->firstString($dal, ['entity_name', 'class', 'method']) ?? 'declaration'), 'A ' . $kind . ' declaration is present.' . ($detail === '' ? '' : ' Statically reported details: ' . $detail . '.'), ['Use a disposable or staging installation with synthetic records; avoid production data changes.'], ['Inspect the declared entity, extension, fields, or repository operation.', 'With synthetic records in an isolated environment, verify only the operation identified by source evidence.'], 'How does the declared DAL component handle the identified synthetic record or operation?', ['The report does not reconstruct the complete DAL schema or observe data state.']);
+            $subject = $this->firstString($dal, ['entity_name', 'class', 'declaring_class', 'method']) ?? 'declaration';
+            $instruction = match ($kind) {
+                'ENTITY_DEFINITION' => 'Inspect the declared entity definition and verify only its reported fields with synthetic records in an isolated installation.',
+                'ENTITY_EXTENSION' => 'Inspect the declared extension-to-definition relationship, then verify the extension against that definition using synthetic records in isolation.',
+                'REPOSITORY_OPERATION' => 'Review the declaring method and verify only the statically detected repository operation using synthetic records in isolation.',
+                default => 'Inspect this DAL declaration and verify only the fields or operation identified by source evidence using synthetic records in isolation.',
+            };
+            $question = match ($kind) {
+                'ENTITY_DEFINITION' => 'Does the isolated installation expose the declared entity and reported fields as expected by its effective DAL definition?',
+                'ENTITY_EXTENSION' => 'Does the effective DAL definition include the declared extension relationship?',
+                'REPOSITORY_OPERATION' => 'What result does the declared repository operation produce for a controlled synthetic record?',
+                default => 'What does the supported DAL declaration establish for a controlled synthetic record?',
+            };
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $dal, $facts, $evidence, 'DAL_INTEGRATION', $kind . ': ' . $subject, 'A ' . $kind . ' declaration is present.' . ($detail === '' ? '' : ' Statically reported details: ' . $detail . '.'), ['Use an isolated disposable or staging installation with synthetic records; do not change production data.'], [$instruction], $question, ['Only the listed declarations and operations are represented; this is not a complete DAL schema or data-flow analysis.']);
         }
 
         foreach ($this->records($platform['lifecycle'] ?? []) as $lifecycle) {
@@ -365,11 +395,11 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
             $truncated = true;
             return '[invalid UTF-8 omitted]';
         }
-        if (preg_match('/^.{0,' . $maximum . '}$/us', $value) === 1) {
+        if (preg_match('/\A.{0,' . $maximum . '}\z/us', $value) === 1) {
             return $value;
         }
         $truncated = true;
-        preg_match('/^.{0,' . ($maximum - 1) . '}/us', $value, $matches);
+        preg_match('/\A.{0,' . ($maximum - 1) . '}/us', $value, $matches);
         return ($matches[0] ?? '') . '…';
     }
 
@@ -457,10 +487,10 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
                     if (preg_match('//u', $item) !== 1) {
                         return '[invalid UTF-8 omitted]';
                     }
-                    if (preg_match('/^.{0,128}$/us', $item) === 1) {
+                    if (preg_match('/\A.{0,128}\z/us', $item) === 1) {
                         return $item;
                     }
-                    preg_match('/^.{0,127}/us', $item, $matches);
+                    preg_match('/\A.{0,127}/us', $item, $matches);
                     return ($matches[0] ?? '') . '…';
                 }, array_values(array_filter($value, 'is_string')));
                 if ($strings !== []) {
@@ -480,12 +510,53 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
     private function dalSummary(array $record): string
     {
         $parts = [];
-        foreach (['declaring_class', 'declaring_method', 'operation', 'storage_name', 'property_name', 'field_type', 'entity_name'] as $key) {
+        foreach (['declaring_class', 'declaring_method', 'operation', 'entity_name', 'class', 'related_definition_class'] as $key) {
             if (is_string($record[$key] ?? null) && $record[$key] !== '') {
                 $parts[] = $key . '=' . $record[$key];
             }
         }
+        foreach ($this->records($record['fields'] ?? []) as $field) {
+            $fieldParts = [];
+            foreach (['storage_name', 'property_name', 'type', 'field_type'] as $key) {
+                if (is_string($field[$key] ?? null) && $field[$key] !== '') {
+                    $fieldParts[] = $key . '=' . $field[$key];
+                }
+            }
+            if ($fieldParts !== []) {
+                $parts[] = 'field(' . implode(', ', $fieldParts) . ')';
+            }
+        }
         return implode('; ', $parts);
+    }
+
+    /**
+     * Finds handler methods only when the task declaration and handler record explicitly agree.
+     *
+     * @param array<string, mixed> $task
+     * @param mixed $handlerRecords
+     * @return list<string>
+     */
+    private function scheduledHandlerDetails(array $task, mixed $handlerRecords): array
+    {
+        $taskClass = $this->firstString($task, ['task_class', 'class']);
+        $declaredClasses = is_array($task['handler_classes'] ?? null)
+            ? array_values(array_filter($task['handler_classes'], 'is_string'))
+            : [];
+        if ($taskClass === null || $declaredClasses === []) {
+            return [];
+        }
+        $details = [];
+        foreach ($this->records($handlerRecords) as $handler) {
+            $handlerClass = $this->firstString($handler, ['handler_class', 'class']);
+            if (($handler['task_class'] ?? null) !== $taskClass || $handlerClass === null || !in_array($handlerClass, $declaredClasses, true)) {
+                continue;
+            }
+            $method = $this->firstString($handler, ['method']);
+            $details[$handlerClass . ($method === null ? '::[method unresolved]' : '::' . $method . '()')] = true;
+        }
+        $result = array_keys($details);
+        sort($result);
+        return $result;
     }
 
     /** @param array<string, mixed> $record */

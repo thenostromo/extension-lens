@@ -20,6 +20,8 @@ use ExtensionLens\Report\QaReport;
 use ExtensionLens\Report\SemanticReport;
 use ExtensionLens\Semantic\SemanticAnalyzer;
 use ExtensionLens\Source\SourceScanner;
+use Opis\JsonSchema\Resolvers\SchemaResolver;
+use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 
 final class QaScenarioGeneratorTest extends TestCase
@@ -45,6 +47,8 @@ final class QaScenarioGeneratorTest extends TestCase
         $httpTitles = array_column(array_values(array_filter($v7['qa']['scenarios'], static fn (array $scenario): bool => $scenario['category'] === 'HTTP_ROUTE')), 'title');
         self::assertSame([], array_values(array_filter($httpTitles, static fn (string $title): bool => str_contains($title, '/fixture'))), 'The fixture class-level route prefix must not become an endpoint QA scenario.');
         self::assertContains('Route: fixture.synthetic.item', $httpTitles);
+        $eventScenario = array_values(array_filter($v7['qa']['scenarios'], static fn (array $scenario): bool => $scenario['category'] === 'EVENT_SUBSCRIBER'))[0];
+        self::assertStringContainsString('Review the declared handler and its side effects before dispatching the event.', implode(' ', $eventScenario['steps']));
         self::assertSame('5.0.0', $v7['upstream_report']['schema_version']);
         self::assertCount($result->candidateCount, $result->scenarios);
         foreach ($result->scenarios as $scenario) {
@@ -52,6 +56,83 @@ final class QaScenarioGeneratorTest extends TestCase
             self::assertNotEmpty($scenario->factIds || $scenario->unresolvedReferences);
             self::assertNotEmpty($scenario->evidence || $scenario->unresolvedReferences);
         }
+        $httpScenarios = array_values(array_filter($v7['qa']['scenarios'], static fn (array $scenario): bool => $scenario['category'] === 'HTTP_ROUTE'));
+        foreach ($httpScenarios as $scenario) {
+            if (str_starts_with($scenario['title'], 'Route import:')) {
+                self::assertStringContainsString('exact registry-confirmed paths and HTTP methods', implode(' ', $scenario['steps']));
+                self::assertStringNotContainsString('Exercise any resulting route', implode(' ', $scenario['steps']));
+                continue;
+            }
+            self::assertStringContainsString('only to a path and HTTP method confirmed by the effective route registry', implode(' ', $scenario['steps']));
+            self::assertStringNotContainsString('requests against the declared path', implode(' ', $scenario['steps']));
+        }
+        $dalScenarios = array_values(array_filter($v7['qa']['scenarios'], static fn (array $scenario): bool => $scenario['category'] === 'DAL_INTEGRATION'));
+        self::assertStringContainsString('storage_name=label', implode(' ', array_column($dalScenarios, 'reason')));
+        self::assertStringContainsString('property_name=label', implode(' ', array_column($dalScenarios, 'reason')));
+        self::assertStringContainsString('type=StringField', implode(' ', array_column($dalScenarios, 'reason')));
+        self::assertStringContainsString('related_definition_class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition', implode(' ', array_column($dalScenarios, 'reason')));
+        $taskScenarios = array_values(array_filter($v7['qa']['scenarios'], static fn (array $scenario): bool => $scenario['category'] === 'SCHEDULED_TASK'));
+        self::assertStringContainsString('RebuildTaskHandler::run()', implode(' ', array_column($taskScenarios, 'reason')));
+        $taskLimitations = array_merge(...array_map(static fn (array $scenario): array => $scenario['limitations'], $taskScenarios));
+        self::assertStringContainsString('does not establish runtime scheduling or dispatch', implode(' ', $taskLimitations));
+    }
+
+    public function testQaTextBoundsRejectTrailingNewlineAndAcceptExactUnicodeMaximum(): void
+    {
+        $upstream = [
+            'analysis' => ['status' => 'COMPLETE'],
+            'facts' => [['id' => 'fact-a', 'evidence_id' => 'ev-a']],
+            'evidence' => [['id' => 'ev-a', 'path' => 'src/Route.php', 'start_line' => 1, 'end_line' => 2]],
+            'platform' => [],
+            'unresolved' => [],
+        ];
+        $exact = new QaScenario(
+            'qa-' . str_repeat('a', 32),
+            'HTTP_ROUTE',
+            str_repeat('界', 300),
+            str_repeat('é', 2000),
+            [],
+            [],
+            'Question',
+            [],
+            ['fact-a'],
+            [['evidence_id' => 'ev-a', 'path' => 'src/Route.php', 'start_line' => 1, 'end_line' => 2]],
+        );
+        $valid = new QaReport($upstream, new QaGenerationResult('COMPLETE', [$exact], 1, 0, []))->toArray();
+        self::assertSame(300, preg_match_all('/./us', $valid['qa']['scenarios'][0]['title']));
+        self::assertSame(2000, preg_match_all('/./us', $valid['qa']['scenarios'][0]['reason']));
+
+        $newline = new QaScenario(
+            'qa-' . str_repeat('b', 32),
+            'HTTP_ROUTE',
+            str_repeat('a', 300) . "\n",
+            'Reason',
+            [],
+            [],
+            'Question',
+            [],
+            ['fact-a'],
+            [['evidence_id' => 'ev-a', 'path' => 'src/Route.php', 'start_line' => 1, 'end_line' => 2]],
+        );
+        $this->expectException(\LogicException::class);
+        new QaReport($upstream, new QaGenerationResult('COMPLETE', [$newline], 1, 0, []));
+    }
+
+    public function testScannerGeneratedUpstreamWithAdversarialUnicodeRouteTextProducesBoundedSchemaValidV7(): void
+    {
+        $upstream = $this->syntheticSemanticReport();
+        $routeIndex = array_key_first($upstream['platform']['routes']);
+        self::assertIsInt($routeIndex);
+        $upstream['platform']['routes'][$routeIndex]['name'] = str_repeat('界', 300) . "\n";
+        $result = (new QaScenarioGenerator(new ShopwareQaScenarioRules()))->generate($upstream);
+        $v7 = (new QaReport($upstream, $result))->toArray();
+        $routeScenario = array_values(array_filter($v7['qa']['scenarios'], static fn (array $scenario): bool => $scenario['category'] === 'HTTP_ROUTE' && !str_starts_with($scenario['title'], 'Route import:')))[0];
+
+        self::assertSame(1, preg_match('//u', $routeScenario['title']));
+        self::assertLessThanOrEqual(300, preg_match_all('/./us', $routeScenario['title']));
+        self::assertStringEndsWith('…', $routeScenario['title']);
+        self::assertContains('One or more recommendation text fields were safely shortened to fit the report contract.', $routeScenario['limitations']);
+        $this->assertV7SchemaValid($v7);
     }
 
     public function testSubscriberScenariosUseOnlyRelevantSubscriptionAndSubscriberFacts(): void
@@ -272,5 +353,31 @@ final class QaScenarioGeneratorTest extends TestCase
         $invalid = new QaGenerationResult('COMPLETE', [$scenario], 1, 0, []);
         $this->expectException(\LogicException::class);
         new QaReport($report, $invalid);
+    }
+
+    /** @return array<string, mixed> */
+    private function syntheticSemanticReport(): array
+    {
+        $root = dirname(__DIR__, 2);
+        $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($root . '/fixtures/shopware/SyntheticIntegration');
+        $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Auto);
+        $v4 = (new AdvancedPlatformReport('fixture', $source, $platform))->toArray();
+        $semanticInput = (new ShopwareSemanticInputFactory())->create($source, $platform, $v4['analysis']['status']);
+        return (new SemanticReport('fixture', $source, $platform, (new SemanticAnalyzer())->analyze($semanticInput)))->toArray();
+    }
+
+    /** @param array<string, mixed> $report */
+    private function assertV7SchemaValid(array $report): void
+    {
+        $resolver = new SchemaResolver();
+        foreach (range(1, 6) as $version) {
+            $schema = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v' . $version . '.schema.json'), flags: JSON_THROW_ON_ERROR);
+            $resolver->registerRaw($schema);
+        }
+        $validator = new Validator();
+        $validator->setResolver($resolver);
+        $schema = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v7.schema.json'), flags: JSON_THROW_ON_ERROR);
+        $serialized = json_decode(json_encode($report, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
+        self::assertTrue($validator->validate($serialized, $schema)->isValid());
     }
 }
