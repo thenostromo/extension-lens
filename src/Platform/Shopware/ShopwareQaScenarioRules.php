@@ -10,14 +10,19 @@ use ExtensionLens\Qa\QaScenarioRuleInterface;
 use InvalidArgumentException;
 
 /**
- * Maps validated report declarations to bounded manual QA recommendations.
+ * Maps validated Shopware declarations to bounded manual QA recommendations.
  * It reads report data only and has no filesystem, runtime, network, or provider access.
  */
 final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
 {
+    private const MAX_INTERMEDIATE_SCENARIOS = 1000;
+    private const MAX_DEDUPLICATION_KEYS = 10000;
+    private const MAX_REFERENCES = 100;
+    private const MAX_UNRESOLVED_REFERENCES = 20;
+
     public function __construct(private int $maximumScenarios = 100)
     {
-        if ($maximumScenarios < 1 || $maximumScenarios > 1000) {
+        if ($maximumScenarios < 1 || $maximumScenarios > self::MAX_INTERMEDIATE_SCENARIOS) {
             throw new InvalidArgumentException('QA scenario limit must be between 1 and 1000.');
         }
     }
@@ -31,275 +36,303 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
             return new QaGenerationResult('NOT_ANALYZED', [], 0, 0, ['Upstream analysis did not produce useful source findings.'], 'ANALYSIS_NOT_PERFORMED');
         }
 
-        $facts = [];
-        foreach (is_array($report['facts'] ?? null) ? $report['facts'] : [] as $fact) {
-            if (is_array($fact) && is_string($fact['id'] ?? null)) {
-                $facts[$fact['id']] = $fact;
-            }
-        }
-        $evidence = [];
-        foreach (is_array($report['evidence'] ?? null) ? $report['evidence'] : [] as $item) {
-            if (is_array($item) && is_string($item['id'] ?? null)) {
-                $evidence[$item['id']] = $item;
-            }
-        }
-        $candidates = [];
+        $facts = $this->index($report['facts'] ?? []);
+        $evidence = $this->index($report['evidence'] ?? []);
         $platform = is_array($report['platform'] ?? null) ? $report['platform'] : [];
-        $platform = $this->attachEvidenceReferences($platform, $facts, $evidence);
-        $this->addRecords($candidates, $platform['routes'] ?? [], 'HTTP_ROUTE', 'HTTP route declarations', 'A route declaration is present in the static report.', ['Verify route registration and accessibility in a staging installation.', 'Exercise only the declared path and methods with synthetic data.'], 'Is the declared route registered and reachable under the expected platform configuration?', ['Static declarations do not establish an effective route or runtime accessibility.']);
-        $this->addRecords($candidates, $platform['route_imports'] ?? [], 'HTTP_ROUTE', 'Route import declarations', 'A route import declaration is present in the static report.', ['In staging, inspect the effective route import and resulting route list.'], 'Does the platform load the declared route resource as expected?', ['The imported resource is not resolved by this report.']);
+        /** @var list<QaScenario> $candidates */
+        $candidates = [];
+        /** @var array<string, true> $seen */
+        $seen = [];
+        $overflow = 0;
+        $candidateRecords = 0;
 
-        foreach (is_array($platform['subscribers'] ?? null) ? $platform['subscribers'] : [] as $subscriber) {
-            if (!is_array($subscriber)) {
+        // A PHP class-level route declaration contributes defaults/prefixes, not an endpoint.
+        foreach ($this->records($platform['routes'] ?? []) as $route) {
+            if ($this->isClassRouteDefaults($route, $facts, $evidence)) {
                 continue;
             }
-            $subscriptions = is_array($subscriber['subscriptions'] ?? null) ? $subscriber['subscriptions'] : [];
+            $hasHandler = is_string($route['controller'] ?? null) && is_string($route['method'] ?? null);
+            $isXml = $this->recordSourceHasExtension($route, $facts, $evidence, 'xml');
+            $name = $this->firstString($route, ['name']) ?? 'unnamed route declaration';
+            $path = $this->firstString($route, ['path']);
+            $methods = is_array($route['methods'] ?? null) ? array_values(array_filter($route['methods'], 'is_string')) : [];
+            $description = 'A method-level or XML route declaration';
+            $details = [];
+            if ($path !== null) {
+                $details[] = 'path ' . $path;
+            }
+            if ($methods !== []) {
+                $details[] = 'methods ' . implode(', ', $methods);
+            }
+            if ($details !== []) {
+                $description .= ' records ' . implode('; ', $details);
+            }
+            $description .= '.';
+            $handler = $hasHandler ? $route['controller'] . '::' . $route['method'] : null;
+            $question = $hasHandler
+                ? 'Does the declared route resolve to ' . $handler . ' with the recorded route metadata in the test installation?'
+                : 'What controller and handler, if any, does this route declaration resolve to in the test installation?';
+            $steps = $hasHandler
+                ? ['In an isolated staging installation, inspect the effective route registry and compare it with the declared route metadata.', 'Use synthetic requests against the declared path and methods only after reviewing the handler and its side effects.']
+                : ['In an isolated staging installation, inspect how the route declaration or imported resource resolves before sending any request.', 'Do not infer a handler or endpoint from the declaration when its controller or method is unresolved.'];
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $route, $facts, $evidence, 'HTTP_ROUTE', ($isXml ? 'XML route: ' : 'Route: ') . $name, $description, ['Use staging and synthetic requests; review handler side effects before exercising the route.'], $steps, $question, ['A declaration does not establish effective route registration, accessibility, authentication, or runtime behavior.']);
+        }
+        foreach ($this->records($platform['route_imports'] ?? []) as $import) {
+            $resource = $this->firstString($import, ['resource', 'path', 'type']) ?? 'resource unresolved';
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $import, $facts, $evidence, 'HTTP_ROUTE', 'Route import: ' . $resource, 'A route import declaration references ' . $resource . '.', ['Use an isolated staging installation and inspect the effective route registry before sending requests.'], ['Review whether the declared resource is loaded and which routes it declares.', 'Exercise any resulting route only after separately reviewing its handler and side effects.'], 'Does the platform load this route resource, and what routes does it declare?', ['Resource expansion and effective route registration are not established by this static declaration.']);
+        }
+
+        foreach ($this->records($platform['subscribers'] ?? []) as $subscriber) {
+            $subscriptions = $this->records($subscriber['subscriptions'] ?? []);
             if ($subscriptions === []) {
-                $this->addRecord($candidates, $subscriber, 'EVENT_SUBSCRIBER', 'Event subscriber declaration', 'A subscriber implementation is declared in source.', ['Verify service registration and dispatch using a controlled staging event.'], 'Is the subscriber registered and invoked for its declared events?', ['A subscriber declaration does not establish runtime registration or dispatch.']);
+                $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $subscriber, $facts, $evidence, 'EVENT_SUBSCRIBER', 'Subscriber declaration: ' . ($this->firstString($subscriber, ['class']) ?? 'class unresolved'), 'A subscriber implementation is declared without a statically resolved event mapping.', ['Use a controlled staging event and synthetic data after reviewing the handler.'], ['Inspect service registration and determine whether any event mapping is declared before triggering behavior.'], 'Which event mapping, if any, is effective for this subscriber?', ['No event or handler is inferred from unresolved subscriber declarations.']);
                 continue;
             }
             foreach ($subscriptions as $subscription) {
-                if (!is_array($subscription)) {
-                    continue;
-                }
-                $merged = $subscriber;
-                $merged['fact_id'] = $subscription['fact_id'] ?? $subscriber['fact_id'] ?? null;
-                $event = is_string($subscription['event'] ?? null) ? $subscription['event'] : 'the declared event';
-                $handler = is_string($subscription['handler'] ?? null) ? $subscription['handler'] : null;
-                $suffix = $handler === null ? '' : '::' . $handler;
-                $this->addRecord($candidates, $merged, 'EVENT_SUBSCRIBER', 'Event subscription: ' . $event, 'The subscriber declares ' . $event . ($handler === null ? '.' : ' on handler ' . ($subscriber['class'] ?? 'subscriber') . $suffix . '.'), ['In staging, dispatch or trigger the declared event with synthetic data and observe the declared handler boundary.'], 'Does the declared handler receive the event when the platform dispatches ' . $event . '?', ['Static subscription does not establish runtime dispatch or handler effects.']);
+                // Include only this subscription plus the subscriber's own declaration fact.
+                $subscription['fact_id'] ??= null;
+                $subscription['_subscriber_fact_id'] = $subscriber['fact_id'] ?? null;
+                $event = $this->firstString($subscription, ['event']) ?? 'event unresolved';
+                $handler = $this->firstString($subscription, ['handler']);
+                $who = $this->firstString($subscriber, ['class']) ?? 'subscriber unresolved';
+                $who .= $handler === null ? '' : '::' . $handler;
+                $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $subscription, $facts, $evidence, 'EVENT_SUBSCRIBER', 'Event subscription: ' . $event, 'The declared subscriber ' . $who . ' is associated with ' . $event . '.', ['Use an isolated staging installation with a controlled event and synthetic data.'], ['Inspect the event declaration and registration independently.', 'Trigger only the controlled event and observe whether the declared handler boundary is reached.'], 'Does the declared subscription map ' . $event . ' to ' . $who . ' in the test installation?', ['The subscription declaration does not establish runtime registration, dispatch, order, or handler effects.']);
             }
         }
-        $this->addRecords($candidates, $platform['commands'] ?? [], 'CONSOLE_COMMAND', 'Console command declarations', 'A console command declaration is present in source.', ['Use a disposable or staging installation and synthetic data.', 'Inspect command registration before invoking it; avoid production side effects.'], 'Is the command registered with its declared name and handler?', ['The report does not execute the command or establish its runtime effects.']);
-        $this->addRecords($candidates, $platform['scheduled_tasks'] ?? [], 'SCHEDULED_TASK', 'Scheduled task declarations', 'A scheduled task declaration is present in source.', ['Use staging with a controlled scheduler and synthetic data.', 'Verify registration, interval configuration, and handler dispatch without enabling production scheduling.'], 'Does the platform register the declared task and dispatch its supported handler?', ['A declaration does not establish that the task is scheduled or executed.']);
-        $this->addRecords($candidates, $platform['scheduled_task_handlers'] ?? [], 'SCHEDULED_TASK', 'Scheduled task handler declarations', 'A task-to-handler declaration is present in source.', ['Use staging with a controlled scheduler and synthetic data.'], 'Does the task dispatch to the declared handler method?', ['Static wiring does not establish runtime dispatch.']);
-        $this->addRecords($candidates, $platform['configuration'] ?? [], 'CONFIGURATION', 'Configuration field declarations', 'A configuration field is declared in source.', ['In staging, inspect the field and change its value using non-sensitive synthetic settings.'], 'Is the declared field available and does changing it affect the statically identified access path?', ['Declared fields do not establish effective runtime values or behavior.']);
-        $this->addRecords($candidates, $platform['system_config_accesses'] ?? [], 'CONFIGURATION', 'System configuration access', 'A literal SystemConfigService access is present in source.', ['In staging, compare behavior under controlled values without assuming a default.'], 'Does the application read the declared configuration key through the expected path?', ['Static access does not establish the stored value or a behavior outcome.']);
-        $this->addRecords($candidates, $platform['migrations'] ?? [], 'DATABASE_MIGRATION', 'Database migration declarations', 'A migration class and lifecycle methods are declared in source.', ['Use a disposable database and backup-free synthetic data only.', 'Inspect migration state before and after a controlled test; never run destructive migration checks in production.'], 'Does the migration behave as expected against a disposable database?', ['The report does not inspect database state or execute migration code.']);
-        $this->addRecords($candidates, $platform['dal'] ?? [], 'DAL_INTEGRATION', 'DAL declarations', 'A DAL definition, extension, field, or repository operation is declared in source.', ['Use a disposable or staging installation with synthetic records.'], 'Do the declared fields and repository operations behave as expected for synthetic records?', ['The report does not reconstruct the complete DAL schema or observe data state.']);
-        $this->addRecords($candidates, $platform['lifecycle'] ?? [], 'PLUGIN_LIFECYCLE', 'Plugin lifecycle declarations', 'A plugin lifecycle method is declared in source.', ['Use a disposable installation only; lifecycle operations may alter persistent state.'], 'Does the lifecycle hook complete with the expected state in a disposable installation?', ['A method declaration does not establish that the lifecycle action has run.']);
-        $this->addRecords($candidates, $platform['services'] ?? [], 'SERVICE_DECLARATION', 'Service declaration', 'A service, alias, or decoration declaration is present in source.', ['In staging, inspect effective container registration and alias/decorator resolution.'], 'Does the effective container resolve the declared service relationship as intended?', ['The report preserves declarations and does not resolve effective container configuration.']);
 
-        foreach (is_array($report['unresolved'] ?? null) ? $report['unresolved'] : [] as $position => $unresolved) {
-            if (!is_array($unresolved) || !is_string($unresolved['kind'] ?? null) || !is_string($unresolved['path'] ?? null) || !is_int($unresolved['line'] ?? null)) {
+        $this->simpleRecords($candidates, $seen, $overflow, $candidateRecords, $platform['commands'] ?? [], $facts, $evidence, 'CONSOLE_COMMAND', ['name', 'command_name', 'class'], 'Console command', 'A console command declaration is present.', ['Use a disposable or staging installation with synthetic data; inspect the command before invoking it.', 'Do not invoke unreviewed commands in production.'], ['Inspect registration, declared name, and supported handler information.', 'Only run the command in an isolated environment after reviewing all external and destructive effects.'], 'Is the declared command registered with its stated name and supported handler?', 'The report does not execute the command or establish its runtime effects.');
+        $this->simpleRecords($candidates, $seen, $overflow, $candidateRecords, $platform['scheduled_tasks'] ?? [], $facts, $evidence, 'SCHEDULED_TASK', ['technical_name', 'task_class', 'class'], 'Scheduled task', 'A scheduled task declaration is present.', ['Use a disposable staging installation with a controlled scheduler and synthetic data; leave production scheduling disabled.'], ['Inspect registration and compare any declared interval with the test configuration.', 'Review the task and handler before triggering a single controlled dispatch.'], 'Does the test installation register the declared task and dispatch only to its supported handler?', 'A declaration does not establish scheduling, execution, or handler effects.');
+        $this->simpleRecords($candidates, $seen, $overflow, $candidateRecords, $platform['scheduled_task_handlers'] ?? [], $facts, $evidence, 'SCHEDULED_TASK', ['task_class', 'class', 'method'], 'Scheduled task handler', 'A scheduled-task handler declaration is present.', ['Use a disposable staging installation with a controlled scheduler and synthetic data.'], ['Inspect the declared task-to-handler wiring and handler method.', 'Trigger only a controlled dispatch after reviewing possible side effects.'], 'Does the declared task dispatch to this handler method in the test installation?', 'Static wiring does not establish runtime dispatch or handler effects.');
+
+        foreach ($this->records($platform['configuration'] ?? []) as $field) {
+            $name = $this->firstString($field, ['name', 'key']) ?? 'configuration field';
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $field, $facts, $evidence, 'CONFIGURATION', 'Configuration field: ' . $name, 'A configuration field named ' . $name . ' is declared.', ['Use staging and a non-sensitive synthetic setting; do not assume a default value.'], ['Inspect whether the field is available in the test installation.', 'Review source-supported accesses separately before testing any value-dependent behavior.'], 'Is the declared field exposed in the test installation, and what behavior is independently linked to it by source evidence?', ['A field declaration alone does not establish a relationship to an access path, stored value, or behavior.']);
+        }
+        foreach ($this->records($platform['system_config_accesses'] ?? []) as $access) {
+            $key = $this->firstString($access, ['key', 'domain']) ?? 'dynamic key or domain';
+            $method = $this->firstString($access, ['method']) ?? 'supported access method';
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $access, $facts, $evidence, 'CONFIGURATION', 'System configuration access: ' . $key, 'Source contains a statically identified ' . $method . ' access for ' . $key . '.', ['Use staging and controlled non-sensitive synthetic values without assuming defaults.'], ['Inspect the access path and its callers before changing a setting.', 'Compare observations under controlled values only when the relationship is established by separate source evidence.'], 'What behavior is associated with this access path under controlled test values?', ['A literal access does not establish the stored value or a behavior outcome.']);
+        }
+
+        foreach ($this->records($platform['migrations'] ?? []) as $migration) {
+            $operations = is_array($migration['operation_categories'] ?? null) ? array_values(array_filter($migration['operation_categories'], 'is_string')) : [];
+            $detail = $operations === [] ? 'No supported database operation category was extracted.' : 'Visible operation categories: ' . implode(', ', $operations) . '.';
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $migration, $facts, $evidence, 'DATABASE_MIGRATION', 'Migration: ' . ($this->firstString($migration, ['class', 'creation_timestamp']) ?? 'declaration'), 'A migration declaration is present. ' . $detail, ['Use a disposable database initialized with synthetic data; inspect migration state and review the implementation first.', 'Never run destructive or unreviewed migration checks against production.'], ['Inspect the migration identifier and supported operation categories.', 'In a disposable database, compare migration bookkeeping and resulting schema around a controlled test run performed by a reviewer.'], 'What schema and migration-state changes, if any, occur in the disposable test database?', ['Static analysis does not execute SQL, inspect current database state, or establish that a migration has run.']);
+        }
+
+        foreach ($this->records($platform['dal'] ?? []) as $dal) {
+            $kind = $this->firstString($dal, ['kind', 'record_type']) ?? 'DAL declaration';
+            $detail = $this->dalSummary($dal);
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $dal, $facts, $evidence, 'DAL_INTEGRATION', $kind . ': ' . ($this->firstString($dal, ['entity_name', 'class', 'method']) ?? 'declaration'), 'A ' . $kind . ' declaration is present.' . ($detail === '' ? '' : ' Statically reported details: ' . $detail . '.'), ['Use a disposable or staging installation with synthetic records; avoid production data changes.'], ['Inspect the declared entity, extension, fields, or repository operation.', 'With synthetic records in an isolated environment, verify only the operation identified by source evidence.'], 'How does the declared DAL component handle the identified synthetic record or operation?', ['The report does not reconstruct the complete DAL schema or observe data state.']);
+        }
+
+        foreach ($this->records($platform['lifecycle'] ?? []) as $lifecycle) {
+            $method = $this->firstString($lifecycle, ['method']) ?? 'lifecycle method';
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $lifecycle, $facts, $evidence, 'PLUGIN_LIFECYCLE', 'Lifecycle method: ' . $method, 'A plugin lifecycle method ' . $method . ' is declared.', ['Use a disposable installation only; lifecycle operations can alter persistent state.', 'Review all calls and external effects before triggering the lifecycle action.'], ['Inspect the method and its directly visible calls.', 'In a disposable installation, observe the lifecycle transition only after a reviewer approves the action.'], 'What state changes, if any, occur during this lifecycle transition in the disposable installation?', ['The declaration does not establish that the lifecycle action runs or what state it produces.']);
+        }
+
+        foreach ($this->records($platform['services'] ?? []) as $service) {
+            $kind = $this->firstString($service, ['kind', 'type']) ?? 'service declaration';
+            $detail = $this->serviceSummary($service);
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $service, $facts, $evidence, 'SERVICE_DECLARATION', ucfirst($kind) . ': ' . ($this->firstString($service, ['id', 'class', 'alias_target', 'decorates']) ?? 'identifier unresolved'), 'A ' . $kind . ' declaration is present.' . ($detail === '' ? '' : ' Statically reported details: ' . $detail . '.'), ['Inspect the effective container only in a staging installation; do not change production service wiring.'], ['Review the declaration, source format, and any alias or decoration target.', 'Compare the effective test container with the source declaration without assuming override order.'], 'How does the test container resolve this declared service relationship?', ['Static declarations do not establish effective container configuration, service instantiation, or runtime behavior.']);
+        }
+
+        foreach ($this->records($report['unresolved'] ?? []) as $position => $unresolved) {
+            if (!is_string($unresolved['kind'] ?? null) || !is_string($unresolved['path'] ?? null) || !is_int($unresolved['line'] ?? null)) {
                 continue;
             }
-            $locator = 'unresolved-' . substr(hash('sha256', json_encode([$position, $unresolved], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)), 0, 24);
+            $locator = $this->unresolvedLocator($position, $unresolved);
             $reference = [['locator' => $locator, 'kind' => $unresolved['kind'], 'path' => $unresolved['path'], 'line' => $unresolved['line']]];
-            $candidates[] = $this->scenario('UNRESOLVED_DECLARATION', 'Investigate unresolved ' . $unresolved['kind'], 'The report could not establish the meaning of this declaration: ' . (is_string($unresolved['reason'] ?? null) ? $unresolved['reason'] : 'details unavailable') . '.', ['Review the referenced source location manually in a development or staging checkout.'], ['Identify the declaration and determine whether it affects registration, configuration, or execution.', 'Add a focused manual check only after its meaning is understood.'], 'What behavior, if any, does this unresolved declaration affect?', ['The static analyzer did not resolve this declaration; no behavior is asserted.'], [], [], $reference);
+            $this->addCandidate($candidates, $seen, $overflow, $candidateRecords, $this->scenario(
+                'UNRESOLVED_DECLARATION',
+                'Investigate unresolved ' . $unresolved['kind'],
+                'The report could not establish this declaration: ' . (is_string($unresolved['reason'] ?? null) ? $unresolved['reason'] : 'details unavailable') . '.',
+                ['Review the referenced source location in a development or staging checkout.'],
+                ['Identify the declaration and determine whether it affects registration, configuration, or execution.', 'Define any further manual check only after its meaning and side effects are understood.'],
+                'What behavior, if any, does this unresolved declaration affect?',
+                ['The static analyzer did not resolve this declaration; no behavior is asserted.'],
+                [],
+                [],
+                $reference,
+            ));
         }
 
         usort($candidates, static fn (QaScenario $a, QaScenario $b): int => [$a->category, $a->title, $a->id] <=> [$b->category, $b->title, $b->id]);
-        $unique = [];
-        foreach ($candidates as $scenario) {
-            $unique[$scenario->id] = $scenario;
-        }
-        $candidates = array_values($unique);
-        $count = count($candidates);
         $selected = array_slice($candidates, 0, $this->maximumScenarios);
-        $omitted = max(0, $count - count($selected));
+        $omitted = $overflow + count($candidates) - count($selected);
+        $candidateCount = count($candidates) + $overflow;
         $limitations = [];
         if ($analysisStatus === 'PARTIAL') {
             $limitations[] = 'Upstream analysis is PARTIAL; findings outside its supported coverage may be absent.';
         }
         if ($omitted > 0) {
-            $limitations[] = 'The configured deterministic scenario limit omitted ' . $omitted . ' candidate scenario(s).';
+            $limitations[] = 'Deterministic output bounds omitted ' . $omitted . ' candidate scenario(s); omitted declarations are not represented as scenarios.';
+        }
+        if ($overflow > 0) {
+            $limitations[] = 'Intermediate scenario processing reached its fixed 1000-record bound; additional qualifying declarations were counted as omitted.';
         }
         if ($selected === []) {
             $limitations[] = 'No supported QA rules produced a recommendation from available declarations.';
         }
         $status = $analysisStatus === 'PARTIAL' || $omitted > 0 ? 'PARTIAL' : 'COMPLETE';
-        $inputCount = 0;
-        foreach (['routes', 'route_imports', 'subscribers', 'commands', 'scheduled_tasks', 'scheduled_task_handlers', 'configuration', 'system_config_accesses', 'migrations', 'dal', 'lifecycle', 'services'] as $key) {
-            $inputCount += is_array($platform[$key] ?? null) ? count($platform[$key]) : 0;
-        }
-        $inputCount += is_array($report['unresolved'] ?? null) ? count($report['unresolved']) : 0;
-        $resultKind = $count > 0 ? 'SCENARIOS_GENERATED' : ($inputCount > 0 ? 'NO_SUPPORTED_RULES_FOR_AVAILABLE_FINDINGS' : 'NO_SUPPORTED_FINDINGS');
-        return new QaGenerationResult($status, $selected, $count, $omitted, $limitations, $resultKind);
+        $inputCount = $this->platformInputCount($platform) + count($this->records($report['unresolved'] ?? []));
+        $resultKind = $selected !== []
+            ? 'SCENARIOS_GENERATED'
+            : ($candidateCount > 0 ? 'SCENARIOS_OMITTED_BY_LIMIT' : ($inputCount > 0 ? 'NO_SUPPORTED_RULES_FOR_AVAILABLE_FINDINGS' : 'NO_SUPPORTED_FINDINGS'));
+        return new QaGenerationResult($status, $selected, $candidateCount, $omitted, $limitations, $resultKind);
     }
 
     /**
-     * @param list<QaScenario> $candidates
-     * @param mixed $records
-     * @param list<string> $steps
-     * @param list<string> $limitations
+     * @param mixed $value
+     * @return array<array-key, array<string, mixed>>
      */
-    private function addRecords(array &$candidates, mixed $records, string $category, string $title, string $reason, array $steps, string $question, array $limitations): void
+    private function records(mixed $value): array
     {
-        if (!is_array($records)) {
-            return;
+        if (!is_array($value)) {
+            return [];
         }
-        foreach ($records as $record) {
+        $records = [];
+        foreach ($value as $key => $record) {
             if (is_array($record)) {
-                $this->addRecord($candidates, $record, $category, $title, $reason, $steps, $question, $limitations);
+                $records[$key] = $record;
             }
         }
+        return $records;
     }
 
     /**
      * @param list<QaScenario> $candidates
+     * @param array<string, true> $seen
+     * @param mixed $records
+     * @param array<string, array<string, mixed>> $facts
+     * @param array<string, array<string, mixed>> $evidence
+     * @param list<string> $keys
+     * @param list<string> $prerequisites
+     * @param list<string> $steps
+     */
+    private function simpleRecords(array &$candidates, array &$seen, int &$overflow, int &$candidateRecords, mixed $records, array $facts, array $evidence, string $category, array $keys, string $title, string $reason, array $prerequisites, array $steps, string $question, string $limitation): void
+    {
+        foreach ($this->records($records) as $record) {
+            $label = $this->firstString($record, $keys) ?? 'declaration';
+            $this->addRecord($candidates, $seen, $overflow, $candidateRecords, $record, $facts, $evidence, $category, $title . ': ' . $label, $reason, $prerequisites, $steps, $question, [$limitation]);
+        }
+    }
+
+    /**
+     * @param list<QaScenario> $candidates
+     * @param array<string, true> $seen
      * @param array<string, mixed> $record
+     * @param array<string, array<string, mixed>> $facts
+     * @param array<string, array<string, mixed>> $evidence
+     * @param list<string> $prerequisites
      * @param list<string> $steps
      * @param list<string> $limitations
      */
-    private function addRecord(array &$candidates, array $record, string $category, string $title, string $reason, array $steps, string $question, array $limitations): void
+    private function addRecord(array &$candidates, array &$seen, int &$overflow, int &$candidateRecords, array $record, array $facts, array $evidence, string $category, string $title, string $reason, array $prerequisites, array $steps, string $question, array $limitations): void
     {
-        $facts = [];
-        foreach (['fact_id', 'service_tag_fact_id'] as $key) {
-            if (is_string($record[$key] ?? null)) {
-                $facts[] = $record[$key];
+        $factIds = $this->recordFactIds($record);
+        if ($factIds === []) {
+            return;
+        }
+        $validFacts = [];
+        $evidenceRefs = [];
+        foreach ($factIds as $factId) {
+            $fact = $facts[$factId] ?? null;
+            $evidenceId = is_array($fact) ? ($fact['evidence_id'] ?? null) : null;
+            $item = is_string($evidenceId) ? ($evidence[$evidenceId] ?? null) : null;
+            if (!is_array($fact) || !is_array($item) || !is_string($item['path'] ?? null) || !is_int($item['start_line'] ?? null) || !is_int($item['end_line'] ?? null)) {
+                continue;
+            }
+            $validFacts[] = $factId;
+            $evidenceRefs[$evidenceId] = ['evidence_id' => $evidenceId, 'path' => $item['path'], 'start_line' => $item['start_line'], 'end_line' => $item['end_line']];
+        }
+        if ($validFacts === []) {
+            return;
+        }
+        $details = $this->recordSummary($record);
+        if ($details !== '') {
+            $reason .= ' Statically reported details: ' . $details . '.';
+        }
+        $this->addCandidate($candidates, $seen, $overflow, $candidateRecords, $this->scenario($category, $title, $reason, $prerequisites, $steps, $question, $limitations, $validFacts, array_values($evidenceRefs)));
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     * @return list<string>
+     */
+    private function recordFactIds(array $record): array
+    {
+        $ids = [];
+        $seen = [];
+        foreach (['fact_id', 'service_tag_fact_id', '_subscriber_fact_id'] as $key) {
+            if (is_string($record[$key] ?? null) && $record[$key] !== '') {
+                $this->appendFactId($ids, $seen, $record[$key]);
             }
         }
         foreach (['handler_fact_ids'] as $key) {
-            if (is_array($record[$key] ?? null)) {
-                foreach ($record[$key] as $id) {
-                    if (is_string($id)) {
-                        $facts[] = $id;
+            foreach (is_array($record[$key] ?? null) ? $record[$key] : [] as $id) {
+                if (is_string($id) && $id !== '') {
+                    $this->appendFactId($ids, $seen, $id);
+                    if (count($ids) > self::MAX_REFERENCES) {
+                        return $ids;
                     }
                 }
             }
         }
         foreach (['subscriptions', 'fields', 'tags'] as $key) {
-            if (is_array($record[$key] ?? null)) {
-                foreach ($record[$key] as $child) {
-                    if (is_array($child) && is_string($child['fact_id'] ?? null)) {
-                        $facts[] = $child['fact_id'];
-                    }
-                }
-            }
-        }
-        $facts = array_values(array_unique($facts));
-        if ($facts === []) {
-            return;
-        }
-        $evidenceRefs = $this->normalizeEvidenceRefs($record['_evidence_refs'] ?? null);
-        if ($evidenceRefs === []) {
-            return;
-        }
-        $display = $title;
-        foreach (['name', 'technical_name', 'event', 'id', 'class', 'task_class', 'entity_name', 'method', 'key', 'decorates', 'alias_target'] as $key) {
-            if (is_string($record[$key] ?? null) && $record[$key] !== '') {
-                $display .= ': ' . $record[$key];
-                break;
-            }
-        }
-        $summary = $this->observedSummary($record);
-        if ($summary !== '') {
-            $reason .= ' Statically reported details: ' . $summary . '.';
-        }
-        $candidates[] = $this->scenario($category, $display, $reason, ['Use a staging or disposable environment and synthetic data where applicable.'], $steps, $question, $limitations, $facts, $evidenceRefs);
-    }
-
-    /** @param array<string, mixed> $record */
-    private function observedSummary(array $record): string
-    {
-        $parts = [];
-        foreach (['path', 'name', 'methods', 'scope', 'event', 'handler', 'technical_name', 'default_interval_seconds', 'key', 'method', 'creation_timestamp', 'operation_categories', 'entity_name', 'kind', 'storage_name', 'property_name', 'decorates', 'alias_target', 'source_format'] as $key) {
-            $value = $record[$key] ?? null;
-            if (is_string($value) && $value !== '') {
-                $parts[] = $key . '=' . $value;
-            } elseif (is_int($value)) {
-                $parts[] = $key . '=' . $value;
-            } elseif (is_array($value) && $value !== [] && count($value) <= 8 && array_is_list($value)) {
-                $strings = array_values(array_filter($value, 'is_string'));
-                if ($strings !== []) {
-                    $parts[] = $key . '=' . implode(',', $strings);
-                }
-            }
-        }
-        foreach (['abstract', 'autowire', 'autoconfigure'] as $key) {
-            if (is_bool($record[$key] ?? null)) {
-                $parts[] = $key . '=' . ($record[$key] ? 'true' : 'false');
-            }
-        }
-        if (is_string($record['class'] ?? null)) {
-            $parts[] = 'class=' . $record['class'];
-        }
-        if (is_string($record['task_class'] ?? null)) {
-            $parts[] = 'task_class=' . $record['task_class'];
-        }
-        if (is_string($record['entity_name'] ?? null)) {
-            $parts[] = 'entity_name=' . $record['entity_name'];
-        }
-        if (is_array($record['handler_classes'] ?? null) && $record['handler_classes'] !== []) {
-            $parts[] = 'handler_classes=' . implode(',', array_filter($record['handler_classes'], 'is_string'));
-        }
-        return implode('; ', array_unique($parts));
-    }
-
-    /**
-     * @param array<string, mixed> $value
-     * @param array<string, array<string, mixed>> $facts
-     * @param array<string, array<string, mixed>> $evidence
-     *
-     * @return array<string, mixed>
-     */
-    private function attachEvidenceReferences(array $value, array $facts, array $evidence): array
-    {
-        foreach ($value as $key => $child) {
-            if (is_array($child)) {
-                $value[$key] = $this->attachEvidenceReferences($child, $facts, $evidence);
-            }
-        }
-        $factIds = [];
-        if (is_string($value['fact_id'] ?? null)) {
-            $factIds[] = $value['fact_id'];
-        }
-        if (is_string($value['service_tag_fact_id'] ?? null)) {
-            $factIds[] = $value['service_tag_fact_id'];
-        }
-        foreach (is_array($value['handler_fact_ids'] ?? null) ? $value['handler_fact_ids'] : [] as $id) {
-            if (is_string($id)) {
-                $factIds[] = $id;
-            }
-        }
-        foreach (['subscriptions', 'fields', 'tags'] as $key) {
-            foreach (is_array($value[$key] ?? null) ? $value[$key] : [] as $child) {
+            foreach (is_array($record[$key] ?? null) ? $record[$key] : [] as $child) {
                 if (is_array($child) && is_string($child['fact_id'] ?? null)) {
-                    $factIds[] = $child['fact_id'];
+                    $this->appendFactId($ids, $seen, $child['fact_id']);
+                    if (count($ids) > self::MAX_REFERENCES) {
+                        return $ids;
+                    }
                 }
             }
         }
-        $references = [];
-        foreach (array_unique($factIds) as $factId) {
-            $fact = $facts[$factId] ?? null;
-            $item = is_array($fact) ? ($evidence[$fact['evidence_id'] ?? ''] ?? null) : null;
-            if (is_array($item) && is_string($item['id'] ?? null) && is_string($item['path'] ?? null) && is_int($item['start_line'] ?? null) && is_int($item['end_line'] ?? null)) {
-                $references[$item['id']] = ['evidence_id' => $item['id'], 'path' => $item['path'], 'start_line' => $item['start_line'], 'end_line' => $item['end_line']];
-            }
-        }
-        if ($references !== []) {
-            $value['_evidence_refs'] = array_values($references);
-        }
-        return $value;
+        return $ids;
     }
 
     /**
-     * @param mixed $references
-     *
-     * @return list<array{evidence_id: string, path: string, start_line: int, end_line: int}>
+     * @param list<string> $ids
+     * @param array<string, true> $seen
      */
-    private function normalizeEvidenceRefs(mixed $references): array
+    private function appendFactId(array &$ids, array &$seen, string $id): void
     {
-        if (!is_array($references)) {
-            return [];
+        if (!isset($seen[$id])) {
+            $ids[] = $id;
+            $seen[$id] = true;
         }
-        $normalized = [];
-        foreach ($references as $reference) {
-            if (is_array($reference)
-                && is_string($reference['evidence_id'] ?? null)
-                && is_string($reference['path'] ?? null)
-                && is_int($reference['start_line'] ?? null)
-                && is_int($reference['end_line'] ?? null)) {
-                $normalized[] = [
-                    'evidence_id' => $reference['evidence_id'],
-                    'path' => $reference['path'],
-                    'start_line' => $reference['start_line'],
-                    'end_line' => $reference['end_line'],
-                ];
+    }
+
+    /**
+     * @param list<QaScenario> $candidates
+     * @param array<string, true> $seen
+     */
+    private function addCandidate(array &$candidates, array &$seen, int &$overflow, int &$candidateRecords, QaScenario $scenario): void
+    {
+        if (isset($seen[$scenario->id])) {
+            return;
+        }
+        if ($candidateRecords >= self::MAX_INTERMEDIATE_SCENARIOS) {
+            ++$overflow;
+            if (count($seen) < self::MAX_DEDUPLICATION_KEYS) {
+                $seen[$scenario->id] = true;
+            }
+            return;
+        }
+        $seen[$scenario->id] = true;
+        ++$candidateRecords;
+        if (count($scenario->factIds) > self::MAX_REFERENCES || count($scenario->evidence) > self::MAX_REFERENCES || count($scenario->unresolvedReferences) > self::MAX_UNRESOLVED_REFERENCES) {
+            ++$overflow;
+            return;
+        }
+        foreach ([...$scenario->factIds, ...array_column($scenario->evidence, 'evidence_id'), ...array_column($scenario->evidence, 'path'), ...array_column($scenario->unresolvedReferences, 'locator'), ...array_column($scenario->unresolvedReferences, 'path')] as $value) {
+            if (strlen($value) > 1024) {
+                ++$overflow;
+                return;
             }
         }
-        return $normalized;
+        $candidates[] = $scenario;
     }
 
     /**
@@ -310,9 +343,177 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
      * @param list<array{evidence_id: string, path: string, start_line: int, end_line: int}> $evidence
      * @param list<array{locator: string, kind: string, path: string, line: int}> $unresolved
      */
-    private function scenario(string $category, string $title, string $reason, array $prerequisites, array $steps, string $question, array $limitations, array $factIds, array $evidence, array $unresolved = []): QaScenario
+    private function scenario(string $category, string $title, string $reason, array $prerequisites, array $steps, string $question, array $limitations, array $factIds = [], array $evidence = [], array $unresolved = []): QaScenario
     {
+        $truncated = false;
+        $title = $this->bounded($title, 300, $truncated);
+        $reason = $this->bounded($reason, 2000, $truncated);
+        $question = $this->bounded($question, 1000, $truncated);
+        $prerequisites = array_map(fn (string $value): string => $this->bounded($value, 1000, $truncated), array_slice($prerequisites, 0, 20));
+        $steps = array_map(fn (string $value): string => $this->bounded($value, 1000, $truncated), array_slice($steps, 0, 20));
+        $limitations = array_map(fn (string $value): string => $this->bounded($value, 1000, $truncated), array_slice($limitations, 0, 19));
+        if ($truncated) {
+            $limitations[] = 'One or more recommendation text fields were safely shortened to fit the report contract.';
+        }
         $seed = json_encode([$category, $title, $factIds, $evidence, $unresolved], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        return new QaScenario('qa-' . substr(hash('sha256', $seed), 0, 32), $category, $title, $reason, $prerequisites, $steps, $question, $limitations, $factIds, $evidence, $unresolved);
+        return new QaScenario('qa-' . substr(hash('sha256', $seed), 0, 32), $category, $title, $reason, $prerequisites, $steps, $question, array_values(array_unique($limitations)), array_values(array_unique($factIds)), $evidence, $unresolved);
+    }
+
+    private function bounded(string $value, int $maximum, bool &$truncated): string
+    {
+        if (preg_match('//u', $value) !== 1) {
+            $truncated = true;
+            return '[invalid UTF-8 omitted]';
+        }
+        if (preg_match('/^.{0,' . $maximum . '}$/us', $value) === 1) {
+            return $value;
+        }
+        $truncated = true;
+        preg_match('/^.{0,' . ($maximum - 1) . '}/us', $value, $matches);
+        return ($matches[0] ?? '') . '…';
+    }
+
+    /**
+     * @param array<string, mixed> $route
+     * @param array<string, array<string, mixed>> $facts
+     * @param array<string, array<string, mixed>> $evidence
+     */
+    private function isClassRouteDefaults(array $route, array $facts, array $evidence): bool
+    {
+        if (($route['method'] ?? null) !== null || !is_string($route['fact_id'] ?? null)) {
+            return false;
+        }
+        $fact = $facts[$route['fact_id']] ?? null;
+        $item = is_array($fact) ? ($evidence[$fact['evidence_id'] ?? ''] ?? null) : null;
+        $detailsValue = $fact['details'] ?? null;
+        $details = is_array($detailsValue) ? $detailsValue : (is_object($detailsValue) ? get_object_vars($detailsValue) : []);
+        return is_array($item)
+            && str_ends_with(strtolower((string) ($item['path'] ?? '')), '.php')
+            && array_key_exists('method', $details)
+            && $details['method'] === null
+            && is_string($details['controller'] ?? null);
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     * @param array<string, array<string, mixed>> $facts
+     * @param array<string, array<string, mixed>> $evidence
+     */
+    private function recordSourceHasExtension(array $record, array $facts, array $evidence, string $extension): bool
+    {
+        foreach ($this->recordFactIds($record) as $factId) {
+            $fact = $facts[$factId] ?? null;
+            $item = is_array($fact) ? ($evidence[$fact['evidence_id'] ?? ''] ?? null) : null;
+            if (is_array($item) && str_ends_with(strtolower((string) ($item['path'] ?? '')), '.' . $extension)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @param mixed $records
+     * @return array<string, array<string, mixed>>
+     */
+    private function index(mixed $records): array
+    {
+        $result = [];
+        foreach ($this->records($records) as $record) {
+            if (is_string($record['id'] ?? null)) {
+                $result[$record['id']] = $record;
+            }
+        }
+        return $result;
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     * @param list<string> $keys
+     */
+    private function firstString(array $record, array $keys): ?string
+    {
+        foreach ($keys as $key) {
+            if (is_string($record[$key] ?? null) && $record[$key] !== '') {
+                $truncated = false;
+                return $this->bounded($record[$key], 512, $truncated);
+            }
+        }
+        return null;
+    }
+
+    /** @param array<string, mixed> $record */
+    private function recordSummary(array $record): string
+    {
+        $parts = [];
+        foreach (['path', 'name', 'methods', 'scope', 'event', 'handler', 'technical_name', 'default_interval_seconds', 'key', 'method', 'creation_timestamp', 'operation_categories', 'entity_name', 'kind', 'storage_name', 'property_name', 'decorates', 'alias_target', 'source_format'] as $key) {
+            $value = $record[$key] ?? null;
+            if (is_string($value) && $value !== '') {
+                $truncated = false;
+                $parts[] = $key . '=' . $this->bounded($value, 128, $truncated);
+            } elseif (is_int($value)) {
+                $parts[] = $key . '=' . $value;
+            } elseif (is_array($value) && $value !== [] && count($value) <= 8 && array_is_list($value)) {
+                $strings = array_map(static function (string $item): string {
+                    if (preg_match('//u', $item) !== 1) {
+                        return '[invalid UTF-8 omitted]';
+                    }
+                    if (preg_match('/^.{0,128}$/us', $item) === 1) {
+                        return $item;
+                    }
+                    preg_match('/^.{0,127}/us', $item, $matches);
+                    return ($matches[0] ?? '') . '…';
+                }, array_values(array_filter($value, 'is_string')));
+                if ($strings !== []) {
+                    $parts[] = $key . '=' . implode(',', $strings);
+                }
+            }
+        }
+        foreach (['abstract', 'autowire', 'autoconfigure'] as $key) {
+            if (is_bool($record[$key] ?? null)) {
+                $parts[] = $key . '=' . ($record[$key] ? 'true' : 'false');
+            }
+        }
+        return implode('; ', array_slice(array_unique($parts), 0, 12));
+    }
+
+    /** @param array<string, mixed> $record */
+    private function dalSummary(array $record): string
+    {
+        $parts = [];
+        foreach (['declaring_class', 'declaring_method', 'operation', 'storage_name', 'property_name', 'field_type', 'entity_name'] as $key) {
+            if (is_string($record[$key] ?? null) && $record[$key] !== '') {
+                $parts[] = $key . '=' . $record[$key];
+            }
+        }
+        return implode('; ', $parts);
+    }
+
+    /** @param array<string, mixed> $record */
+    private function serviceSummary(array $record): string
+    {
+        $parts = [];
+        foreach (['id', 'class', 'alias_target', 'decorates', 'source_format', 'decoration_priority'] as $key) {
+            if (is_string($record[$key] ?? null) || is_int($record[$key] ?? null)) {
+                $parts[] = $key . '=' . $record[$key];
+            }
+        }
+        return implode('; ', $parts);
+    }
+
+    /** @param array<string, mixed> $report */
+    private function platformInputCount(array $report): int
+    {
+        $count = 0;
+        foreach (['routes', 'route_imports', 'subscribers', 'commands', 'scheduled_tasks', 'scheduled_task_handlers', 'configuration', 'system_config_accesses', 'migrations', 'dal', 'lifecycle', 'services'] as $key) {
+            $count += count($this->records($report[$key] ?? []));
+        }
+        return $count;
+    }
+
+    /** @param array<string, mixed> $record */
+    private function unresolvedLocator(int|string $position, array $record): string
+    {
+        $encoded = json_encode([$position, $record], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        return 'unresolved-' . substr(hash('sha256', $encoded), 0, 24);
     }
 }

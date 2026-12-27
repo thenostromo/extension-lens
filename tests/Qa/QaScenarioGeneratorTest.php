@@ -42,6 +42,9 @@ final class QaScenarioGeneratorTest extends TestCase
             'CONFIGURATION', 'CONSOLE_COMMAND', 'DAL_INTEGRATION', 'DATABASE_MIGRATION', 'EVENT_SUBSCRIBER',
             'HTTP_ROUTE', 'PLUGIN_LIFECYCLE', 'SCHEDULED_TASK', 'SERVICE_DECLARATION', 'UNRESOLVED_DECLARATION',
         ], $categories);
+        $httpTitles = array_column(array_values(array_filter($v7['qa']['scenarios'], static fn (array $scenario): bool => $scenario['category'] === 'HTTP_ROUTE')), 'title');
+        self::assertSame([], array_values(array_filter($httpTitles, static fn (string $title): bool => str_contains($title, '/fixture'))), 'The fixture class-level route prefix must not become an endpoint QA scenario.');
+        self::assertContains('Route: fixture.synthetic.item', $httpTitles);
         self::assertSame('5.0.0', $v7['upstream_report']['schema_version']);
         self::assertCount($result->candidateCount, $result->scenarios);
         foreach ($result->scenarios as $scenario) {
@@ -49,6 +52,143 @@ final class QaScenarioGeneratorTest extends TestCase
             self::assertNotEmpty($scenario->factIds || $scenario->unresolvedReferences);
             self::assertNotEmpty($scenario->evidence || $scenario->unresolvedReferences);
         }
+    }
+
+    public function testSubscriberScenariosUseOnlyRelevantSubscriptionAndSubscriberFacts(): void
+    {
+        $report = [
+            'analysis' => ['status' => 'COMPLETE'],
+            'facts' => [
+                ['id' => 'fact-subscriber', 'evidence_id' => 'ev-subscriber'],
+                ['id' => 'fact-one', 'evidence_id' => 'ev-one'],
+                ['id' => 'fact-two', 'evidence_id' => 'ev-two'],
+                ['id' => 'fact-unrelated', 'evidence_id' => 'ev-unrelated'],
+            ],
+            'evidence' => [
+                ['id' => 'ev-subscriber', 'path' => 'src/Subscriber.php', 'start_line' => 1, 'end_line' => 4],
+                ['id' => 'ev-one', 'path' => 'src/Subscriber.php', 'start_line' => 8, 'end_line' => 8],
+                ['id' => 'ev-two', 'path' => 'src/Subscriber.php', 'start_line' => 9, 'end_line' => 9],
+                ['id' => 'ev-unrelated', 'path' => 'src/Other.php', 'start_line' => 1, 'end_line' => 3],
+            ],
+            'platform' => ['subscribers' => [[
+                'class' => 'Fixture\\Subscriber', 'fact_id' => 'fact-subscriber', 'handler_fact_ids' => ['fact-unrelated'],
+                'subscriptions' => [
+                    ['event' => 'event.one', 'handler' => 'one', 'fact_id' => 'fact-one'],
+                    ['event' => 'event.two', 'handler' => 'two', 'fact_id' => 'fact-two'],
+                ],
+            ]]],
+            'unresolved' => [],
+        ];
+        $result = (new QaScenarioGenerator(new ShopwareQaScenarioRules()))->generate($report);
+        self::assertCount(2, $result->scenarios);
+        foreach ($result->scenarios as $scenario) {
+            self::assertCount(2, $scenario->factIds);
+            self::assertNotContains('fact-unrelated', $scenario->factIds);
+            self::assertCount(2, $scenario->evidence);
+            self::assertNotContains('ev-unrelated', array_column($scenario->evidence, 'evidence_id'));
+        }
+        self::assertNotSame($result->scenarios[0]->factIds, $result->scenarios[1]->factIds);
+    }
+
+    public function testLongUnicodeValuesAndManyDeclarationsStaySchemaBounded(): void
+    {
+        $facts = [];
+        $evidence = [];
+        $routes = [];
+        for ($i = 0; $i < 150; ++$i) {
+            $id = 'fact-' . str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+            $evidenceId = 'ev-' . str_pad((string) $i, 3, '0', STR_PAD_LEFT);
+            $facts[] = ['id' => $id, 'evidence_id' => $evidenceId];
+            $evidence[] = ['id' => $evidenceId, 'path' => 'src/Controller.php', 'start_line' => $i + 1, 'end_line' => $i + 2];
+            $routes[] = [
+                'controller' => 'Fixture\\Controller', 'method' => 'method' . $i, 'name' => str_repeat('route-é-', 700),
+                'path' => '/literal/' . $i, 'methods' => ['GET'], 'fact_id' => $id,
+            ];
+        }
+        $facts[] = ['id' => 'fact-' . str_repeat('é', 600), 'evidence_id' => 'ev-long'];
+        $evidence[] = ['id' => 'ev-long', 'path' => 'src/Long.php', 'start_line' => 1, 'end_line' => 2];
+        $routes[] = ['controller' => 'Fixture\\Controller', 'method' => 'show', 'name' => 'long id', 'fact_id' => $facts[array_key_last($facts)]['id']];
+        $report = ['analysis' => ['status' => 'COMPLETE'], 'facts' => $facts, 'evidence' => $evidence, 'platform' => ['routes' => $routes], 'unresolved' => []];
+        $result = (new QaScenarioGenerator(new ShopwareQaScenarioRules(25)))->generate($report);
+        $wrapped = (new QaReport($report, $result))->toArray();
+        self::assertSame(151, $result->candidateCount);
+        self::assertSame(126, $result->omittedCount);
+        self::assertSame('PARTIAL', $result->status);
+        self::assertCount(25, $result->scenarios);
+        foreach ($result->scenarios as $scenario) {
+            self::assertLessThanOrEqual(300, preg_match_all('/./us', $scenario->title));
+            self::assertSame(1, preg_match('//u', $scenario->title));
+        }
+        self::assertSame('7.0.0', $wrapped['schema_version']);
+    }
+
+    public function testScenarioWithMoreThanOneHundredNestedFactReferencesIsOmittedWithExactCoverage(): void
+    {
+        $facts = [];
+        $evidence = [];
+        $tags = [];
+        for ($i = 0; $i < 125; ++$i) {
+            $id = 'fact-tag-' . $i;
+            $evidenceId = 'ev-tag-' . $i;
+            $facts[] = ['id' => $id, 'evidence_id' => $evidenceId];
+            $evidence[] = ['id' => $evidenceId, 'path' => 'src/Services.php', 'start_line' => $i + 1, 'end_line' => $i + 1];
+            $tags[] = ['name' => 'fixture.tag.' . $i, 'fact_id' => $id];
+        }
+        $report = [
+            'analysis' => ['status' => 'COMPLETE'],
+            'facts' => $facts,
+            'evidence' => $evidence,
+            'platform' => ['services' => [['id' => 'fixture.service', 'fact_id' => 'fact-tag-0', 'tags' => $tags]]],
+            'unresolved' => [],
+        ];
+        $result = (new QaScenarioGenerator(new ShopwareQaScenarioRules()))->generate($report);
+        self::assertSame([], $result->scenarios);
+        self::assertSame(1, $result->candidateCount);
+        self::assertSame(1, $result->omittedCount);
+        self::assertSame('SCENARIOS_OMITTED_BY_LIMIT', $result->resultKind);
+        self::assertSame('PARTIAL', $result->status);
+        $wrapped = (new QaReport($report, $result))->toArray();
+        self::assertSame(1, $wrapped['qa']['coverage']['candidate_count']);
+        self::assertSame(1, $wrapped['qa']['coverage']['omitted_count']);
+    }
+
+    public function testQaReportRejectsUnrelatedEvidenceDuplicatesAndInconsistentCoverage(): void
+    {
+        $report = [
+            'analysis' => ['status' => 'COMPLETE'],
+            'facts' => [['id' => 'fact-a', 'evidence_id' => 'ev-a']],
+            'evidence' => [
+                ['id' => 'ev-a', 'path' => 'src/A.php', 'start_line' => 1, 'end_line' => 2],
+                ['id' => 'ev-b', 'path' => 'src/B.php', 'start_line' => 4, 'end_line' => 5],
+            ],
+            'unresolved' => [], 'platform' => [],
+        ];
+        $scenario = new QaScenario('qa-' . str_repeat('a', 32), 'HTTP_ROUTE', 'Route', 'Review route.', [], ['Review in staging.'], 'Does it resolve?', [], ['fact-a'], [
+            ['evidence_id' => 'ev-a', 'path' => 'src/A.php', 'start_line' => 1, 'end_line' => 2],
+            ['evidence_id' => 'ev-b', 'path' => 'src/B.php', 'start_line' => 4, 'end_line' => 5],
+        ]);
+        try {
+            new QaReport($report, new QaGenerationResult('COMPLETE', [$scenario], 1, 0, []));
+            self::fail('Unrelated evidence must be rejected.');
+        } catch (\LogicException) {
+            self::assertTrue(true);
+        }
+
+        $duplicate = new QaScenario('qa-' . str_repeat('b', 32), 'HTTP_ROUTE', 'Route', 'Review route.', [], ['Review in staging.'], 'Does it resolve?', [], ['fact-a', 'fact-a'], [
+            ['evidence_id' => 'ev-a', 'path' => 'src/A.php', 'start_line' => 1, 'end_line' => 2],
+        ]);
+        try {
+            new QaReport($report, new QaGenerationResult('COMPLETE', [$duplicate], 1, 0, []));
+            self::fail('Duplicate fact references must be rejected.');
+        } catch (\LogicException) {
+            self::assertTrue(true);
+        }
+
+        $single = new QaScenario('qa-' . str_repeat('c', 32), 'HTTP_ROUTE', 'Route', 'Review route.', [], ['Review in staging.'], 'Does it resolve?', [], ['fact-a'], [
+            ['evidence_id' => 'ev-a', 'path' => 'src/A.php', 'start_line' => 1, 'end_line' => 2],
+        ]);
+        $this->expectException(\LogicException::class);
+        new QaReport($report, new QaGenerationResult('COMPLETE', [$single], 3, 0, []));
     }
 
     public function testGenerationIsDeterministicBoundedAndDistinguishesUnavailableInput(): void

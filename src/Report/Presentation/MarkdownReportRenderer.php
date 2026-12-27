@@ -17,11 +17,15 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $report = $this->normalizeMap($report);
         $version = $report['schema_version'] ?? null;
         $qa = null;
+        $qaAnalysis = null;
+        $qaUpstreamVersion = null;
         if ($version === '7.0.0') {
             if (!is_array($report['upstream_report'] ?? null) || !is_array($report['qa'] ?? null)) {
                 throw new \InvalidArgumentException('QA Markdown presentation requires an upstream report and QA section.');
             }
             $qa = $report['qa'];
+            $qaAnalysis = is_array($report['analysis'] ?? null) ? $report['analysis'] : [];
+            $qaUpstreamVersion = $report['upstream_report']['schema_version'] ?? null;
             $report = $this->normalizeMap($report['upstream_report']);
             $version = $report['schema_version'] ?? null;
         }
@@ -164,10 +168,15 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         if ($qa !== null) {
             $lines = [...$lines, '', '## Recommended QA checks', '',
                 'These are evidence-backed manual recommendations. They are not executed tests or verified results.', ''];
+            $this->pair($lines, 'Overall v7 status', is_string($qaAnalysis['status'] ?? null) ? $qaAnalysis['status'] : 'NOT_ANALYZED');
+            $this->pair($lines, 'Upstream report', is_string($qaUpstreamVersion) ? 'contract ' . $qaUpstreamVersion : 'unknown contract');
+            $this->pair($lines, 'Upstream analysis status', is_string($qaAnalysis['upstream_status'] ?? null) ? $qaAnalysis['upstream_status'] : 'NOT_ANALYZED');
+            $this->pair($lines, 'AI status', is_string($qaAnalysis['ai_status'] ?? null) ? $qaAnalysis['ai_status'] : null);
             $this->pair($lines, 'QA generation status', $qa['status'] ?? 'NOT_ANALYZED');
             $qaCoverage = is_array($qa['coverage'] ?? null) ? $qa['coverage'] : [];
             $this->pair($lines, 'QA coverage', $qaCoverage['status'] ?? 'NOT_ANALYZED');
-            $this->pair($lines, 'Scenario count', $qaCoverage['scenario_count'] ?? 0);
+            $this->pair($lines, 'Generated scenarios', $qaCoverage['scenario_count'] ?? count($qa['scenarios'] ?? []));
+            $this->pair($lines, 'Candidate scenarios', $qaCoverage['candidate_count'] ?? null);
             $this->pair($lines, 'Omitted scenarios', $qaCoverage['omitted_count'] ?? 0);
             $this->pair($lines, 'Coverage interpretation', $qaCoverage['result_kind'] ?? 'unknown');
             foreach (is_array($qaCoverage['limitations'] ?? null) ? $qaCoverage['limitations'] : [] as $limitation) {
@@ -214,7 +223,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                     }
                     foreach (is_array($scenario['unresolved_references'] ?? null) ? $scenario['unresolved_references'] : [] as $item) {
                         if (is_array($item)) {
-                            $lines[] = '  - **Unresolved source:** ' . self::code(is_string($item['path'] ?? null) ? $item['path'] : 'unknown') . ':' . self::text(is_string($item['line'] ?? null) || is_int($item['line'] ?? null) ? (string) $item['line'] : 'unknown') . ' (' . self::text(is_string($item['kind'] ?? null) ? $item['kind'] : 'unresolved') . ')';
+                            $lines[] = '  - **Unresolved source:** ' . self::code(is_string($item['locator'] ?? null) ? $item['locator'] : 'locator unavailable') . ' — ' . self::code(is_string($item['path'] ?? null) ? $item['path'] : 'unknown') . ':' . self::text(is_string($item['line'] ?? null) || is_int($item['line'] ?? null) ? (string) $item['line'] : 'unknown') . ' (' . self::text(is_string($item['kind'] ?? null) ? $item['kind'] : 'unresolved') . ')';
                         }
                     }
                     $lines[] = '';

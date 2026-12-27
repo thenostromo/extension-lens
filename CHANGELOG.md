@@ -5,6 +5,7 @@
 - Add opt-in contract 7.0.0 with bounded evidence-backed manual QA recommendations from validated reports.
 - Keep direct facts, unresolved declarations, deterministic semantic records, AI interpretation, and QA recommendations distinct.
 - Add separate Markdown QA presentation and synthetic static/mocked examples.
+- EL-006C-FIX-001: exclude PHP class-level route prefixes from endpoint recommendations, bound scenario text and references, scope event citations to individual subscriptions, and validate v7 cross-record/status consistency.
 
 ## EL-006A — in progress
 

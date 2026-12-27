@@ -29,11 +29,11 @@
           "required": ["status", "candidate_count", "scenario_count", "omitted_count", "result_kind", "limitations"],
           "properties": {
             "status": {"enum": ["COMPLETE", "PARTIAL", "NOT_ANALYZED"]},
-            "candidate_count": {"type": "integer", "minimum": 0},
+            "candidate_count": {"type": "integer", "minimum": 0, "maximum": 100000},
             "scenario_count": {"type": "integer", "minimum": 0, "maximum": 1000},
-            "omitted_count": {"type": "integer", "minimum": 0},
-            "result_kind": {"enum": ["SCENARIOS_GENERATED", "NO_SUPPORTED_FINDINGS", "NO_SUPPORTED_RULES_FOR_AVAILABLE_FINDINGS", "ANALYSIS_NOT_PERFORMED"]},
-            "limitations": {"type": "array", "items": {"type": "string"}, "maxItems": 100}
+            "omitted_count": {"type": "integer", "minimum": 0, "maximum": 100000},
+            "result_kind": {"enum": ["SCENARIOS_GENERATED", "SCENARIOS_OMITTED_BY_LIMIT", "NO_SUPPORTED_FINDINGS", "NO_SUPPORTED_RULES_FOR_AVAILABLE_FINDINGS", "ANALYSIS_NOT_PERFORMED"]},
+            "limitations": {"type": "array", "items": {"type": "string", "maxLength": 1000}, "maxItems": 100}
           }
         },
         "scenarios": {"type": "array", "maxItems": 1000, "items": {"$ref": "#/$defs/scenario"}}
@@ -53,16 +53,68 @@
     {
       "if": {"properties": {"qa": {"properties": {"status": {"const": "NOT_ANALYZED"}}, "required": ["status"]}}, "required": ["qa"]},
       "then": {"properties": {"analysis": {"properties": {"upstream_status": {"const": "NOT_ANALYZED"}}}}}
+    },
+    {
+      "if": {
+        "properties": {"analysis": {"properties": {"upstream_status": {"const": "PARTIAL"}}, "required": ["upstream_status"]}},
+        "required": ["analysis"]
+      },
+      "then": {
+        "properties": {
+          "analysis": {"properties": {"status": {"const": "PARTIAL"}}},
+          "qa": {"properties": {"status": {"const": "PARTIAL"}}}
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {"qa": {"properties": {"status": {"const": "PARTIAL"}}, "required": ["status"]}},
+        "required": ["qa"]
+      },
+      "then": {"properties": {"analysis": {"properties": {"status": {"const": "PARTIAL"}}}}}
+    },
+    {
+      "if": {
+        "properties": {"analysis": {"properties": {"status": {"const": "COMPLETE"}}, "required": ["status"]}},
+        "required": ["analysis"]
+      },
+      "then": {
+        "properties": {
+          "analysis": {"properties": {"upstream_status": {"const": "COMPLETE"}}},
+          "qa": {"properties": {"status": {"const": "COMPLETE"}, "coverage": {"properties": {"omitted_count": {"const": 0}}}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"qa": {"properties": {"status": {"const": "COMPLETE"}}, "required": ["status"]}}, "required": ["qa"]},
+      "then": {"properties": {"qa": {"properties": {"coverage": {"properties": {"status": {"const": "COMPLETE"}}}}}}}
+    },
+    {
+      "if": {"properties": {"qa": {"properties": {"status": {"const": "PARTIAL"}}, "required": ["status"]}}, "required": ["qa"]},
+      "then": {"properties": {"qa": {"properties": {"coverage": {"properties": {"status": {"const": "PARTIAL"}}}}}}}
+    },
+    {
+      "if": {"properties": {"qa": {"properties": {"status": {"const": "NOT_ANALYZED"}}, "required": ["status"]}}, "required": ["qa"]},
+      "then": {"properties": {"qa": {"properties": {"coverage": {"properties": {"status": {"const": "NOT_ANALYZED"}}}}}}}
+    },
+    {
+      "if": {"properties": {"analysis": {"properties": {"status": {"const": "NOT_ANALYZED"}}, "required": ["status"]}}, "required": ["analysis"]},
+      "then": {
+        "properties": {
+          "analysis": {"properties": {"upstream_status": {"const": "NOT_ANALYZED"}}},
+          "qa": {"properties": {"status": {"const": "NOT_ANALYZED"}}}
+        }
+      }
     }
   ],
   "$defs": {
     "evidence": {
       "type": "object", "additionalProperties": false, "required": ["evidence_id", "path", "start_line", "end_line"],
-      "properties": {"evidence_id": {"type": "string"}, "path": {"type": "string", "minLength": 1}, "start_line": {"type": "integer", "minimum": 1}, "end_line": {"type": "integer", "minimum": 1}}
+      "properties": {"evidence_id": {"type": "string", "minLength": 1, "maxLength": 1024}, "path": {"type": "string", "minLength": 1, "maxLength": 1024}, "start_line": {"type": "integer", "minimum": 1}, "end_line": {"type": "integer", "minimum": 1}}
     },
     "unresolvedReference": {
       "type": "object", "additionalProperties": false, "required": ["locator", "kind", "path", "line"],
-      "properties": {"locator": {"type": "string", "pattern": "^unresolved-[a-f0-9]{24}$"}, "kind": {"type": "string"}, "path": {"type": "string", "minLength": 1}, "line": {"type": "integer", "minimum": 1}}
+      "properties": {"locator": {"type": "string", "pattern": "^unresolved-[a-f0-9]{24}$"}, "kind": {"type": "string", "minLength": 1, "maxLength": 256}, "path": {"type": "string", "minLength": 1, "maxLength": 1024}, "line": {"type": "integer", "minimum": 1}}
     },
     "scenario": {
       "type": "object", "additionalProperties": false,
@@ -76,9 +128,9 @@
         "steps": {"type": "array", "items": {"type": "string", "maxLength": 1000}, "maxItems": 20},
         "verification_question": {"type": "string", "minLength": 1, "maxLength": 1000},
         "limitations": {"type": "array", "items": {"type": "string", "maxLength": 1000}, "maxItems": 20},
-        "fact_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string"}, "maxItems": 100},
-        "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}, "maxItems": 100},
-        "unresolved_references": {"type": "array", "items": {"$ref": "#/$defs/unresolvedReference"}, "maxItems": 20}
+        "fact_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1, "maxLength": 1024}, "maxItems": 100},
+        "evidence": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/evidence"}, "maxItems": 100},
+        "unresolved_references": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/unresolvedReference"}, "maxItems": 20}
       },
       "anyOf": [{"properties": {"fact_ids": {"minItems": 1}}}, {"properties": {"unresolved_references": {"minItems": 1}}}]
     }

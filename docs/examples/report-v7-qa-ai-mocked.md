@@ -179,177 +179,194 @@ AI interpretations may be incomplete or incorrect. Valid references identify sup
 
 These are evidence-backed manual recommendations. They are not executed tests or verified results.
 
+- **Overall v7 status:** PARTIAL
+- **Upstream report:** contract 6\.0\.0
+- **Upstream analysis status:** PARTIAL
+- **AI status:** PARTIAL
 - **QA generation status:** PARTIAL
 - **QA coverage:** PARTIAL
-- **Scenario count:** 23
+- **Generated scenarios:** 22
+- **Candidate scenarios:** 22
 - **Omitted scenarios:** 0
 - **Coverage interpretation:** SCENARIOS\_GENERATED
 - Limitation: Upstream analysis is PARTIAL; findings outside its supported coverage may be absent\.
 ### CONFIGURATION
 
-- **System configuration access: get** — A literal SystemConfigService access is present in source\. Statically reported details: path=src/Subscriber/ConfigurationReader\.php; key=FixtureSyntheticIntegration\.config\.enabled; method=get\. [F023]
-  - **What to verify:** Does the application read the declared configuration key through the expected path?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, compare behavior under controlled values without assuming a default\.
-  - **Unknown:** Static access does not establish the stored value or a behavior outcome\.
+- **System configuration access: FixtureSyntheticIntegration\.config\.enabled** — Source contains a statically identified get access for FixtureSyntheticIntegration\.config\.enabled\. Statically reported details: path=src/Subscriber/ConfigurationReader\.php; key=FixtureSyntheticIntegration\.config\.enabled; method=get\. [F023]
+  - **What to verify:** What behavior is associated with this access path under controlled test values?
+  - **Safe setup:** Use staging and controlled non\-sensitive synthetic values without assuming defaults\.
+  - **Suggested check:** Inspect the access path and its callers before changing a setting\.
+  - **Suggested check:** Compare observations under controlled values only when the relationship is established by separate source evidence\.
+  - **Unknown:** A literal access does not establish the stored value or a behavior outcome\.
 
 ### CONSOLE COMMAND
 
-- **Console command declarations: fixture:inspect** — A console command declaration is present in source\. Statically reported details: name=fixture:inspect; handler=execute; class=Fixture\\SyntheticIntegration\\CommandFixture\. [F021] [F022]
-  - **What to verify:** Is the command registered with its declared name and handler?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** Use a disposable or staging installation and synthetic data\.
-  - **Suggested check:** Inspect command registration before invoking it; avoid production side effects\.
+- **Console command: fixture:inspect** — A console command declaration is present\. Statically reported details: name=fixture:inspect; handler=execute\. [F021] [F022]
+  - **What to verify:** Is the declared command registered with its stated name and supported handler?
+  - **Safe setup:** Use a disposable or staging installation with synthetic data; inspect the command before invoking it\.
+  - **Safe setup:** Do not invoke unreviewed commands in production\.
+  - **Suggested check:** Inspect registration, declared name, and supported handler information\.
+  - **Suggested check:** Only run the command in an isolated environment after reviewing all external and destructive effects\.
   - **Unknown:** The report does not execute the command or establish its runtime effects\.
 
 ### DAL INTEGRATION
 
-- **DAL declarations: Fixture\\SyntheticIntegration\\Data\\RecordDefinition** — A DAL definition, extension, field, or repository operation is declared in source\. Statically reported details: entity\_name=fixture\_synthetic\_record; kind=ENTITY\_DEFINITION; class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition\. [F012] [F031] [F013]
-  - **What to verify:** Do the declared fields and repository operations behave as expected for synthetic records?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** Use a disposable or staging installation with synthetic records\.
+- **ENTITY\_DEFINITION: fixture\_synthetic\_record** — A ENTITY\_DEFINITION declaration is present\. Statically reported details: entity\_name=fixture\_synthetic\_record\. Statically reported details: entity\_name=fixture\_synthetic\_record; kind=ENTITY\_DEFINITION\. [F012] [F031] [F013]
+  - **What to verify:** How does the declared DAL component handle the identified synthetic record or operation?
+  - **Safe setup:** Use a disposable or staging installation with synthetic records; avoid production data changes\.
+  - **Suggested check:** Inspect the declared entity, extension, fields, or repository operation\.
+  - **Suggested check:** With synthetic records in an isolated environment, verify only the operation identified by source evidence\.
   - **Unknown:** The report does not reconstruct the complete DAL schema or observe data state\.
 
-- **DAL declarations: Fixture\\SyntheticIntegration\\Data\\RecordExtension** — A DAL definition, extension, field, or repository operation is declared in source\. Statically reported details: kind=ENTITY\_EXTENSION; class=Fixture\\SyntheticIntegration\\Data\\RecordExtension\. [F014] [F034]
-  - **What to verify:** Do the declared fields and repository operations behave as expected for synthetic records?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** Use a disposable or staging installation with synthetic records\.
+- **ENTITY\_EXTENSION: Fixture\\SyntheticIntegration\\Data\\RecordExtension** — A ENTITY\_EXTENSION declaration is present\. Statically reported details: kind=ENTITY\_EXTENSION\. [F014] [F034]
+  - **What to verify:** How does the declared DAL component handle the identified synthetic record or operation?
+  - **Safe setup:** Use a disposable or staging installation with synthetic records; avoid production data changes\.
+  - **Suggested check:** Inspect the declared entity, extension, fields, or repository operation\.
+  - **Suggested check:** With synthetic records in an isolated environment, verify only the operation identified by source evidence\.
   - **Unknown:** The report does not reconstruct the complete DAL schema or observe data state\.
 
 ### DATABASE MIGRATION
 
-- **Database migration declarations: Fixture\\SyntheticIntegration\\Migration\\Migration1700000000** — A migration class and lifecycle methods are declared in source\. Statically reported details: creation\_timestamp=1700000000; class=Fixture\\SyntheticIntegration\\Migration\\Migration1700000000\. [F009]
-  - **What to verify:** Does the migration behave as expected against a disposable database?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** Use a disposable database and backup\-free synthetic data only\.
-  - **Suggested check:** Inspect migration state before and after a controlled test; never run destructive migration checks in production\.
-  - **Unknown:** The report does not inspect database state or execute migration code\.
+- **Migration: Fixture\\SyntheticIntegration\\Migration\\Migration1700000000** — A migration declaration is present\. No supported database operation category was extracted\. Statically reported details: creation\_timestamp=1700000000\. [F009]
+  - **What to verify:** What schema and migration\-state changes, if any, occur in the disposable test database?
+  - **Safe setup:** Use a disposable database initialized with synthetic data; inspect migration state and review the implementation first\.
+  - **Safe setup:** Never run destructive or unreviewed migration checks against production\.
+  - **Suggested check:** Inspect the migration identifier and supported operation categories\.
+  - **Suggested check:** In a disposable database, compare migration bookkeeping and resulting schema around a controlled test run performed by a reviewer\.
+  - **Unknown:** Static analysis does not execute SQL, inspect current database state, or establish that a migration has run\.
 
 ### EVENT SUBSCRIBER
 
-- **Event subscription: fixture\.synthetic\.event: Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber** — The subscriber declares fixture\.synthetic\.event on handler Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent\. Statically reported details: path=src/Subscriber/FixtureSubscriber\.php; class=Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber\. [F016]
-  - **What to verify:** Does the declared handler receive the event when the platform dispatches fixture\.synthetic\.event?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, dispatch or trigger the declared event with synthetic data and observe the declared handler boundary\.
-  - **Unknown:** Static subscription does not establish runtime dispatch or handler effects\.
+- **Event subscription: fixture\.synthetic\.event** — The declared subscriber Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent is associated with fixture\.synthetic\.event\. Statically reported details: path=src/Subscriber/FixtureSubscriber\.php; event=fixture\.synthetic\.event; handler=onFixtureEvent\. [F015] [F016]
+  - **What to verify:** Does the declared subscription map fixture\.synthetic\.event to Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent in the test installation?
+  - **Safe setup:** Use an isolated staging installation with a controlled event and synthetic data\.
+  - **Suggested check:** Inspect the event declaration and registration independently\.
+  - **Suggested check:** Trigger only the controlled event and observe whether the declared handler boundary is reached\.
+  - **Unknown:** The subscription declaration does not establish runtime registration, dispatch, order, or handler effects\.
 
 ### HTTP ROUTE
 
-- **HTTP route declarations** — A route declaration is present in the static report\. Statically reported details: path=/fixture; scope=store\-api\. [F024]
-  - **What to verify:** Is the declared route registered and reachable under the expected platform configuration?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** Verify route registration and accessibility in a staging installation\.
-  - **Suggested check:** Exercise only the declared path and methods with synthetic data\.
-  - **Unknown:** Static declarations do not establish an effective route or runtime accessibility\.
+- **Route import: \.\./Controller/\*\.php** — A route import declaration references \.\./Controller/\*\.php\. [F025]
+  - **What to verify:** Does the platform load this route resource, and what routes does it declare?
+  - **Safe setup:** Use an isolated staging installation and inspect the effective route registry before sending requests\.
+  - **Suggested check:** Review whether the declared resource is loaded and which routes it declares\.
+  - **Suggested check:** Exercise any resulting route only after separately reviewing its handler and side effects\.
+  - **Unknown:** Resource expansion and effective route registration are not established by this static declaration\.
 
-- **HTTP route declarations: fixture\.synthetic\.item** — A route declaration is present in the static report\. Statically reported details: path=/item; name=fixture\.synthetic\.item; methods=GET; scope=store\-api; method=show\. [F011]
-  - **What to verify:** Is the declared route registered and reachable under the expected platform configuration?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** Verify route registration and accessibility in a staging installation\.
-  - **Suggested check:** Exercise only the declared path and methods with synthetic data\.
-  - **Unknown:** Static declarations do not establish an effective route or runtime accessibility\.
+- **Route: fixture\.synthetic\.item** — A method\-level or XML route declaration records path /item; methods GET\. Statically reported details: path=/item; name=fixture\.synthetic\.item; methods=GET; scope=store\-api; method=show\. [F011]
+  - **What to verify:** Does the declared route resolve to Fixture\\SyntheticIntegration\\Controller::show with the recorded route metadata in the test installation?
+  - **Safe setup:** Use staging and synthetic requests; review handler side effects before exercising the route\.
+  - **Suggested check:** In an isolated staging installation, inspect the effective route registry and compare it with the declared route metadata\.
+  - **Suggested check:** Use synthetic requests against the declared path and methods only after reviewing the handler and its side effects\.
+  - **Unknown:** A declaration does not establish effective route registration, accessibility, authentication, or runtime behavior\.
 
-- **HTTP route declarations: fixture\.synthetic\.xml** — A route declaration is present in the static report\. Statically reported details: path=/fixture/synthetic; name=fixture\.synthetic\.xml; methods=GET; scope=store\-api; method=show\. [F020]
-  - **What to verify:** Is the declared route registered and reachable under the expected platform configuration?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** Verify route registration and accessibility in a staging installation\.
-  - **Suggested check:** Exercise only the declared path and methods with synthetic data\.
-  - **Unknown:** Static declarations do not establish an effective route or runtime accessibility\.
-
-- **Route import declarations** — A route import declaration is present in the static report\. [F025]
-  - **What to verify:** Does the platform load the declared route resource as expected?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, inspect the effective route import and resulting route list\.
-  - **Unknown:** The imported resource is not resolved by this report\.
+- **XML route: fixture\.synthetic\.xml** — A method\-level or XML route declaration records path /fixture/synthetic; methods GET\. Statically reported details: path=/fixture/synthetic; name=fixture\.synthetic\.xml; methods=GET; scope=store\-api; method=show\. [F020]
+  - **What to verify:** Does the declared route resolve to Fixture\\SyntheticIntegration\\Controller::show with the recorded route metadata in the test installation?
+  - **Safe setup:** Use staging and synthetic requests; review handler side effects before exercising the route\.
+  - **Suggested check:** In an isolated staging installation, inspect the effective route registry and compare it with the declared route metadata\.
+  - **Suggested check:** Use synthetic requests against the declared path and methods only after reviewing the handler and its side effects\.
+  - **Unknown:** A declaration does not establish effective route registration, accessibility, authentication, or runtime behavior\.
 
 ### PLUGIN LIFECYCLE
 
-- **Plugin lifecycle declarations: Fixture\\SyntheticIntegration\\SyntheticIntegration** — A plugin lifecycle method is declared in source\. Statically reported details: method=install; class=Fixture\\SyntheticIntegration\\SyntheticIntegration\. [F019]
-  - **What to verify:** Does the lifecycle hook complete with the expected state in a disposable installation?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** Use a disposable installation only; lifecycle operations may alter persistent state\.
-  - **Unknown:** A method declaration does not establish that the lifecycle action has run\.
+- **Lifecycle method: install** — A plugin lifecycle method install is declared\. Statically reported details: method=install\. [F019]
+  - **What to verify:** What state changes, if any, occur during this lifecycle transition in the disposable installation?
+  - **Safe setup:** Use a disposable installation only; lifecycle operations can alter persistent state\.
+  - **Safe setup:** Review all calls and external effects before triggering the lifecycle action\.
+  - **Suggested check:** Inspect the method and its directly visible calls\.
+  - **Suggested check:** In a disposable installation, observe the lifecycle transition only after a reviewer approves the action\.
+  - **Unknown:** The declaration does not establish that the lifecycle action runs or what state it produces\.
 
 ### SCHEDULED TASK
 
-- **Scheduled task declarations: fixture\.synthetic\.rebuild** — A scheduled task declaration is present in source\. Statically reported details: technical\_name=fixture\.synthetic\.rebuild; default\_interval\_seconds=600; task\_class=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask; handler\_classes=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler\. [F017] [F018] [F027]
-  - **What to verify:** Does the platform register the declared task and dispatch its supported handler?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** Use staging with a controlled scheduler and synthetic data\.
-  - **Suggested check:** Verify registration, interval configuration, and handler dispatch without enabling production scheduling\.
-  - **Unknown:** A declaration does not establish that the task is scheduled or executed\.
+- **Scheduled task handler: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask** — A scheduled\-task handler declaration is present\. Statically reported details: method=run\. [F028] [F018]
+  - **What to verify:** Does the declared task dispatch to this handler method in the test installation?
+  - **Safe setup:** Use a disposable staging installation with a controlled scheduler and synthetic data\.
+  - **Suggested check:** Inspect the declared task\-to\-handler wiring and handler method\.
+  - **Suggested check:** Trigger only a controlled dispatch after reviewing possible side effects\.
+  - **Unknown:** Static wiring does not establish runtime dispatch or handler effects\.
 
-- **Scheduled task handler declarations: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask** — A task\-to\-handler declaration is present in source\. Statically reported details: method=run; task\_class=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask\. [F028] [F018]
-  - **What to verify:** Does the task dispatch to the declared handler method?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** Use staging with a controlled scheduler and synthetic data\.
-  - **Unknown:** Static wiring does not establish runtime dispatch\.
+- **Scheduled task: fixture\.synthetic\.rebuild** — A scheduled task declaration is present\. Statically reported details: technical\_name=fixture\.synthetic\.rebuild; default\_interval\_seconds=600\. [F017] [F018] [F027]
+  - **What to verify:** Does the test installation register the declared task and dispatch only to its supported handler?
+  - **Safe setup:** Use a disposable staging installation with a controlled scheduler and synthetic data; leave production scheduling disabled\.
+  - **Suggested check:** Inspect registration and compare any declared interval with the test configuration\.
+  - **Suggested check:** Review the task and handler before triggering a single controlled dispatch\.
+  - **Unknown:** A declaration does not establish scheduling, execution, or handler effects\.
 
 ### SERVICE DECLARATION
 
-- **Service declaration: Fixture\\SyntheticIntegration\\CommandDecorator** — A service, alias, or decoration declaration is present in source\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; decorates=Fixture\\SyntheticIntegration\\CommandFixture; source\_format=XML; abstract=false; class=Fixture\\SyntheticIntegration\\CommandDecorator\. [F010]
-  - **What to verify:** Does the effective container resolve the declared service relationship as intended?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, inspect effective container registration and alias/decorator resolution\.
-  - **Unknown:** The report preserves declarations and does not resolve effective container configuration\.
+- **SERVICE: Fixture\\SyntheticIntegration\\CommandDecorator** — A SERVICE declaration is present\. Statically reported details: id=Fixture\\SyntheticIntegration\\CommandDecorator; class=Fixture\\SyntheticIntegration\\CommandDecorator; decorates=Fixture\\SyntheticIntegration\\CommandFixture; source\_format=XML\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; decorates=Fixture\\SyntheticIntegration\\CommandFixture; source\_format=XML; abstract=false\. [F010]
+  - **What to verify:** How does the test container resolve this declared service relationship?
+  - **Safe setup:** Inspect the effective container only in a staging installation; do not change production service wiring\.
+  - **Suggested check:** Review the declaration, source format, and any alias or decoration target\.
+  - **Suggested check:** Compare the effective test container with the source declaration without assuming override order\.
+  - **Unknown:** Static declarations do not establish effective container configuration, service instantiation, or runtime behavior\.
 
-- **Service declaration: Fixture\\SyntheticIntegration\\CommandFixture** — A service, alias, or decoration declaration is present in source\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false; class=Fixture\\SyntheticIntegration\\CommandFixture\. [F029] [F021]
-  - **What to verify:** Does the effective container resolve the declared service relationship as intended?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, inspect effective container registration and alias/decorator resolution\.
-  - **Unknown:** The report preserves declarations and does not resolve effective container configuration\.
+- **SERVICE: Fixture\\SyntheticIntegration\\CommandFixture** — A SERVICE declaration is present\. Statically reported details: id=Fixture\\SyntheticIntegration\\CommandFixture; class=Fixture\\SyntheticIntegration\\CommandFixture; source\_format=XML\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false\. [F029] [F021]
+  - **What to verify:** How does the test container resolve this declared service relationship?
+  - **Safe setup:** Inspect the effective container only in a staging installation; do not change production service wiring\.
+  - **Suggested check:** Review the declaration, source format, and any alias or decoration target\.
+  - **Suggested check:** Compare the effective test container with the source declaration without assuming override order\.
+  - **Unknown:** Static declarations do not establish effective container configuration, service instantiation, or runtime behavior\.
 
-- **Service declaration: Fixture\\SyntheticIntegration\\Controller** — A service, alias, or decoration declaration is present in source\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false; class=Fixture\\SyntheticIntegration\\Controller\. [F030]
-  - **What to verify:** Does the effective container resolve the declared service relationship as intended?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, inspect effective container registration and alias/decorator resolution\.
-  - **Unknown:** The report preserves declarations and does not resolve effective container configuration\.
+- **SERVICE: Fixture\\SyntheticIntegration\\Controller** — A SERVICE declaration is present\. Statically reported details: id=Fixture\\SyntheticIntegration\\Controller; class=Fixture\\SyntheticIntegration\\Controller; source\_format=XML\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false\. [F030]
+  - **What to verify:** How does the test container resolve this declared service relationship?
+  - **Safe setup:** Inspect the effective container only in a staging installation; do not change production service wiring\.
+  - **Suggested check:** Review the declaration, source format, and any alias or decoration target\.
+  - **Suggested check:** Compare the effective test container with the source declaration without assuming override order\.
+  - **Unknown:** Static declarations do not establish effective container configuration, service instantiation, or runtime behavior\.
 
-- **Service declaration: Fixture\\SyntheticIntegration\\Data\\RecordDefinition** — A service, alias, or decoration declaration is present in source\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false; class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition\. [F031] [F032]
-  - **What to verify:** Does the effective container resolve the declared service relationship as intended?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, inspect effective container registration and alias/decorator resolution\.
-  - **Unknown:** The report preserves declarations and does not resolve effective container configuration\.
+- **SERVICE: Fixture\\SyntheticIntegration\\Data\\RecordDefinition** — A SERVICE declaration is present\. Statically reported details: id=Fixture\\SyntheticIntegration\\Data\\RecordDefinition; class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition; source\_format=XML\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false\. [F031] [F032]
+  - **What to verify:** How does the test container resolve this declared service relationship?
+  - **Safe setup:** Inspect the effective container only in a staging installation; do not change production service wiring\.
+  - **Suggested check:** Review the declaration, source format, and any alias or decoration target\.
+  - **Suggested check:** Compare the effective test container with the source declaration without assuming override order\.
+  - **Unknown:** Static declarations do not establish effective container configuration, service instantiation, or runtime behavior\.
 
-- **Service declaration: Fixture\\SyntheticIntegration\\Data\\RecordExtension** — A service, alias, or decoration declaration is present in source\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false; class=Fixture\\SyntheticIntegration\\Data\\RecordExtension\. [F033] [F034]
-  - **What to verify:** Does the effective container resolve the declared service relationship as intended?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, inspect effective container registration and alias/decorator resolution\.
-  - **Unknown:** The report preserves declarations and does not resolve effective container configuration\.
+- **SERVICE: Fixture\\SyntheticIntegration\\Data\\RecordExtension** — A SERVICE declaration is present\. Statically reported details: id=Fixture\\SyntheticIntegration\\Data\\RecordExtension; class=Fixture\\SyntheticIntegration\\Data\\RecordExtension; source\_format=XML\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false\. [F033] [F034]
+  - **What to verify:** How does the test container resolve this declared service relationship?
+  - **Safe setup:** Inspect the effective container only in a staging installation; do not change production service wiring\.
+  - **Suggested check:** Review the declaration, source format, and any alias or decoration target\.
+  - **Suggested check:** Compare the effective test container with the source declaration without assuming override order\.
+  - **Unknown:** Static declarations do not establish effective container configuration, service instantiation, or runtime behavior\.
 
-- **Service declaration: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask** — A service, alias, or decoration declaration is present in source\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false; class=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask\. [F035] [F027]
-  - **What to verify:** Does the effective container resolve the declared service relationship as intended?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, inspect effective container registration and alias/decorator resolution\.
-  - **Unknown:** The report preserves declarations and does not resolve effective container configuration\.
+- **SERVICE: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask** — A SERVICE declaration is present\. Statically reported details: id=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask; class=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask; source\_format=XML\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false\. [F035] [F027]
+  - **What to verify:** How does the test container resolve this declared service relationship?
+  - **Safe setup:** Inspect the effective container only in a staging installation; do not change production service wiring\.
+  - **Suggested check:** Review the declaration, source format, and any alias or decoration target\.
+  - **Suggested check:** Compare the effective test container with the source declaration without assuming override order\.
+  - **Unknown:** Static declarations do not establish effective container configuration, service instantiation, or runtime behavior\.
 
-- **Service declaration: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler** — A service, alias, or decoration declaration is present in source\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false; class=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler\. [F036] [F028]
-  - **What to verify:** Does the effective container resolve the declared service relationship as intended?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, inspect effective container registration and alias/decorator resolution\.
-  - **Unknown:** The report preserves declarations and does not resolve effective container configuration\.
+- **SERVICE: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler** — A SERVICE declaration is present\. Statically reported details: id=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler; class=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler; source\_format=XML\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false\. [F036] [F028]
+  - **What to verify:** How does the test container resolve this declared service relationship?
+  - **Safe setup:** Inspect the effective container only in a staging installation; do not change production service wiring\.
+  - **Suggested check:** Review the declaration, source format, and any alias or decoration target\.
+  - **Suggested check:** Compare the effective test container with the source declaration without assuming override order\.
+  - **Unknown:** Static declarations do not establish effective container configuration, service instantiation, or runtime behavior\.
 
-- **Service declaration: Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader** — A service, alias, or decoration declaration is present in source\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false; class=Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader\. [F037]
-  - **What to verify:** Does the effective container resolve the declared service relationship as intended?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, inspect effective container registration and alias/decorator resolution\.
-  - **Unknown:** The report preserves declarations and does not resolve effective container configuration\.
+- **SERVICE: Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader** — A SERVICE declaration is present\. Statically reported details: id=Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader; class=Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader; source\_format=XML\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false\. [F037]
+  - **What to verify:** How does the test container resolve this declared service relationship?
+  - **Safe setup:** Inspect the effective container only in a staging installation; do not change production service wiring\.
+  - **Suggested check:** Review the declaration, source format, and any alias or decoration target\.
+  - **Suggested check:** Compare the effective test container with the source declaration without assuming override order\.
+  - **Unknown:** Static declarations do not establish effective container configuration, service instantiation, or runtime behavior\.
 
-- **Service declaration: Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber** — A service, alias, or decoration declaration is present in source\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false; class=Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber\. [F026] [F038]
-  - **What to verify:** Does the effective container resolve the declared service relationship as intended?
-  - **Safe setup:** Use a staging or disposable environment and synthetic data where applicable\.
-  - **Suggested check:** In staging, inspect effective container registration and alias/decorator resolution\.
-  - **Unknown:** The report preserves declarations and does not resolve effective container configuration\.
+- **SERVICE: Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber** — A SERVICE declaration is present\. Statically reported details: id=Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber; class=Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber; source\_format=XML\. Statically reported details: path=src/Resources/config/services\.xml; kind=SERVICE; source\_format=XML; abstract=false\. [F026] [F038]
+  - **What to verify:** How does the test container resolve this declared service relationship?
+  - **Safe setup:** Inspect the effective container only in a staging installation; do not change production service wiring\.
+  - **Suggested check:** Review the declaration, source format, and any alias or decoration target\.
+  - **Suggested check:** Compare the effective test container with the source declaration without assuming override order\.
+  - **Unknown:** Static declarations do not establish effective container configuration, service instantiation, or runtime behavior\.
 
 ### UNRESOLVED DECLARATION
 
-- **Investigate unresolved DYNAMIC\_DAL\_ENTITY\_NAME** — The report could not establish the meaning of this declaration: DAL entity relationship is not a literal return value\.\.
+- **Investigate unresolved DYNAMIC\_DAL\_ENTITY\_NAME** — The report could not establish this declaration: DAL entity relationship is not a literal return value\.\.
   - **What to verify:** What behavior, if any, does this unresolved declaration affect?
-  - **Safe setup:** Review the referenced source location manually in a development or staging checkout\.
+  - **Safe setup:** Review the referenced source location in a development or staging checkout\.
   - **Suggested check:** Identify the declaration and determine whether it affects registration, configuration, or execution\.
-  - **Suggested check:** Add a focused manual check only after its meaning is understood\.
+  - **Suggested check:** Define any further manual check only after its meaning and side effects are understood\.
   - **Unknown:** The static analyzer did not resolve this declaration; no behavior is asserted\.
-  - **Unresolved source:** `src/Data/RecordExtension.php`:9 (DYNAMIC\_DAL\_ENTITY\_NAME)
+  - **Unresolved source:** `unresolved-8ee0ca67048e8a66a5341fd1` — `src/Data/RecordExtension.php`:9 (DYNAMIC\_DAL\_ENTITY\_NAME)
 
 
 ## Evidence references
