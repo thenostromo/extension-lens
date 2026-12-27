@@ -1,5 +1,11 @@
 # Changelog
 
+## EL-006C — in progress
+
+- Add opt-in contract 7.0.0 with bounded evidence-backed manual QA recommendations from validated reports.
+- Keep direct facts, unresolved declarations, deterministic semantic records, AI interpretation, and QA recommendations distinct.
+- Add separate Markdown QA presentation and synthetic static/mocked examples.
+
 ## EL-006A — in progress
 
 - Add opt-in deterministic Markdown presentation for validated v4 and v5 reports while keeping JSON output as the default and preserving frozen JSON contracts 1.0.0–6.0.0.

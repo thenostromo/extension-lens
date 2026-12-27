@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace ExtensionLens\Report\Presentation;
 
-/** Presents selected validated v4/v5/v6 report fields without performing further analysis. */
+/** Presents selected validated v4-v7 report fields without performing further analysis. */
 final class MarkdownReportRenderer implements ReportPresentationInterface
 {
     private const ITEM_LIMIT = 100;
@@ -16,8 +16,17 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     {
         $report = $this->normalizeMap($report);
         $version = $report['schema_version'] ?? null;
+        $qa = null;
+        if ($version === '7.0.0') {
+            if (!is_array($report['upstream_report'] ?? null) || !is_array($report['qa'] ?? null)) {
+                throw new \InvalidArgumentException('QA Markdown presentation requires an upstream report and QA section.');
+            }
+            $qa = $report['qa'];
+            $report = $this->normalizeMap($report['upstream_report']);
+            $version = $report['schema_version'] ?? null;
+        }
         if (!in_array($version, ['4.0.0', '5.0.0', '6.0.0'], true)) {
-            throw new \InvalidArgumentException('Markdown presentation supports report contracts 4.0.0, 5.0.0, and 6.0.0.');
+            throw new \InvalidArgumentException('Markdown presentation supports report contracts 4.0.0 through 7.0.0.');
         }
 
         $this->facts = $this->indexRecords($report['facts'] ?? []);
@@ -150,6 +159,67 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         if ($version === '6.0.0' && is_array($report['ai'] ?? null)) {
             $lines = [...$lines, '', '## AI interpretation', ''];
             $this->renderAi($lines, $report['ai']);
+        }
+
+        if ($qa !== null) {
+            $lines = [...$lines, '', '## Recommended QA checks', '',
+                'These are evidence-backed manual recommendations. They are not executed tests or verified results.', ''];
+            $this->pair($lines, 'QA generation status', $qa['status'] ?? 'NOT_ANALYZED');
+            $qaCoverage = is_array($qa['coverage'] ?? null) ? $qa['coverage'] : [];
+            $this->pair($lines, 'QA coverage', $qaCoverage['status'] ?? 'NOT_ANALYZED');
+            $this->pair($lines, 'Scenario count', $qaCoverage['scenario_count'] ?? 0);
+            $this->pair($lines, 'Omitted scenarios', $qaCoverage['omitted_count'] ?? 0);
+            $this->pair($lines, 'Coverage interpretation', $qaCoverage['result_kind'] ?? 'unknown');
+            foreach (is_array($qaCoverage['limitations'] ?? null) ? $qaCoverage['limitations'] : [] as $limitation) {
+                if (is_string($limitation)) {
+                    $lines[] = '- Limitation: ' . self::text($limitation);
+                }
+            }
+            $scenarios = is_array($qa['scenarios'] ?? null) ? $qa['scenarios'] : [];
+            if (($qa['status'] ?? null) === 'NOT_ANALYZED') {
+                $lines[] = 'QA scenario generation was not performed because upstream analysis was unavailable.';
+            } elseif ($scenarios === []) {
+                $lines[] = ($qaCoverage['result_kind'] ?? null) === 'NO_SUPPORTED_RULES_FOR_AVAILABLE_FINDINGS'
+                    ? 'Available findings did not match a supported QA rule.'
+                    : 'No supported findings produced a manual QA recommendation.';
+            } else {
+                $lastCategory = null;
+                foreach ($scenarios as $scenario) {
+                    if (!is_array($scenario)) {
+                        continue;
+                    }
+                    $category = is_string($scenario['category'] ?? null) ? $scenario['category'] : 'Other';
+                    if ($category !== $lastCategory) {
+                        $lines[] = '### ' . self::text(str_replace('_', ' ', $category));
+                        $lines[] = '';
+                        $lastCategory = $category;
+                    }
+                    $lines[] = '- **' . self::text($scenario['title'] ?? 'Manual check') . '** — ' . self::text($scenario['reason'] ?? 'A static declaration is available for review.')
+                        . $this->refs($scenario['fact_ids'] ?? []);
+                    $lines[] = '  - **What to verify:** ' . self::text($scenario['verification_question'] ?? 'Review the declaration manually.');
+                    foreach (is_array($scenario['prerequisites'] ?? null) ? $scenario['prerequisites'] : [] as $item) {
+                        if (is_string($item)) {
+                            $lines[] = '  - **Safe setup:** ' . self::text($item);
+                        }
+                    }
+                    foreach (is_array($scenario['steps'] ?? null) ? $scenario['steps'] : [] as $item) {
+                        if (is_string($item)) {
+                            $lines[] = '  - **Suggested check:** ' . self::text($item);
+                        }
+                    }
+                    foreach (is_array($scenario['limitations'] ?? null) ? $scenario['limitations'] : [] as $item) {
+                        if (is_string($item)) {
+                            $lines[] = '  - **Unknown:** ' . self::text($item);
+                        }
+                    }
+                    foreach (is_array($scenario['unresolved_references'] ?? null) ? $scenario['unresolved_references'] : [] as $item) {
+                        if (is_array($item)) {
+                            $lines[] = '  - **Unresolved source:** ' . self::code(is_string($item['path'] ?? null) ? $item['path'] : 'unknown') . ':' . self::text(is_string($item['line'] ?? null) || is_int($item['line'] ?? null) ? (string) $item['line'] : 'unknown') . ' (' . self::text(is_string($item['kind'] ?? null) ? $item['kind'] : 'unresolved') . ')';
+                        }
+                    }
+                    $lines[] = '';
+                }
+            }
         }
 
         $lines = [...$lines, '', '## Evidence references', ''];

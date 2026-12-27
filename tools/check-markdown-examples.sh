@@ -28,4 +28,22 @@ if ! cmp -s "$temporary" "$root_dir/docs/examples/report-v6-ai-mocked.md"; then
 fi
 rm -f "$temporary"
 
-echo "Committed Markdown examples match fresh CLI output, including mocked v6 AI output."
+temporary="$(mktemp)"
+php "$root_dir/tools/generate-qa-markdown-example.php" >"$temporary"
+if ! cmp -s "$temporary" "$root_dir/docs/examples/report-v7-qa-static.md"; then
+    echo "Committed static QA Markdown example differs from fresh CLI output." >&2
+    rm -f "$temporary"
+    exit 1
+fi
+rm -f "$temporary"
+
+temporary="$(mktemp)"
+php "$root_dir/tools/generate-mocked-qa-markdown-example.php" >"$temporary"
+if ! cmp -s "$temporary" "$root_dir/docs/examples/report-v7-qa-ai-mocked.md"; then
+    echo "Committed mocked AI-composed QA Markdown example differs from fresh CLI output." >&2
+    rm -f "$temporary"
+    exit 1
+fi
+rm -f "$temporary"
+
+echo "Committed Markdown examples match fresh CLI output, including mocked v6 AI and v7 QA output."

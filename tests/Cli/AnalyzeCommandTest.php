@@ -66,6 +66,108 @@ final class AnalyzeCommandTest extends TestCase
         self::assertSame($default->getDisplay(), $explicit->getDisplay());
     }
 
+    public function testStaticQaProducesV7JsonAndMarkdownWithoutChangingDefault(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $exitCode = $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static']);
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(0, $exitCode);
+        self::assertSame('7.0.0', $report['schema_version']);
+        self::assertSame('4.0.0', $report['upstream_report']['schema_version']);
+        self::assertNotEmpty($report['qa']['scenarios']);
+        self::assertArrayNotHasKey('verification_status', $report['qa']['scenarios'][0]);
+
+        $markdownTester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $markdownTester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static', '--format' => 'markdown']));
+        self::assertStringContainsString('## Recommended QA checks', $markdownTester->getDisplay());
+        self::assertStringContainsString('These are evidence-backed manual recommendations. They are not executed tests or verified results.', $markdownTester->getDisplay());
+        $semanticMarkdownTester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $semanticMarkdownTester->run([
+            'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static',
+            '--qa' => 'static', '--format' => 'markdown',
+        ]));
+        self::assertStringContainsString('## Functional capabilities', $semanticMarkdownTester->getDisplay());
+        self::assertStringContainsString('## Component relationships', $semanticMarkdownTester->getDisplay());
+    }
+
+    public function testDetailedAiContextPreviewIsRejectedWithQaBeforeProviderCreation(): void
+    {
+        $factory = new MockedAiProviderFactory();
+        $tester = new ApplicationTester((new ApplicationFactory($factory))->create());
+        $exitCode = $tester->run([
+            'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration',
+            '--qa' => 'static', '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture',
+            '--ai-preview' => true, '--ai-preview-context' => true,
+        ]);
+        self::assertSame(2, $exitCode);
+        self::assertSame(0, $factory->creationCount);
+        self::assertStringContainsString('--ai-preview-context cannot be combined with --qa=static', $tester->getDisplay());
+    }
+
+    public function testMetadataPreviewAndAuthorizedAiComposeWithQaWithoutExtraProviderCall(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY');
+        $factory = new MockedAiProviderFactory();
+        try {
+            $preview = new ApplicationTester((new ApplicationFactory($factory))->create());
+            self::assertSame(0, $preview->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture', '--ai-preview' => true,
+            ]));
+            $previewReport = json_decode($preview->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame('7.0.0', $previewReport['schema_version']);
+            self::assertSame('PREVIEW', $previewReport['analysis']['ai_status']);
+            self::assertNotEmpty($previewReport['qa']['scenarios']);
+            self::assertSame(0, $factory->creationCount);
+
+            putenv('OPENAI_API_KEY=fixture-key');
+            $authorizedFactory = new MockedAiProviderFactory();
+            $authorized = new ApplicationTester((new ApplicationFactory($authorizedFactory))->create());
+            self::assertSame(0, $authorized->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture', '--allow-ai-transmission' => true,
+            ]));
+            $report = json_decode($authorized->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame('PARTIAL', $report['analysis']['ai_status']);
+            self::assertNotEmpty($report['qa']['scenarios']);
+            self::assertSame(1, $authorizedFactory->creationCount);
+            self::assertSame(1, $authorizedFactory->provider?->interpretationCount);
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testAiFailureKeepsStaticQaRecommendationsAndExitCodeFour(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY=fixture-key');
+        try {
+            $factory = new MockedAiProviderFactory(true);
+            $tester = new ApplicationTester((new ApplicationFactory($factory))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture', '--allow-ai-transmission' => true,
+            ]);
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame(4, $exitCode);
+            self::assertSame('FAILED', $report['analysis']['ai_status']);
+            self::assertNotEmpty($report['qa']['scenarios']);
+            self::assertSame('PARTIAL', $report['qa']['status']);
+            self::assertSame(1, $factory->provider?->interpretationCount);
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
     public function testMarkdownSourceOnlyAndEmptyReportsDistinguishNotAnalyzedPlatform(): void
     {
         $tester = new ApplicationTester((new ApplicationFactory())->create());
