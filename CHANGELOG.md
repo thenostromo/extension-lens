@@ -6,6 +6,15 @@
 - Add evidence appendix, explicit unresolved declarations, safe selected-field rendering, transparent presentation limits, and reproducible synthetic fixture examples.
 - Record the EL-005B controlled live evaluation as PARTIAL, including the successful interpretation and incomplete-context / unsuccessful-attempt limitations.
 - EL-006A-FIX-001: normalize object maps; clarify route, platform, and semantic coverage; render DAL/service attributes; harden literal Markdown values; and use bounded short evidence references.
+- EL-006A final acceptance: preserve class-level route declaration owner and fields and keep incomplete auto-detection uncertainty visible.
+
+## EL-006B — in progress
+
+- Add opt-in Markdown presentation for validated v6 AI reports while retaining static v4/v5 rendering and JSON as the default.
+- Keep metadata-only AI previews offline and detailed context previews JSON-only; separate fact and selected excerpt references.
+- Add a reproducible mocked provider Markdown example and byte-for-byte CI check.
+- EL-006B-FIX-001: preserve upstream semantic sections in v6 Markdown; restrict AI fact references to selected context; validate selected excerpt paths and evidence mappings; retain findings under uncertain platform detection.
+- EL-006B accepted: v6 AI Markdown presentation and its evidence attribution boundary are accepted; ADR 0014 is accepted.
 
 ## EL-005A — accepted
 

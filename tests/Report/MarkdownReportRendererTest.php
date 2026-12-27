@@ -56,7 +56,289 @@ final class MarkdownReportRendererTest extends TestCase
     public function testRendererRejectsUnsupportedContract(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        (new MarkdownReportRenderer())->renderReport(['schema_version' => '6.0.0']);
+        (new MarkdownReportRenderer())->renderReport(['schema_version' => '7.0.0']);
+    }
+
+    public function testV6RendersAllAiCategoriesUnknownsAndSeparateFactAndExcerptReferences(): void
+    {
+        $report = $this->aiReport();
+        $report['analysis']['status'] = 'COMPLETE';
+        $report['analysis']['upstream_status'] = 'COMPLETE';
+        $report['ai']['status'] = 'COMPLETE';
+        $report['ai']['context_coverage']['truncated'] = false;
+        $report['ai']['context_coverage']['limitations'] = [];
+        $report['ai']['limitations'] = [];
+        $categories = ['PURPOSE', 'FUNCTIONAL_AREA', 'WORKFLOW', 'BUSINESS_CONDITION', 'COMPONENT_INTERACTION', 'DATA_READ_WRITE', 'EXTERNAL_INTEGRATION', 'CONFIGURATION_DEPENDENCY'];
+        foreach ($categories as $category) {
+            $report['ai']['observations'][] = [
+                'id' => 'observation-' . strtolower($category), 'category' => $category,
+                'title' => 'Observed ' . strtolower($category), 'description' => 'Synthetic description for ' . strtolower($category),
+                'supporting_fact_ids' => ['fact-supported'], 'source_evidence_ids' => ['excerpt-supported'], 'limitations' => ['Static interpretation only.'],
+            ];
+        }
+        $report['ai']['unknowns'] = [[
+            'id' => 'unknown-synthetic', 'question' => 'Does the declared handler execute?', 'reason' => 'Runtime dispatch is unavailable.',
+            'supporting_fact_ids' => ['fact-supported'], 'source_evidence_ids' => ['excerpt-supported'],
+        ]];
+
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        foreach (['Purpose', 'Functional areas', 'Workflows', 'Business conditions', 'Component interactions', 'Data reads and writes', 'External integrations', 'Configuration dependencies'] as $label) {
+            self::assertStringContainsString('#### ' . $label, $markdown);
+        }
+        self::assertStringContainsString('AI interpretation status:** COMPLETE', $markdown);
+        self::assertStringContainsString('Does the declared handler execute?', $markdown);
+        self::assertStringContainsString('[F001]', $markdown);
+        self::assertStringContainsString('[S001]', $markdown);
+        self::assertStringContainsString('Fact `fact-supported`; evidence `evidence-supported`', $markdown);
+        self::assertStringContainsString('Selected excerpt `excerpt-supported`; original evidence `evidence-supported` — `src/Handler.php`:24–29; original range 18–34; redacted=yes, truncated=yes, selected bytes=91.', $markdown);
+        self::assertStringNotContainsString('private source body', $markdown);
+    }
+
+    public function testV6UpstreamSemanticSectionsMatchTheSameV5ReportInput(): void
+    {
+        $v5 = $this->aiReport();
+        $v5['schema_version'] = '5.0.0';
+        $v5['semantic'] = [
+            'coverage' => ['status' => 'COMPLETE', 'capabilities' => 1, 'relationships' => 1, 'limit_reached' => false, 'limitations' => ['Fixture limitation.']],
+            'capabilities' => [[
+                'id' => 'cap-same-input', 'category' => 'HTTP_ENTRY_POINT', 'title' => 'Capability from same upstream input',
+                'description' => 'Existing deterministic observation.', 'supporting_fact_ids' => ['fact-supported'], 'limitations' => [],
+            ]],
+            'relationships' => [[
+                'id' => 'relationship-same-input', 'kind' => 'CONTROLLER_ROUTE', 'from' => 'Fixture\\Controller::show',
+                'to' => 'fixture.route', 'description' => 'Existing deterministic relationship.', 'supporting_fact_ids' => ['fact-supported'], 'limitations' => [],
+            ]],
+        ];
+        $v5Markdown = (new MarkdownReportRenderer())->renderReport($v5);
+        $v6 = $v5;
+        $v6['schema_version'] = '6.0.0';
+        $v6['ai'] = $this->aiReport()['ai'];
+        $v6Markdown = (new MarkdownReportRenderer())->renderReport($v6);
+
+        self::assertSame($this->section($v5Markdown, '## Functional capabilities', '## Integration points'), $this->section($v6Markdown, '## Functional capabilities', '## Integration points'));
+        self::assertSame($this->section($v5Markdown, '## Component relationships', '## Unresolved declarations'), $this->section($v6Markdown, '## Component relationships', '## Unresolved declarations'));
+    }
+
+    public function testUpstreamSemanticSectionsRemainForEveryAiStatus(): void
+    {
+        foreach (['COMPLETE', 'PARTIAL', 'FAILED', 'PREVIEW', 'NOT_ANALYZED'] as $status) {
+            $report = $this->aiReport();
+            $report['semantic']['capabilities'] = [[
+                'id' => 'cap-status', 'category' => 'CLI_COMMAND', 'title' => 'Preserved upstream capability',
+                'description' => 'Deterministic finding remains present.', 'supporting_fact_ids' => ['fact-supported'], 'limitations' => [],
+            ]];
+            $report['semantic']['relationships'] = [[
+                'id' => 'rel-status', 'kind' => 'COMMAND_METHOD', 'from' => 'Fixture\\Command::execute',
+                'to' => 'command:fixture:run', 'description' => 'Deterministic link remains present.', 'supporting_fact_ids' => ['fact-supported'], 'limitations' => [],
+            ]];
+            $report['ai']['status'] = $status;
+            $report['analysis']['upstream_status'] = 'COMPLETE';
+            $report['analysis']['status'] = in_array($status, ['FAILED', 'NOT_ANALYZED'], true) ? 'PARTIAL' : 'COMPLETE';
+            if (in_array($status, ['PREVIEW', 'NOT_ANALYZED'], true)) {
+                $report['ai']['transmission'] = ['authorized' => false, 'attempted' => false];
+            }
+            if (in_array($status, ['FAILED', 'PREVIEW', 'NOT_ANALYZED'], true)) {
+                $report['ai']['observations'] = [];
+                $report['ai']['unknowns'] = [];
+            }
+            $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+            self::assertStringContainsString('Preserved upstream capability', $markdown, $status);
+            self::assertStringContainsString('COMMAND\\_METHOD', $markdown, $status);
+        }
+    }
+
+    public function testMalformedAiEvidenceReferencesAreOmittedWithoutDanglingShortRefs(): void
+    {
+        $report = $this->aiReport();
+        $report['ai']['observations'] = [[
+            'id' => 'observation-invalid', 'category' => 'WORKFLOW', 'title' => 'Safe title', 'description' => 'Safe description',
+            'supporting_fact_ids' => ['fact-missing'], 'source_evidence_ids' => ['excerpt-missing'], 'limitations' => [],
+        ]];
+
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringNotContainsString('[F001]', $markdown);
+        self::assertStringNotContainsString('[S001]', $markdown);
+        self::assertStringContainsString('2 invalid or unavailable AI evidence references were omitted.', $markdown);
+    }
+
+    public function testExistingDirectFactOutsideSelectedAiContextCannotBeCited(): void
+    {
+        $report = $this->aiReport();
+        $report['ai']['context_coverage']['selected_fact_ids'] = [];
+        $report['ai']['observations'] = [[
+            'id' => 'observation-unsupplied-fact', 'category' => 'WORKFLOW', 'title' => 'Do not cite this fact',
+            'description' => 'This direct fact exists in the full report but was not supplied to the provider.',
+            'supporting_fact_ids' => ['fact-supported'], 'source_evidence_ids' => [], 'limitations' => [],
+        ]];
+
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringNotContainsString('Do not cite this fact', $markdown);
+        self::assertStringNotContainsString('[F001]', $markdown);
+        self::assertStringContainsString('1 AI observation(s) omitted because all supporting references were absent or unavailable.', $markdown);
+        self::assertStringContainsString('1 invalid or unavailable AI evidence references were omitted.', $markdown);
+    }
+
+    public function testExcerptPathUsesRelativeComponentsAndRequiresExactEvidenceMapping(): void
+    {
+        $report = $this->aiReport();
+        $report['evidence'][0]['path'] = 'src/with..dots/Handler.php';
+        $report['ai']['context_coverage']['selected_files'][0]['path'] = 'src/with..dots/Handler.php';
+        $report['ai']['observations'] = [[
+            'id' => 'observation-dotted-path', 'category' => 'WORKFLOW', 'title' => 'Dotted filename is valid',
+            'description' => 'Consecutive dots inside a path component are not traversal.',
+            'supporting_fact_ids' => [], 'source_evidence_ids' => ['excerpt-supported'], 'limitations' => [],
+        ]];
+        $validMarkdown = (new MarkdownReportRenderer())->renderReport($report);
+        self::assertStringContainsString('[S001]', $validMarkdown);
+        self::assertStringContainsString('`src/with..dots/Handler.php`:24–29', $validMarkdown);
+
+        $report['ai']['context_coverage']['selected_files'][0]['path'] = 'src/other/Handler.php';
+        $mismatchedMarkdown = (new MarkdownReportRenderer())->renderReport($report);
+        self::assertStringNotContainsString('[S001]', $mismatchedMarkdown);
+
+        $report['ai']['context_coverage']['selected_files'][0]['path'] = 'src/../Handler.php';
+        $report['evidence'][0]['path'] = 'src/../Handler.php';
+        $traversalMarkdown = (new MarkdownReportRenderer())->renderReport($report);
+        self::assertStringNotContainsString('[S001]', $traversalMarkdown);
+        self::assertStringContainsString('AI observation(s) omitted because all supporting references were absent or unavailable.', $traversalMarkdown);
+
+        $report['evidence'][0]['path'] = '/absolute/Handler.php';
+        $report['ai']['context_coverage']['selected_files'][0]['path'] = 'src/Handler.php';
+        $absoluteMarkdown = (new MarkdownReportRenderer())->renderReport($report);
+        self::assertStringNotContainsString('[S001]', $absoluteMarkdown);
+    }
+
+    public function testIncompleteAutoDetectionStillRendersAvailablePlatformRecords(): void
+    {
+        $report = $this->report();
+        $report['platform']['selection'] = 'auto';
+        $report['platform']['detection'] = ['status' => 'INCOMPLETE', 'indicators' => [], 'coverage_complete' => false];
+        $report['facts'] = [['id' => 'route-fact', 'evidence_id' => 'route-evidence']];
+        $report['evidence'] = [['id' => 'route-evidence', 'path' => 'src/Controller.php', 'start_line' => 12, 'end_line' => 18]];
+        $report['platform']['routes'] = [[
+            'controller' => 'Fixture\\Controller', 'method' => 'show', 'name' => 'fixture.available', 'path' => '/available',
+            'methods' => ['GET'], 'scope' => [], 'fact_id' => 'route-fact',
+        ]];
+
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('records below are available static findings, and empty areas do not establish absence', $markdown);
+        self::assertStringContainsString('Route declaration `fixture.available` at `/available` (GET)', $markdown);
+        self::assertStringContainsString('incomplete platform detection does not establish absence', $markdown);
+    }
+
+    public function testAiTextIsEscapedAndFailedOrNotAnalyzedStatusesDoNotAppearCompleted(): void
+    {
+        $report = $this->aiReport();
+        $report['analysis']['status'] = 'PARTIAL';
+        $report['analysis']['upstream_status'] = 'COMPLETE';
+        $report['ai']['status'] = 'FAILED';
+        $report['ai']['error_code'] = 'SAFE_FAILURE';
+        $report['ai']['observations'] = [];
+        $report['ai']['unknowns'] = [];
+        $report['ai']['transmission'] = ['authorized' => true, 'attempted' => true];
+        $failedMarkdown = (new MarkdownReportRenderer())->renderReport($report);
+        self::assertStringContainsString('AI interpretation status:** FAILED', $failedMarkdown);
+        self::assertStringContainsString('Upstream analysis status:** COMPLETE', $failedMarkdown);
+        self::assertStringContainsString('AI error code:** SAFE\_FAILURE', $failedMarkdown);
+        self::assertStringNotContainsString('completed without validated observations', $failedMarkdown);
+
+        $report = $this->aiReport();
+        $report['ai']['observations'] = [[
+            'id' => 'observation-hostile', 'category' => 'PURPOSE', 'title' => '# Heading <img src=x> [link](https://bad.invalid)',
+            'description' => "**bold** <script>\x1B[31mtext\x1B[0m", 'supporting_fact_ids' => ['fact-supported'], 'source_evidence_ids' => [],
+            'limitations' => ['![image](https://bad.invalid)'],
+        ]];
+        $safe = (new MarkdownReportRenderer())->renderReport($report);
+        self::assertStringNotContainsString('<img', $safe);
+        self::assertStringNotContainsString('<script>', $safe);
+        self::assertStringNotContainsString("\x1B", $safe);
+        self::assertStringNotContainsString('](https://bad.invalid)', $safe);
+        self::assertStringContainsString('\\# Heading', $safe);
+
+        $report = $this->aiReport();
+        $report['analysis']['status'] = 'NOT_ANALYZED';
+        $report['analysis']['upstream_status'] = 'NOT_ANALYZED';
+        $report['ai']['status'] = 'NOT_ANALYZED';
+        $report['ai']['observations'] = [];
+        $notAnalyzed = (new MarkdownReportRenderer())->renderReport($report);
+        self::assertStringContainsString('AI interpretation was unavailable and did not complete with zero observations.', $notAnalyzed);
+        self::assertStringNotContainsString('AI interpretation completed without validated observations.', $notAnalyzed);
+    }
+
+    public function testExcerptReferenceLimitIsExplicitAndNeverCreatesDanglingCitation(): void
+    {
+        $report = $this->aiReport();
+        $report['ai']['context_coverage']['selected_files'] = [];
+        $report['ai']['observations'] = [];
+        $report['evidence'] = [];
+        for ($number = 1; $number <= 51; $number++) {
+            $excerptId = 'excerpt-' . str_pad((string) $number, 40, 'a', STR_PAD_LEFT);
+            $evidenceId = 'evidence-' . $number;
+            $report['evidence'][] = ['id' => $evidenceId, 'path' => 'src/Example.php', 'start_line' => 1, 'end_line' => 4];
+            $report['ai']['context_coverage']['selected_files'][] = [
+                'excerpt_id' => $excerptId, 'original_evidence_id' => $evidenceId, 'path' => 'src/Example.php',
+                'original_start_line' => 1, 'original_end_line' => 4, 'selected_start_line' => 2, 'selected_end_line' => 3,
+                'redacted' => false, 'truncated' => false, 'bytes' => 12,
+            ];
+            $report['ai']['observations'][] = [
+                'id' => 'record-' . $number, 'category' => 'WORKFLOW', 'title' => 'Record ' . $number, 'description' => 'A selected source reference.',
+                'supporting_fact_ids' => [], 'source_evidence_ids' => [$excerptId], 'limitations' => [],
+            ];
+        }
+
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('[S050]', $markdown);
+        self::assertStringNotContainsString('[S051]', $markdown);
+        self::assertStringContainsString('1 selected source references omitted by the presentation limit', $markdown);
+    }
+
+    /** @return array<string, mixed> */
+    private function aiReport(): array
+    {
+        return [
+            'schema_version' => '6.0.0', 'target' => 'synthetic fixture',
+            'analysis' => ['status' => 'PARTIAL', 'upstream_status' => 'COMPLETE', 'stage' => 'AI_SEMANTIC_ANALYSIS', 'message' => 'Synthetic report.'],
+            'coverage' => ['indexed_files' => 1, 'parsed_php_files' => 1], 'source_index' => ['files' => []],
+            'platform' => ['selection' => 'shopware', 'detection' => ['status' => 'CONFIRMED', 'indicators' => []], 'plugin_metadata' => []],
+            'facts' => [['id' => 'fact-supported', 'evidence_id' => 'evidence-supported']],
+            'evidence' => [['id' => 'evidence-supported', 'path' => 'src/Handler.php', 'start_line' => 18, 'end_line' => 34]],
+            'unresolved' => [], 'semantic' => ['capabilities' => [], 'relationships' => [], 'coverage' => ['status' => 'COMPLETE']],
+            'ai' => [
+                'status' => 'PARTIAL', 'provider' => 'mocked', 'model' => 'fixture-v1',
+                'context_coverage' => [
+                    'mode' => 'selected-source', 'context_bytes' => 256, 'context_sha256' => str_repeat('a', 64), 'truncated' => true,
+                    'selected_files' => [[
+                        'excerpt_id' => 'excerpt-supported', 'original_evidence_id' => 'evidence-supported', 'path' => 'src/Handler.php',
+                        'original_start_line' => 18, 'original_end_line' => 34, 'selected_start_line' => 24, 'selected_end_line' => 29,
+                        'redacted' => true, 'truncated' => true, 'bytes' => 91,
+                    ]],
+                    'selected_fact_ids' => ['fact-supported'], 'fact_count' => 1, 'evidence_count' => 1,
+                    'limitations' => ['Some context was truncated.'],
+                ],
+                'preview_context' => null, 'observations' => [], 'unknowns' => [], 'limitations' => ['Static interpretation only.'],
+                'error_code' => null, 'transmission' => ['authorized' => true, 'attempted' => true],
+            ],
+        ];
+    }
+
+    private function section(string $markdown, string $start, string $end): string
+    {
+        $startPosition = strpos($markdown, $start);
+        if ($startPosition === false) {
+            self::fail('Markdown section start was not found: ' . $start);
+        }
+        $endPosition = strpos($markdown, $end, $startPosition === false ? 0 : $startPosition + strlen($start));
+        if ($endPosition === false) {
+            self::fail('Markdown section end was not found: ' . $end);
+        }
+
+        return substr($markdown, $startPosition, $endPosition - $startPosition);
     }
 
     public function testStdClassMapsRenderMetadataLabelsAndConfigurationFieldLabels(): void

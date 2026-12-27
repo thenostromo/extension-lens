@@ -39,11 +39,11 @@ final class ExecutableCliTest extends TestCase
 
     public function testAiMarkdownCombinationIsRejectedBeforeAnyProviderSetup(): void
     {
-        $result = $this->runCli(['analyze', 'fixtures/shopware/SyntheticIntegration', '--format=markdown', '--semantic=ai', '--ai-provider=openai', '--ai-model=fixture-model']);
+        $result = $this->runCli(['analyze', 'fixtures/shopware/SyntheticIntegration', '--format=markdown', '--semantic=ai', '--ai-provider=openai', '--ai-model=fixture-model', '--ai-preview', '--ai-preview-context']);
 
         self::assertSame(2, $result['exitCode']);
         self::assertSame('', $result['stdout']);
-        self::assertStringContainsString('not available for AI semantic mode', $result['stderr']);
+        self::assertStringContainsString('--ai-preview-context is available only with JSON output', $result['stderr']);
     }
 
     public function testBlankTargetReturnsTwoAndWritesDiagnosticToStderr(): void

@@ -19,4 +19,13 @@ for spec in \
     rm -f "$temporary"
 done
 
-echo "Committed Markdown examples match fresh CLI output."
+temporary="$(mktemp)"
+php "$root_dir/tools/generate-mocked-markdown-example.php" >"$temporary"
+if ! cmp -s "$temporary" "$root_dir/docs/examples/report-v6-ai-mocked.md"; then
+    echo "Committed mocked v6 Markdown example differs from fresh fake-provider CLI output." >&2
+    rm -f "$temporary"
+    exit 1
+fi
+rm -f "$temporary"
+
+echo "Committed Markdown examples match fresh CLI output, including mocked v6 AI output."

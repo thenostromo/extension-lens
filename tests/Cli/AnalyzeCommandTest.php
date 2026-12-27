@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ExtensionLens\Tests\Cli;
 
 use ExtensionLens\Application\ApplicationFactory;
+use ExtensionLens\Report\Presentation\MarkdownReportRenderer;
 use ExtensionLens\Tests\Support\MockedAiProviderFactory;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
@@ -83,13 +84,171 @@ final class AnalyzeCommandTest extends TestCase
         }
     }
 
-    public function testInvalidFormatAndAiMarkdownAreRejectedWithoutJsonReport(): void
+    public function testInvalidFormatAndDetailedPreviewMarkdownAreRejectedWithoutReport(): void
     {
-        foreach ([['--format' => 'html'], ['--format' => 'markdown', '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture']] as $options) {
+        foreach ([
+            ['--format' => 'html'],
+            ['--format' => 'markdown', '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture', '--ai-preview' => true, '--ai-preview-context' => true],
+        ] as $options) {
             $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
             $exitCode = $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', ...$options]);
             self::assertSame(2, $exitCode);
             self::assertStringNotContainsString('"schema_version"', $tester->getDisplay());
+        }
+    }
+
+    public function testMetadataOnlyAiPreviewRendersMarkdownWithoutCredentialsOrProviderCreation(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY');
+        $factory = new MockedAiProviderFactory(true);
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory($factory))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--format' => 'markdown',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model', '--ai-preview' => true,
+            ]);
+            $markdown = $tester->getDisplay();
+
+            self::assertSame(0, $exitCode);
+            self::assertStringContainsString('### AI analysis summary', $markdown);
+            self::assertStringContainsString('AI interpretation status:** PREVIEW', $markdown);
+            self::assertStringContainsString('no provider request was performed', $markdown);
+            self::assertStringNotContainsString('$this->repository->search($id)', $markdown);
+            self::assertSame(0, $factory->creationCount);
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testNotAnalyzedMetadataPreviewRendersUnavailableMarkdownWithoutCredentialOrProvider(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY');
+        $target = sys_get_temp_dir() . '/extension-lens-empty-ai-markdown-' . bin2hex(random_bytes(5));
+        mkdir($target);
+        $factory = new MockedAiProviderFactory(true);
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory($factory))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze', 'target' => $target, '--format' => 'markdown', '--semantic' => 'ai',
+                '--ai-provider' => 'openai', '--ai-model' => 'fixture-model', '--ai-preview' => true,
+            ]);
+
+            self::assertSame(3, $exitCode);
+            self::assertStringContainsString('Overall analysis status:** NOT\\_ANALYZED', $tester->getDisplay());
+            self::assertStringContainsString('AI interpretation status:** PREVIEW', $tester->getDisplay());
+            self::assertStringContainsString('AI unknowns', $tester->getDisplay());
+            self::assertStringNotContainsString('AI interpretation completed without validated observations', $tester->getDisplay());
+            self::assertSame(0, $factory->creationCount);
+        } finally {
+            rmdir($target);
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testAuthorizedAiMarkdownUsesOneFakeProviderCallAndKeepsUpstreamFindings(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY=fixture-key');
+        $factory = new MockedAiProviderFactory();
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory($factory))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--format' => 'markdown',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+                '--ai-context' => 'selected-source', '--allow-ai-transmission' => true,
+            ]);
+            $markdown = $tester->getDisplay();
+
+            self::assertSame(0, $exitCode);
+            self::assertStringContainsString('## Integration points', $markdown);
+            self::assertStringContainsString('## Functional capabilities', $markdown);
+            self::assertStringContainsString('## Component relationships', $markdown);
+            self::assertStringContainsString('### AI functional interpretation', $markdown);
+            self::assertStringContainsString('Provider-generated interpretation of selected static evidence', $markdown);
+            self::assertStringContainsString('### AI unknowns', $markdown);
+            self::assertStringContainsString('[S001]', $markdown);
+            self::assertStringContainsString('Selected excerpt `excerpt-', $markdown);
+            self::assertStringNotContainsString('$this->repository->search($id)', $markdown);
+            self::assertSame(1, $factory->creationCount);
+            self::assertSame(1, $factory->provider?->interpretationCount);
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testMarkdownPresentationOfSameValidatedV6ReportPreservesUpstreamSemanticRecords(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY=fixture-key');
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory()))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'ai',
+                '--ai-provider' => 'openai', '--ai-model' => 'fixture-model', '--ai-context' => 'facts-only',
+                '--allow-ai-transmission' => true,
+            ]);
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+            self::assertSame(0, $exitCode);
+            self::assertSame('6.0.0', $report['schema_version']);
+            self::assertNotEmpty($report['semantic']['capabilities']);
+            self::assertNotEmpty($report['semantic']['relationships']);
+            self::assertStringContainsString('## Functional capabilities', $markdown);
+            self::assertStringContainsString('## Component relationships', $markdown);
+            foreach ($report['semantic']['capabilities'] as $capability) {
+                self::assertStringContainsString(str_replace(['-', '_'], ['\\-', '\\_'], $capability['title']), $markdown);
+            }
+            foreach ($report['semantic']['relationships'] as $relationship) {
+                self::assertStringContainsString(str_replace('_', '\\_', (string) $relationship['kind']), $markdown);
+            }
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testAiProviderFailureRendersSafeMarkdownAndPreservesStaticFindingsWithExitFour(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY=fixture-key');
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--format' => 'markdown',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model', '--allow-ai-transmission' => true,
+            ]);
+
+            self::assertSame(4, $exitCode);
+            self::assertStringContainsString('## Integration points', $tester->getDisplay());
+            self::assertStringContainsString('## Functional capabilities', $tester->getDisplay());
+            self::assertStringContainsString('## Component relationships', $tester->getDisplay());
+            self::assertStringContainsString('AI interpretation status:** FAILED', $tester->getDisplay());
+            self::assertStringContainsString('AI error code:** MOCKED\_FAILURE', $tester->getDisplay());
+            self::assertStringContainsString('Provider interpretation was unavailable', $tester->getDisplay());
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
         }
     }
 
