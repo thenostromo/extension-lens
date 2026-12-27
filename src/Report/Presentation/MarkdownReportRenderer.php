@@ -4,26 +4,32 @@ declare(strict_types=1);
 
 namespace ExtensionLens\Report\Presentation;
 
-/** Presents selected v4/v5 report fields without performing further analysis. */
+/** Presents selected validated v4/v5/v6 report fields without performing further analysis. */
 final class MarkdownReportRenderer implements ReportPresentationInterface
 {
     private const ITEM_LIMIT = 100;
     private const EVIDENCE_LIMIT = 300;
+    private const EXCERPT_REFERENCE_LIMIT = 50;
 
     /** @param array<string, mixed> $report */
     public function renderReport(array $report): string
     {
         $report = $this->normalizeMap($report);
         $version = $report['schema_version'] ?? null;
-        if (!in_array($version, ['4.0.0', '5.0.0'], true)) {
-            throw new \InvalidArgumentException('Markdown presentation supports report contracts 4.0.0 and 5.0.0.');
+        if (!in_array($version, ['4.0.0', '5.0.0', '6.0.0'], true)) {
+            throw new \InvalidArgumentException('Markdown presentation supports report contracts 4.0.0, 5.0.0, and 6.0.0.');
         }
 
         $this->facts = $this->indexRecords($report['facts'] ?? []);
         $this->evidence = $this->indexRecords($report['evidence'] ?? []);
         $this->shortFactRefs = [];
+        $this->shortExcerptRefs = [];
+        $this->selectedExcerpts = [];
         $this->omittedEvidenceRefs = [];
+        $this->omittedExcerptRefs = [];
+        $this->invalidAiReferences = 0;
         $this->currentStatus = is_string($report['analysis']['status'] ?? null) ? $report['analysis']['status'] : 'NOT_ANALYZED';
+        $this->currentUpstreamStatus = is_string($report['analysis']['upstream_status'] ?? null) ? $report['analysis']['upstream_status'] : null;
         $lines = ['# ExtensionLens report', '', '## Extension overview', ''];
         $metadata = $report['platform']['plugin_metadata'] ?? [];
         $this->pair($lines, 'Package', $metadata['package_name'] ?? null);
@@ -135,6 +141,11 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                 . self::refs($item['fact_ids'] ?? []);
         });
 
+        if ($version === '6.0.0' && is_array($report['ai'] ?? null)) {
+            $lines = [...$lines, '', '## AI interpretation', ''];
+            $this->renderAi($lines, $report['ai']);
+        }
+
         $lines = [...$lines, '', '## Evidence references', ''];
         $this->evidenceAppendix($lines);
         $lines = [...$lines, '', '## Analysis limitations', '',
@@ -154,8 +165,15 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     private array $evidence = [];
     /** @var array<string, string> Original fact ID to short presentation reference. */
     private array $shortFactRefs = [];
+    /** @var array<string, string> Original selected excerpt ID to short presentation reference. */
+    private array $shortExcerptRefs = [];
+    /** @var array<string, array{excerpt_id: string, original_evidence_id: string, path: string, original_start_line: int, original_end_line: int, selected_start_line: int, selected_end_line: int, redacted: bool, truncated: bool, bytes: int}> */
+    private array $selectedExcerpts = [];
     /** @var array<string, true> */
     private array $omittedEvidenceRefs = [];
+    /** @var array<string, true> */
+    private array $omittedExcerptRefs = [];
+    private int $invalidAiReferences = 0;
     private string $currentStatus = 'NOT_ANALYZED';
 
     /**
@@ -436,6 +454,196 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         }
     }
 
+    /**
+     * @param list<string> $lines
+     * @param array<string, mixed> $ai
+     */
+    private function renderAi(array &$lines, array $ai): void
+    {
+        $status = is_string($ai['status'] ?? null) ? $ai['status'] : 'UNKNOWN';
+        $context = is_array($ai['context_coverage'] ?? null) ? $ai['context_coverage'] : [];
+        foreach (($context['selected_files'] ?? []) as $selected) {
+            if (!is_array($selected) || !$this->isSelectedExcerpt($selected)) {
+                continue;
+            }
+            $this->selectedExcerpts[$selected['excerpt_id']] = $selected;
+        }
+
+        $lines[] = '### AI analysis summary';
+        $lines[] = '';
+        $this->pair($lines, 'Provider', $ai['provider'] ?? null);
+        $this->pair($lines, 'Model', $ai['model'] ?? null);
+        if (($ai['provider'] ?? null) === 'mocked') {
+            $lines[] = '- This is mocked provider output generated for testing or documentation; it is not a real provider response.';
+        }
+        $this->pair($lines, 'Overall analysis status', $this->currentStatus);
+        $this->pair($lines, 'Upstream analysis status', $this->currentStatus === 'NOT_ANALYZED' ? 'NOT_ANALYZED' : ($this->currentUpstreamStatus ?? $this->currentStatus));
+        $this->pair($lines, 'AI interpretation status', $status);
+        $transmission = is_array($ai['transmission'] ?? null) ? $ai['transmission'] : [];
+        $this->pair($lines, 'Transmission authorized', $this->yesNo($transmission['authorized'] ?? null));
+        $this->pair($lines, 'Provider request attempted', $this->yesNo($transmission['attempted'] ?? null));
+        $this->pair($lines, 'Context mode', $context['mode'] ?? 'unknown');
+        $this->pair($lines, 'Selected facts', $context['fact_count'] ?? count($context['selected_fact_ids'] ?? []));
+        $this->pair($lines, 'Selected source excerpts', count($this->selectedExcerpts));
+        $this->pair($lines, 'Context bytes', $context['context_bytes'] ?? 0);
+        $digest = $context['context_sha256'] ?? null;
+        $this->pair($lines, 'Context SHA-256', is_string($digest) ? $digest : null);
+        $this->pair($lines, 'Context truncated', $this->yesNo($context['truncated'] ?? null));
+        if ($status === 'PREVIEW') {
+            $lines[] = '- This is an offline metadata-only preview; no provider request was performed.';
+            if (is_array($ai['preview_context'] ?? null)) {
+                $lines[] = '- Inspectable context payload is intentionally omitted from Markdown output; use JSON preview output to inspect it.';
+            }
+        } elseif ($status === 'FAILED') {
+            $this->pair($lines, 'AI error code', $ai['error_code'] ?? null);
+            $lines[] = '- Provider interpretation was unavailable; validated upstream findings remain available above.';
+        } elseif ($status === 'NOT_ANALYZED') {
+            $lines[] = '- AI interpretation was unavailable and did not complete with zero observations.';
+        }
+        $contextLimitations = $context['limitations'] ?? [];
+        if (is_array($contextLimitations) && $contextLimitations !== []) {
+            $lines[] = '- **Context limitations:** ' . self::text(implode('; ', array_filter($contextLimitations, 'is_string'))) . '.';
+        }
+        $limitations = $ai['limitations'] ?? [];
+        if (is_array($limitations) && $limitations !== []) {
+            $lines[] = '- **AI limitations:** ' . self::text(implode('; ', array_filter($limitations, 'is_string'))) . '.';
+        }
+        $lines[] = '';
+
+        if (in_array($status, ['COMPLETE', 'PARTIAL'], true)) {
+            $lines[] = '### AI functional interpretation';
+            $lines[] = '';
+            $lines[] = 'Provider-generated interpretation of selected static evidence; it is distinct from direct facts and deterministic semantic observations.';
+            $lines[] = '';
+            $observations = $ai['observations'] ?? [];
+            $categoryLabels = [
+                'PURPOSE' => 'Purpose', 'FUNCTIONAL_AREA' => 'Functional areas', 'WORKFLOW' => 'Workflows',
+                'BUSINESS_CONDITION' => 'Business conditions', 'COMPONENT_INTERACTION' => 'Component interactions',
+                'DATA_READ_WRITE' => 'Data reads and writes', 'EXTERNAL_INTEGRATION' => 'External integrations',
+                'CONFIGURATION_DEPENDENCY' => 'Configuration dependencies',
+            ];
+            if (!is_array($observations) || $observations === []) {
+                $lines[] = 'The AI interpretation completed without validated observations.';
+            } else {
+                $groups = [];
+                foreach ($observations as $observation) {
+                    if (is_array($observation)) {
+                        $groups[(string) ($observation['category'] ?? 'UNKNOWN')][] = $observation;
+                    }
+                }
+                ksort($groups, SORT_STRING);
+                foreach ($groups as $category => $items) {
+                    $lines[] = '#### ' . self::text($categoryLabels[$category] ?? $category);
+                    $lines[] = '';
+                    $this->records($lines, $items, function (array $item): string {
+                        return '**' . self::text($item['title'] ?? 'Interpretation') . '** — '
+                            . self::text((string) ($item['description'] ?? ''))
+                            . $this->aiFactRefs($item['supporting_fact_ids'] ?? [])
+                            . $this->sourceRefs($item['source_evidence_ids'] ?? [])
+                            . self::limitations(is_array($item['limitations'] ?? null) ? array_values($item['limitations']) : []);
+                    });
+                    $lines[] = '';
+                }
+            }
+        }
+
+        $lines[] = '### AI unknowns';
+        $lines[] = '';
+        $unknowns = $ai['unknowns'] ?? [];
+        if (!is_array($unknowns) || $unknowns === []) {
+            $lines[] = in_array($status, ['COMPLETE', 'PARTIAL'], true)
+                ? 'No AI unknowns were reported.'
+                : 'No AI unknowns are available for this status.';
+        } else {
+            $this->records($lines, $unknowns, function (array $item): string {
+                return '**' . self::text($item['question'] ?? 'Unknown question') . '** — '
+                    . self::text((string) ($item['reason'] ?? ''))
+                    . $this->aiFactRefs($item['supporting_fact_ids'] ?? [])
+                    . $this->sourceRefs($item['source_evidence_ids'] ?? []);
+            });
+        }
+        $lines[] = '';
+        $lines[] = 'AI interpretations may be incomplete or incorrect. Valid references identify supplied material but do not independently establish correctness; truncation can omit relevant declarations. Runtime behavior, database state, effective configuration, and business outcomes are not verified.';
+        $lines[] = '';
+    }
+
+    /**
+     * @param array<string, mixed> $item
+     * @phpstan-assert-if-true array{excerpt_id: string, original_evidence_id: string, path: string, original_start_line: int, original_end_line: int, selected_start_line: int, selected_end_line: int, redacted: bool, truncated: bool, bytes: int} $item
+     */
+    private function isSelectedExcerpt(array $item): bool
+    {
+        $validShape = is_string($item['excerpt_id'] ?? null)
+            && is_string($item['original_evidence_id'] ?? null)
+            && is_string($item['path'] ?? null)
+            && !str_starts_with($item['path'], '/') && !str_contains($item['path'], '..')
+            && is_int($item['original_start_line'] ?? null) && is_int($item['original_end_line'] ?? null)
+            && is_int($item['selected_start_line'] ?? null) && is_int($item['selected_end_line'] ?? null)
+            && $item['original_start_line'] > 0 && $item['original_end_line'] >= $item['original_start_line']
+            && $item['selected_start_line'] > 0 && $item['selected_end_line'] >= $item['selected_start_line']
+            && is_bool($item['redacted'] ?? null) && is_bool($item['truncated'] ?? null)
+            && is_int($item['bytes'] ?? null) && $item['bytes'] >= 0;
+        if (!$validShape) {
+            return false;
+        }
+        $original = $this->evidence[$item['original_evidence_id']] ?? null;
+
+        return is_array($original)
+            && ($original['path'] ?? null) === $item['path']
+            && ($original['start_line'] ?? null) === $item['original_start_line']
+            && ($original['end_line'] ?? null) === $item['original_end_line']
+            && $item['selected_start_line'] >= $item['original_start_line']
+            && $item['selected_end_line'] <= $item['original_end_line'];
+    }
+
+    /** @param mixed $ids */
+    private function aiFactRefs(mixed $ids): string
+    {
+        if (!is_array($ids)) {
+            return '';
+        }
+        $valid = [];
+        foreach ($ids as $id) {
+            if (!is_string($id)) {
+                continue;
+            }
+            $fact = $this->facts[$id] ?? null;
+            $evidenceId = is_array($fact) ? ($fact['evidence_id'] ?? null) : null;
+            if (is_string($evidenceId) && isset($this->evidence[$evidenceId])) {
+                $valid[] = $id;
+            } else {
+                $this->invalidAiReferences++;
+            }
+        }
+        return $this->refs($valid);
+    }
+
+    /** @param mixed $ids */
+    private function sourceRefs(mixed $ids): string
+    {
+        if (!is_array($ids)) {
+            return '';
+        }
+        $valid = [];
+        foreach (array_values(array_unique(array_filter($ids, 'is_string'))) as $id) {
+            if (!isset($this->selectedExcerpts[$id])) {
+                $this->invalidAiReferences++;
+                continue;
+            }
+            if (!isset($this->shortExcerptRefs[$id])) {
+                if (count($this->shortExcerptRefs) >= self::EXCERPT_REFERENCE_LIMIT) {
+                    $this->omittedExcerptRefs[$id] = true;
+                    continue;
+                }
+                $this->shortExcerptRefs[$id] = 'S' . str_pad((string) (count($this->shortExcerptRefs) + 1), 3, '0', STR_PAD_LEFT);
+            }
+            $valid[] = $this->shortExcerptRefs[$id];
+        }
+        return $valid === [] ? '' : ' ' . implode(' ', array_map(static fn (string $label): string => '[' . $label . ']', $valid));
+    }
+
+    private ?string $currentUpstreamStatus = null;
+
     /** @param list<string> $lines @param mixed $records @param callable(array<string, mixed>): string $formatter */
     private function records(array &$lines, mixed $records, callable $formatter): void
     {
@@ -460,10 +668,6 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     {
         $labels = $this->shortFactRefs;
         asort($labels, SORT_NATURAL);
-        if ($labels === [] && $this->omittedEvidenceRefs === []) {
-            $lines[] = 'No evidence-backed findings were included.';
-            return;
-        }
         foreach ($labels as $id => $label) {
             $fact = $this->facts[$id] ?? null;
             if ($fact === null) {
@@ -476,8 +680,31 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             }
             $lines[] = '- [' . $label . '] Fact ' . self::code($id) . '; evidence ' . self::code($evidenceId) . ' — ' . $this->location($evidence['path'] ?? null, $evidence['start_line'] ?? null, $evidence['end_line'] ?? null) . '.';
         }
+        $excerptLabels = $this->shortExcerptRefs;
+        asort($excerptLabels, SORT_NATURAL);
+        foreach ($excerptLabels as $id => $label) {
+            $excerpt = $this->selectedExcerpts[$id] ?? null;
+            if ($excerpt === null) {
+                continue;
+            }
+            $lines[] = '- [' . $label . '] Selected excerpt ' . self::code($id) . '; original evidence ' . self::code($excerpt['original_evidence_id'])
+                . ' — ' . $this->location($excerpt['path'], $excerpt['selected_start_line'], $excerpt['selected_end_line'])
+                . '; original range ' . $excerpt['original_start_line'] . '–' . $excerpt['original_end_line']
+                . '; redacted=' . $this->yesNo($excerpt['redacted']) . ', truncated=' . $this->yesNo($excerpt['truncated'])
+                . ', selected bytes=' . $excerpt['bytes'] . '.';
+        }
+        if ($labels === [] && $this->omittedEvidenceRefs === [] && $excerptLabels === [] && $this->omittedExcerptRefs === [] && $this->invalidAiReferences === 0) {
+            $lines[] = 'No evidence-backed findings were included.';
+            return;
+        }
         if ($this->omittedEvidenceRefs !== []) {
             $lines[] = '- ' . count($this->omittedEvidenceRefs) . ' evidence references omitted by the presentation limit; affected findings are shown without a short citation.';
+        }
+        if ($this->omittedExcerptRefs !== []) {
+            $lines[] = '- ' . count($this->omittedExcerptRefs) . ' selected source references omitted by the presentation limit; affected interpretations are shown without a short citation.';
+        }
+        if ($this->invalidAiReferences > 0) {
+            $lines[] = '- ' . $this->invalidAiReferences . ' invalid or unavailable AI evidence references were omitted.';
         }
     }
 

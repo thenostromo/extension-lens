@@ -98,13 +98,13 @@ final class AnalyzeCommand extends Command
             $this->writeDiagnostic($output, 'The output format must be one of: json, markdown.');
             return ExitCode::InvalidInput->value;
         }
-        if ($format === 'markdown' && $semanticMode === 'ai') {
-            $this->writeDiagnostic($output, 'Markdown output is not available for AI semantic mode in this version.');
-            return ExitCode::InvalidInput->value;
-        }
         $aiPreview = (bool) $input->getOption('ai-preview');
         $aiPreviewContext = (bool) $input->getOption('ai-preview-context');
         $allowAiTransmission = (bool) $input->getOption('allow-ai-transmission');
+        if ($format === 'markdown' && $semanticMode === 'ai' && $aiPreviewContext) {
+            $this->writeDiagnostic($output, '--ai-preview-context is available only with JSON output.');
+            return ExitCode::InvalidInput->value;
+        }
         if ($semanticMode !== 'ai' && ($aiPreview || $aiPreviewContext || $allowAiTransmission || $input->getOption('ai-provider') !== null || $input->getOption('ai-model') !== null)) {
             $this->writeDiagnostic($output, 'AI options require --semantic=ai.');
             return ExitCode::InvalidInput->value;
@@ -191,7 +191,7 @@ final class AnalyzeCommand extends Command
                 $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, $provider, true, $maxRequestBytes, 'openai', $limitValues['ai-max-output-tokens']);
             }
             $report = new AiReport($semanticReport, $ai);
-            $rendered = $this->renderer->render($report);
+            $rendered = $this->render($report, $format);
             $output->writeln($rendered, OutputInterface::OUTPUT_RAW);
             if ($ai->status === 'FAILED') {
                 return ExitCode::AiProviderFailed->value;

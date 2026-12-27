@@ -8,8 +8,11 @@ use ExtensionLens\Ai\AiProviderFactoryInterface;
 use ExtensionLens\Ai\AiProviderInterface;
 use InvalidArgumentException;
 
-final readonly class MockedAiProviderFactory implements AiProviderFactoryInterface
+final class MockedAiProviderFactory implements AiProviderFactoryInterface
 {
+    public int $creationCount = 0;
+    public ?MockedAiProvider $provider = null;
+
     public function __construct(private bool $fail = false)
     {
     }
@@ -19,6 +22,9 @@ final readonly class MockedAiProviderFactory implements AiProviderFactoryInterfa
         if ($provider !== 'openai' || $apiKey !== 'fixture-key') {
             throw new InvalidArgumentException('Unexpected mocked provider configuration.');
         }
-        return new MockedAiProvider($this->fail);
+        $this->creationCount++;
+        $this->provider = new MockedAiProvider($this->fail);
+
+        return $this->provider;
     }
 }

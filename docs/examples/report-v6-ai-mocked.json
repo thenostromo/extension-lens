@@ -3006,10 +3006,122 @@
         "preview_context": null,
         "observations": [
             {
-                "id": "ai-39e1ac1713e79014e9f1072779d9466e1a51bf31",
+                "id": "ai-6de6e9c04f1fa4e4e36abea54611f75d4ed4ad8c",
                 "category": "PURPOSE",
                 "title": "Mocked synthetic purpose",
-                "description": "Mock interpretation: the synthetic extension declares several integration entry points; this describes fixture declarations only.",
+                "description": "Mock interpretation: the fixture contains a statically visible purpose declaration; this describes fixture declarations only.",
+                "supporting_fact_ids": [
+                    "fact-d120d4e3451e384136028b575fee003ab270332d6cb784fde8c05826a2c630be",
+                    "fact-cf527aa74455b17871591f76a087e51848f6801395914b8e50e26e5f1f0765e4"
+                ],
+                "source_evidence_ids": [
+                    "excerpt-4b96f8081537b9ecd9d20f506d737bc2a492abbe"
+                ],
+                "limitations": [
+                    "Mocked provider output; not a verified business outcome."
+                ]
+            },
+            {
+                "id": "ai-480bbecd91b430e750cce4e468f34906b467c686",
+                "category": "FUNCTIONAL_AREA",
+                "title": "Mocked synthetic functional area",
+                "description": "Mock interpretation: the fixture contains a statically visible functional area declaration; this describes fixture declarations only.",
+                "supporting_fact_ids": [
+                    "fact-d120d4e3451e384136028b575fee003ab270332d6cb784fde8c05826a2c630be",
+                    "fact-cf527aa74455b17871591f76a087e51848f6801395914b8e50e26e5f1f0765e4"
+                ],
+                "source_evidence_ids": [
+                    "excerpt-4b96f8081537b9ecd9d20f506d737bc2a492abbe"
+                ],
+                "limitations": [
+                    "Mocked provider output; not a verified business outcome."
+                ]
+            },
+            {
+                "id": "ai-998146e5b2a8100f90964346f05a861bdee87cc5",
+                "category": "WORKFLOW",
+                "title": "Mocked synthetic workflow",
+                "description": "Mock interpretation: the fixture contains a statically visible workflow declaration; this describes fixture declarations only.",
+                "supporting_fact_ids": [
+                    "fact-d120d4e3451e384136028b575fee003ab270332d6cb784fde8c05826a2c630be",
+                    "fact-cf527aa74455b17871591f76a087e51848f6801395914b8e50e26e5f1f0765e4"
+                ],
+                "source_evidence_ids": [
+                    "excerpt-4b96f8081537b9ecd9d20f506d737bc2a492abbe"
+                ],
+                "limitations": [
+                    "Mocked provider output; not a verified business outcome."
+                ]
+            },
+            {
+                "id": "ai-231ec4f00d3c848dc665990bcf65b18bc5f4a0e3",
+                "category": "BUSINESS_CONDITION",
+                "title": "Mocked synthetic business condition",
+                "description": "Mock interpretation: the fixture contains a statically visible business condition declaration; this describes fixture declarations only.",
+                "supporting_fact_ids": [
+                    "fact-d120d4e3451e384136028b575fee003ab270332d6cb784fde8c05826a2c630be",
+                    "fact-cf527aa74455b17871591f76a087e51848f6801395914b8e50e26e5f1f0765e4"
+                ],
+                "source_evidence_ids": [
+                    "excerpt-4b96f8081537b9ecd9d20f506d737bc2a492abbe"
+                ],
+                "limitations": [
+                    "Mocked provider output; not a verified business outcome."
+                ]
+            },
+            {
+                "id": "ai-3dd90af3fc221237045334e93d0df1fb48633b45",
+                "category": "COMPONENT_INTERACTION",
+                "title": "Mocked synthetic component interaction",
+                "description": "Mock interpretation: the fixture contains a statically visible component interaction declaration; this describes fixture declarations only.",
+                "supporting_fact_ids": [
+                    "fact-d120d4e3451e384136028b575fee003ab270332d6cb784fde8c05826a2c630be",
+                    "fact-cf527aa74455b17871591f76a087e51848f6801395914b8e50e26e5f1f0765e4"
+                ],
+                "source_evidence_ids": [
+                    "excerpt-4b96f8081537b9ecd9d20f506d737bc2a492abbe"
+                ],
+                "limitations": [
+                    "Mocked provider output; not a verified business outcome."
+                ]
+            },
+            {
+                "id": "ai-8f8f246bc1e42f440d1efa856e998d39fd59521f",
+                "category": "DATA_READ_WRITE",
+                "title": "Mocked synthetic data read write",
+                "description": "Mock interpretation: the fixture contains a statically visible data read write declaration; this describes fixture declarations only.",
+                "supporting_fact_ids": [
+                    "fact-d120d4e3451e384136028b575fee003ab270332d6cb784fde8c05826a2c630be",
+                    "fact-cf527aa74455b17871591f76a087e51848f6801395914b8e50e26e5f1f0765e4"
+                ],
+                "source_evidence_ids": [
+                    "excerpt-4b96f8081537b9ecd9d20f506d737bc2a492abbe"
+                ],
+                "limitations": [
+                    "Mocked provider output; not a verified business outcome."
+                ]
+            },
+            {
+                "id": "ai-71955019d4768408852f807d851d3dd2748e9edb",
+                "category": "EXTERNAL_INTEGRATION",
+                "title": "Mocked synthetic external integration",
+                "description": "Mock interpretation: the fixture contains a statically visible external integration declaration; this describes fixture declarations only.",
+                "supporting_fact_ids": [
+                    "fact-d120d4e3451e384136028b575fee003ab270332d6cb784fde8c05826a2c630be",
+                    "fact-cf527aa74455b17871591f76a087e51848f6801395914b8e50e26e5f1f0765e4"
+                ],
+                "source_evidence_ids": [
+                    "excerpt-4b96f8081537b9ecd9d20f506d737bc2a492abbe"
+                ],
+                "limitations": [
+                    "Mocked provider output; not a verified business outcome."
+                ]
+            },
+            {
+                "id": "ai-cec955e2c06aa18cbef3522c55b1e13bfd6f0fa1",
+                "category": "CONFIGURATION_DEPENDENCY",
+                "title": "Mocked synthetic configuration dependency",
+                "description": "Mock interpretation: the fixture contains a statically visible configuration dependency declaration; this describes fixture declarations only.",
                 "supporting_fact_ids": [
                     "fact-d120d4e3451e384136028b575fee003ab270332d6cb784fde8c05826a2c630be",
                     "fact-cf527aa74455b17871591f76a087e51848f6801395914b8e50e26e5f1f0765e4"
