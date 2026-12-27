@@ -13,6 +13,8 @@
 - Add opt-in Markdown presentation for validated v6 AI reports while retaining static v4/v5 rendering and JSON as the default.
 - Keep metadata-only AI previews offline and detailed context previews JSON-only; separate fact and selected excerpt references.
 - Add a reproducible mocked provider Markdown example and byte-for-byte CI check.
+- EL-006B-FIX-001: preserve upstream semantic sections in v6 Markdown; restrict AI fact references to selected context; validate selected excerpt paths and evidence mappings; retain findings under uncertain platform detection.
+- EL-006B accepted: v6 AI Markdown presentation and its evidence attribution boundary are accepted; ADR 0014 is accepted.
 
 ## EL-005A — accepted
 

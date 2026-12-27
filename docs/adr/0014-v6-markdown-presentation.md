@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed for EL-006B.
+Accepted for EL-006B.
 
 ## Context
 
