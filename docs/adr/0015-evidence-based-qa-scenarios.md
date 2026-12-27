@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed for EL-006C.
+Accepted for EL-006C.
 
 ## Decision
 
@@ -14,4 +14,4 @@ Each output scenario is checked against the exact upstream fact/evidence records
 
 ## Consequences
 
-The default report and CLI behavior remain unchanged. QA coverage is independent from source and AI status. The Markdown renderer presents recommendations separately from findings and verified results. Contract v7 remains draft until review.
+The default report and CLI behavior remain unchanged. QA coverage is independent from source and AI status. The Markdown renderer presents recommendations separately from findings and verified results. Report contract and schema 7.0.0 are accepted and frozen.

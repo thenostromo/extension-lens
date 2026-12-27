@@ -1,6 +1,6 @@
-# JSON Report Contract 7.0.0 (draft)
+# JSON Report Contract 7.0.0
 
-Contract 7.0.0 is an opt-in wrapper for deterministic manual QA recommendations. The default CLI report remains v4, `--semantic=static` remains v5, and explicit AI mode remains v6. `--qa=static` wraps the complete selected v4, v5, or v6 object under `upstream_report` and adds `qa`. Contracts and schemas 1.0.0–6.0.0 are unchanged.
+Contract 7.0.0 is the accepted and frozen opt-in wrapper for deterministic manual QA recommendations. The default CLI report remains v4, `--semantic=static` remains v5, and explicit AI mode remains v6. `--qa=static` wraps the complete selected v4, v5, or v6 object under `upstream_report` and adds `qa`. Contracts and schemas 1.0.0–7.0.0 are accepted and frozen.
 
 The Draft 2020-12 schema is `docs/schemas/report-v7.schema.json`. The wrapper has `schema_version`, `product`, `target`, `analysis`, `qa`, and `upstream_report`. The wrapper analysis status reflects upstream and generation coverage; `upstream_status` and `ai_status` remain distinct. QA `COMPLETE` means the supported deterministic rules processed the available report within limits. `PARTIAL` means upstream data is partial or a scenario output bound omitted candidates. `NOT_ANALYZED` means upstream analysis had no usable source findings. `coverage.result_kind` distinguishes scenarios generated, no supported findings, findings without an applicable supported rule, and analysis not performed.
 

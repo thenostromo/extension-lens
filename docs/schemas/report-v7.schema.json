@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://extension-lens.dev/schemas/report-v7.schema.json",
-  "title": "ExtensionLens Report 7.0.0 (draft)",
+  "title": "ExtensionLens Report 7.0.0",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "product", "target", "analysis", "qa", "upstream_report"],
