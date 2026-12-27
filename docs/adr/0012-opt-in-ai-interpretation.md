@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed for EL-005B review.
+Accepted after EL-005B technical review.
 
 ## Context
 
@@ -18,7 +18,7 @@ Common credential forms are redacted and sensitive file and directory categories
 
 ## Consequences
 
-Static/default analysis remains deterministic, offline, and unchanged. AI interpretation may be incomplete or incorrect even when citations are valid. Provider errors preserve upstream findings and use a distinct exit code. The v6 contract is a draft and is not frozen by this ADR.
+Static/default analysis remains deterministic, offline, and unchanged. AI interpretation may be incomplete or incorrect even when citations are valid. Provider errors preserve upstream findings and use a distinct exit code. Report contract 6.0.0 is accepted and frozen; future structural or semantic changes require a new version.
 
 ## References
 

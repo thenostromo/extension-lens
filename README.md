@@ -18,7 +18,7 @@ The command scans a local directory without executing its code. PHP files are pa
 
 Contract 4.0.0 represents the implemented static subset. Findings do not establish effective container configuration, runtime route availability, command execution, scheduled-task dispatch, migration execution, database state, or complete DAL schemas. See [the report contract](docs/report-contract-v4.md) for precise record shapes and limits.
 
-Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is accepted and frozen; contracts and schemas 1.0.0–5.0.0 remain immutable. Contract 6.0.0 adds a draft, opt-in AI interpretation path that requires explicit transmission authorization. Default and static semantic analysis remain offline.
+Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is accepted and frozen; contracts and schemas 1.0.0–5.0.0 remain immutable. Contract 6.0.0 adds an accepted, frozen, opt-in AI interpretation path that requires explicit transmission authorization. Default and static semantic analysis remain offline.
 
 ```sh
 ./bin/extension-lens analyze ./plugin --platform=auto
@@ -56,7 +56,7 @@ See [architecture](docs/architecture.md), the [report contract](docs/report-cont
 
 ## Scope
 
-EL-004B reports a bounded static subset of XML, YAML, and PHP service configuration plus routes, commands, scheduled tasks, migrations, DAL declarations, and plugin lifecycle overrides. It does not execute target code, instantiate a container, prove runtime registration or compatibility, infer effective configuration values, or interpret business logic. Draft EL-005B adds opt-in AI interpretation; it does not verify runtime behavior or generate QA scenarios. ExtensionLens complements code quality tools and does not replace them.
+EL-004B reports a bounded static subset of XML, YAML, and PHP service configuration plus routes, commands, scheduled tasks, migrations, DAL declarations, and plugin lifecycle overrides. It does not execute target code, instantiate a container, prove runtime registration or compatibility, infer effective configuration values, or interpret business logic. Accepted EL-005B adds opt-in AI interpretation; it does not verify runtime behavior or generate QA scenarios. ExtensionLens complements code quality tools and does not replace them.
 
 ## License
 

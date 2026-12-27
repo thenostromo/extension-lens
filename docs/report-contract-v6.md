@@ -1,6 +1,6 @@
-# JSON Report Contract 6.0.0 (Draft)
+# JSON Report Contract 6.0.0
 
-Contract 6.0.0 is an opt-in draft for provider-assisted interpretation. The CLI keeps contract 4.0.0 by default and contract 5.0.0 for `--semantic=static`. Only explicit `--semantic=ai` produces v6. Accepted contracts and schemas 1.0.0–5.0.0 remain frozen. The Draft 2020-12 schema is `docs/schemas/report-v6.schema.json`.
+Contract 6.0.0 is the accepted, frozen opt-in format for provider-assisted interpretation. The CLI keeps contract 4.0.0 by default and contract 5.0.0 for `--semantic=static`. Only explicit `--semantic=ai` produces v6. Accepted contracts and schemas 1.0.0–6.0.0 are frozen. The Draft 2020-12 schema is `docs/schemas/report-v6.schema.json`.
 
 ## Explicit authorization and preview
 
