@@ -60,7 +60,7 @@ final class AnalyzeCommand extends Command
         $this->addOption('allow-ai-transmission', null, InputOption::VALUE_NONE, 'Authorize sending the selected analysis context to the requested AI provider.');
         $this->addOption('ai-preview', null, InputOption::VALUE_NONE, 'Print an offline AI context preview without contacting a provider.');
         $this->addOption('ai-preview-context', null, InputOption::VALUE_NONE, 'Include the sanitized context payload in an offline preview for inspection.');
-        $this->addOption('ai-max-output-tokens', null, InputOption::VALUE_REQUIRED, 'Maximum provider output tokens (1–16384).', '2048');
+        $this->addOption('ai-max-output-tokens', null, InputOption::VALUE_REQUIRED, 'Maximum provider output tokens (16–16384).', '2048');
     }
 
     /**

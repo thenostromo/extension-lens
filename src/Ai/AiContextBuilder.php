@@ -285,6 +285,7 @@ final readonly class AiContextBuilder
             '~(\bAuthorization["\']?\s*:\s*["\']?)(?:Bearer|Basic)\s+["\']?[^\s"\'`,;}\r\n]+~i' => '$1[REDACTED AUTHORIZATION]',
             '~(["\']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization|client[_-]?secret|private[_-]?key)["\']?\s*(?:=>|:)\s*)(?:"[^"]*"|\'[^\']*\'|[^\s,;}]*)~i' => '$1[REDACTED]',
             '~\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization|client[_-]?secret|private[_-]?key)\b(\s*=\s*)(?:"[^"]*"|\'[^\']*\'|[^\s,;}]*)~i' => '$1[REDACTED]',
+            '~\b(?:Bearer|Basic)\s+[^\s"\'`,;}\r\n]+~i' => '[REDACTED AUTHORIZATION]',
             '~\b(?:mysql|postgres(?:ql)?|mongodb(?:\+srv)?):\/\/[^\s"\']+~i' => '[REDACTED CONNECTION STRING]',
             '~\b(?:sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,})\b~' => '[REDACTED]',
             '~-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----~s' => '[REDACTED PRIVATE KEY]',
@@ -300,8 +301,10 @@ final readonly class AiContextBuilder
         return preg_replace_callback($pattern, static function (array $matches) use ($replacement): string {
             $redacted = preg_replace_callback('/\$(\d+)/', static fn (array $index): string => $matches[(int) $index[1]] ?? '', $replacement) ?? '[REDACTED]';
             preg_match_all('/\r\n|\r|\n/', $matches[0], $lineBreaks);
+            preg_match_all('/\r\n|\r|\n/', $redacted, $retainedLineBreaks);
+            $remainingLineBreaks = array_slice($lineBreaks[0], count($retainedLineBreaks[0]));
 
-            return $redacted . implode('', $lineBreaks[0]);
+            return $redacted . implode('', $remainingLineBreaks);
         }, $value) ?? '[REDACTED]';
     }
 

@@ -97,6 +97,7 @@ final class AiContextBuilderTest extends TestCase
 
         self::assertTrue($full['redacted']);
         self::assertFalse($full['truncated']);
+        self::assertStringNotContainsString('opaque synthetic credential', $full['text']);
         self::assertStringNotContainsString('synthetic opaque fixture line alpha', $full['text']);
         self::assertStringContainsString('[REDACTED PRIVATE KEY]', $full['text']);
         self::assertStringContainsString('$this->repository->search($id)', $full['text']);
@@ -110,6 +111,7 @@ final class AiContextBuilderTest extends TestCase
 
         self::assertTrue($truncated['truncated']);
         self::assertTrue($truncated['redacted']);
+        self::assertStringNotContainsString('opaque synthetic credential', $truncated['text']);
         self::assertStringContainsString('$this->repository->search($id)', $truncated['text']);
         self::assertSame($truncated['selected_start_line'] + substr_count($truncated['text'], "\n"), $truncated['selected_end_line']);
         self::assertLessThanOrEqual($truncated['original_end_line'], $truncated['selected_end_line']);
@@ -127,15 +129,17 @@ final class AiContextBuilderTest extends TestCase
             'php_header' => '$headers = ["Authorization" => "Bearer opaque-php-fixture"];',
             'json' => '{"Authorization":"Basic opaque-json-fixture"}',
             'nested' => ['options' => ['authorization' => 'Bearer opaque-nested-fixture']],
+            'standalone_bearer' => 'Bearer opaque-standalone-bearer-fixture',
+            'standalone_basic' => 'Basic opaque-standalone-basic-fixture',
         ];
         $context = (new AiContextBuilder(new AiContextLimits(maxRequestBytes: 30000)))->build($report, $source->ast->sourceIndex, AiContextMode::FactsOnly);
-        foreach (['fake_php_credential_123', 'fake_bearer_credential_123456789', 'fake_db_password', 'fake yaml password 123', 'opaque-bearer-fixture', 'opaque-basic-fixture', 'opaque-php-fixture', 'opaque-json-fixture', 'opaque-nested-fixture'] as $sensitiveValue) {
+        foreach (['fake_php_credential_123', 'fake_bearer_credential_123456789', 'fake_db_password', 'fake yaml password 123', 'opaque-bearer-fixture', 'opaque-basic-fixture', 'opaque-php-fixture', 'opaque-json-fixture', 'opaque-nested-fixture', 'opaque-standalone-bearer-fixture', 'opaque-standalone-basic-fixture'] as $sensitiveValue) {
             self::assertStringNotContainsString($sensitiveValue, $context->json);
         }
         $providerPayload = json_encode(['status' => 'completed', 'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => '{"observations":[],"unknowns":[]}']]]]], JSON_THROW_ON_ERROR);
         $transport = new QueueHttpTransport(new HttpResponse(200, $providerPayload));
         (new OpenAiProvider($transport, 'fixture-api-key'))->interpret(new AiRequest('fixture-model', $context, 65536));
-        foreach (['opaque-bearer-fixture', 'opaque-basic-fixture', 'opaque-php-fixture', 'opaque-json-fixture', 'opaque-nested-fixture'] as $sensitiveValue) {
+        foreach (['opaque-bearer-fixture', 'opaque-basic-fixture', 'opaque-php-fixture', 'opaque-json-fixture', 'opaque-nested-fixture', 'opaque-standalone-bearer-fixture', 'opaque-standalone-basic-fixture'] as $sensitiveValue) {
             self::assertStringNotContainsString($sensitiveValue, $transport->calls[0]['body']);
         }
 

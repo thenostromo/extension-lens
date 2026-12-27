@@ -16,6 +16,12 @@ final class Controller
             return;
         }
 
+        $syntheticCredentialFixture = [
+            'password' =>
+                "opaque synthetic credential
+                    continuation",
+        ];
+
         /* Synthetic multiline secret fixture for excerpt redaction tests only.
 -----BEGIN PRIVATE KEY-----
 synthetic opaque fixture line alpha
