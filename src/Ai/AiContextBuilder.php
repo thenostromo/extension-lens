@@ -282,18 +282,27 @@ final readonly class AiContextBuilder
             return $value;
         }
         $patterns = [
+            '~(\bAuthorization["\']?\s*:\s*["\']?)(?:Bearer|Basic)\s+["\']?[^\s"\'`,;}\r\n]+~i' => '$1[REDACTED AUTHORIZATION]',
             '~(["\']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization|client[_-]?secret|private[_-]?key)["\']?\s*(?:=>|:)\s*)(?:"[^"]*"|\'[^\']*\'|[^\s,;}]*)~i' => '$1[REDACTED]',
             '~\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization|client[_-]?secret|private[_-]?key)\b(\s*=\s*)(?:"[^"]*"|\'[^\']*\'|[^\s,;}]*)~i' => '$1[REDACTED]',
             '~\b(?:mysql|postgres(?:ql)?|mongodb(?:\+srv)?):\/\/[^\s"\']+~i' => '[REDACTED CONNECTION STRING]',
-            '~\b(?:authorization\s*:\s*)(?:basic|bearer)\s+[^\s"\']+~i' => '$1[REDACTED]',
             '~\b(?:sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,})\b~' => '[REDACTED]',
             '~-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----~s' => '[REDACTED PRIVATE KEY]',
-            '#\b(?:Bearer|Basic)\s+[^\s"\',;]+#i' => '[REDACTED AUTHORIZATION]',
         ];
         foreach ($patterns as $pattern => $replacement) {
-            $value = preg_replace($pattern, $replacement, $value) ?? '[REDACTED]';
+            $value = $this->replacePreservingLines($value, $pattern, $replacement);
         }
         return $value;
+    }
+
+    private function replacePreservingLines(string $value, string $pattern, string $replacement): string
+    {
+        return preg_replace_callback($pattern, static function (array $matches) use ($replacement): string {
+            $redacted = preg_replace_callback('/\$(\d+)/', static fn (array $index): string => $matches[(int) $index[1]] ?? '', $replacement) ?? '[REDACTED]';
+            preg_match_all('/\r\n|\r|\n/', $matches[0], $lineBreaks);
+
+            return $redacted . implode('', $lineBreaks[0]);
+        }, $value) ?? '[REDACTED]';
     }
 
     private function excerpt(string $bytes, int $startLine, int $endLine): string

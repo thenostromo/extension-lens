@@ -63,6 +63,22 @@ final class AiProviderTest extends TestCase
         self::assertSame([], $transport->calls);
     }
 
+    public function testProviderRejectsOutputLimitBelowResponsesApiMinimumBeforeTransport(): void
+    {
+        $transport = new QueueHttpTransport(new HttpResponse(200, '{}'));
+        $provider = new OpenAiProvider($transport, 'fixture-key');
+
+        try {
+            $provider->interpret(new AiRequest('fixture-model', new AiContext(AiContextMode::FactsOnly, '{}', [], [], [], []), maxOutputTokens: 15));
+            self::fail('Expected local output token validation failure.');
+        } catch (AiProviderException $exception) {
+            self::assertSame('INVALID_OUTPUT_LIMIT', $exception->failureCode);
+            self::assertFalse($exception->requestAttempted);
+        }
+
+        self::assertSame([], $transport->calls);
+    }
+
     public function testTimeoutAndOversizedProviderResponsesAreBoundedFailures(): void
     {
         $timeoutProvider = new OpenAiProvider(new QueueHttpTransport(new AiProviderException('TIMEOUT')), 'fixture-key');

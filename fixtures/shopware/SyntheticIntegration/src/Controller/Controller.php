@@ -16,6 +16,12 @@ final class Controller
             return;
         }
 
+        /* Synthetic multiline secret fixture for excerpt redaction tests only.
+-----BEGIN PRIVATE KEY-----
+synthetic opaque fixture line alpha
+synthetic opaque fixture line beta
+-----END PRIVATE KEY-----
+*/
         $this->repository->search($id);
     }
 }

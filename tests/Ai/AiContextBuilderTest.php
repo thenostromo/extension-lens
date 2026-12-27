@@ -12,6 +12,8 @@ use ExtensionLens\Ai\AiProviderException;
 use ExtensionLens\Ai\AiProviderInterface;
 use ExtensionLens\Ai\AiRequest;
 use ExtensionLens\Ai\AiResponse;
+use ExtensionLens\Ai\HttpResponse;
+use ExtensionLens\Ai\OpenAiProvider;
 use ExtensionLens\Analysis\PhpAstAnalyzer;
 use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Evidence\EvidenceValidator;
@@ -22,6 +24,7 @@ use ExtensionLens\Report\AdvancedPlatformReport;
 use ExtensionLens\Report\SemanticReport;
 use ExtensionLens\Semantic\SemanticAnalyzer;
 use ExtensionLens\Source\SourceScanner;
+use ExtensionLens\Tests\Support\QueueHttpTransport;
 use PHPUnit\Framework\TestCase;
 
 final class AiContextBuilderTest extends TestCase
@@ -85,6 +88,33 @@ final class AiContextBuilderTest extends TestCase
         self::assertSame($controller[0]['selected_start_line'] + substr_count($controller[0]['text'], "\n"), $controller[0]['selected_end_line']);
     }
 
+    public function testMultilinePrivateKeyRedactionPreservesSourceLinesForFullAndTruncatedExcerpts(): void
+    {
+        [$source, $report] = $this->fixture();
+        $fullContext = (new AiContextBuilder(new AiContextLimits(4096, 20, 30000, 50)))->build($report, $source->ast->sourceIndex, AiContextMode::SelectedSource);
+        $fullPayload = json_decode($fullContext->json, true, flags: JSON_THROW_ON_ERROR);
+        $full = array_values(array_filter($fullPayload['source_excerpts'], static fn (array $excerpt): bool => str_contains($excerpt['path'], 'Controller.php')))[0];
+
+        self::assertTrue($full['redacted']);
+        self::assertFalse($full['truncated']);
+        self::assertStringNotContainsString('synthetic opaque fixture line alpha', $full['text']);
+        self::assertStringContainsString('[REDACTED PRIVATE KEY]', $full['text']);
+        self::assertStringContainsString('$this->repository->search($id)', $full['text']);
+        self::assertSame($full['original_end_line'], $full['selected_end_line']);
+        self::assertSame($full['original_end_line'] - $full['original_start_line'], substr_count($full['text'], "\n"));
+
+        $maxBytes = strlen($full['text']) - 2;
+        $truncatedContext = (new AiContextBuilder(new AiContextLimits($maxBytes, 20, 30000, 50)))->build($report, $source->ast->sourceIndex, AiContextMode::SelectedSource);
+        $truncatedPayload = json_decode($truncatedContext->json, true, flags: JSON_THROW_ON_ERROR);
+        $truncated = array_values(array_filter($truncatedPayload['source_excerpts'], static fn (array $excerpt): bool => str_contains($excerpt['path'], 'Controller.php')))[0];
+
+        self::assertTrue($truncated['truncated']);
+        self::assertTrue($truncated['redacted']);
+        self::assertStringContainsString('$this->repository->search($id)', $truncated['text']);
+        self::assertSame($truncated['selected_start_line'] + substr_count($truncated['text'], "\n"), $truncated['selected_end_line']);
+        self::assertLessThanOrEqual($truncated['original_end_line'], $truncated['selected_end_line']);
+    }
+
     public function testCredentialShapesAndSensitiveDirectoriesAreFiltered(): void
     {
         [$source, $report] = $this->fixture();
@@ -93,10 +123,20 @@ final class AiContextBuilderTest extends TestCase
             'authorization' => 'Bearer fake_bearer_credential_123456789',
             'connection' => 'mysql://fixture_user:fake_db_password@fixture.local/example',
             'yaml' => "nested:\n  password: 'fake yaml password 123'",
+            'headers' => "Authorization: Bearer opaque-bearer-fixture\nAuthorization: Basic opaque-basic-fixture",
+            'php_header' => '$headers = ["Authorization" => "Bearer opaque-php-fixture"];',
+            'json' => '{"Authorization":"Basic opaque-json-fixture"}',
+            'nested' => ['options' => ['authorization' => 'Bearer opaque-nested-fixture']],
         ];
         $context = (new AiContextBuilder(new AiContextLimits(maxRequestBytes: 30000)))->build($report, $source->ast->sourceIndex, AiContextMode::FactsOnly);
-        foreach (['fake_php_credential_123', 'fake_bearer_credential_123456789', 'fake_db_password', 'fake yaml password 123'] as $sensitiveValue) {
+        foreach (['fake_php_credential_123', 'fake_bearer_credential_123456789', 'fake_db_password', 'fake yaml password 123', 'opaque-bearer-fixture', 'opaque-basic-fixture', 'opaque-php-fixture', 'opaque-json-fixture', 'opaque-nested-fixture'] as $sensitiveValue) {
             self::assertStringNotContainsString($sensitiveValue, $context->json);
+        }
+        $providerPayload = json_encode(['status' => 'completed', 'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => '{"observations":[],"unknowns":[]}']]]]], JSON_THROW_ON_ERROR);
+        $transport = new QueueHttpTransport(new HttpResponse(200, $providerPayload));
+        (new OpenAiProvider($transport, 'fixture-api-key'))->interpret(new AiRequest('fixture-model', $context, 65536));
+        foreach (['opaque-bearer-fixture', 'opaque-basic-fixture', 'opaque-php-fixture', 'opaque-json-fixture', 'opaque-nested-fixture'] as $sensitiveValue) {
+            self::assertStringNotContainsString($sensitiveValue, $transport->calls[0]['body']);
         }
 
         $sensitive = $report;

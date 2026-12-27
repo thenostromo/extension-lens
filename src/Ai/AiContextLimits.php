@@ -17,7 +17,7 @@ final readonly class AiContextLimits
         public int $maxProviderRequestBytes = 32768,
         public int $maxOutputTokens = 2048,
     ) {
-        if ($maxExcerptBytes < 1 || $maxExcerpts < 0 || $maxRequestBytes < 256 || $maxObservations < 1 || $maxProviderRequestBytes < 256 || $maxOutputTokens < 1 || $maxOutputTokens > 16384) {
+        if ($maxExcerptBytes < 1 || $maxExcerpts < 0 || $maxRequestBytes < 256 || $maxObservations < 1 || $maxProviderRequestBytes < 256 || $maxOutputTokens < 16 || $maxOutputTokens > 16384) {
             throw new InvalidArgumentException('AI context limits must be positive and allow a minimal request.');
         }
     }

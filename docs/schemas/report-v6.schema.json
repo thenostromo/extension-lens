@@ -340,7 +340,10 @@
               "upstream_status": {
                 "const": "NOT_ANALYZED"
               }
-            }
+            },
+            "required": [
+              "upstream_status"
+            ]
           }
         }
       },
@@ -349,7 +352,10 @@
           "ai": {
             "properties": {
               "status": {
-                "const": "NOT_ANALYZED"
+                "enum": [
+                  "NOT_ANALYZED",
+                  "PREVIEW"
+                ]
               },
               "observations": {
                 "maxItems": 0
@@ -2495,7 +2501,7 @@
                     },
                     "max_output_tokens": {
                       "type": "integer",
-                      "minimum": 1,
+                      "minimum": 16,
                       "maximum": 16384
                     },
                     "max_excerpt_bytes": {

@@ -30,7 +30,7 @@ final readonly class OpenAiProvider implements AiProviderInterface
         if (trim($request->model) === '' || strlen($request->model) > 128 || preg_match('/[\x00-\x1F\x7F]/', $request->model) === 1) {
             throw new AiProviderException('INVALID_MODEL', false);
         }
-        if ($request->maxOutputTokens < 1 || $request->maxOutputTokens > 16384) {
+        if ($request->maxOutputTokens < 16 || $request->maxOutputTokens > 16384) {
             throw new AiProviderException('INVALID_OUTPUT_LIMIT', false);
         }
         $payload = [

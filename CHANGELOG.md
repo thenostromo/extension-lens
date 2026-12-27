@@ -10,6 +10,7 @@
 - Add an explicit opt-in AI interpretation pipeline with bounded facts-only and selected-source context, offline preview, response evidence validation, and draft report contract 6.0.0.
 - Add an optional OpenAI Responses API adapter without an AI SDK; automated tests use deterministic fake output and mocked HTTP transport.
 - Add inspectable sanitized context preview, sensitive directory and credential filtering, explicit excerpt identities/ranges, relationship-backed method implementation selection, output-token bounds, and accurate request-attempt and AI coverage status.
+- EL-005B-FIX-002: redact authorization schemes and opaque credentials together, preserve line breaks through multiline secret redaction, allow empty-target previews as `NOT_ANALYZED` upstream plus AI `PREVIEW`, enforce the Responses API's 16-token minimum, and qualify transport deadline guarantees by backend.
 
 ## Previous — EL-004B
 

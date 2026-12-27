@@ -117,7 +117,7 @@ final class AnalyzeCommand extends Command
             return ExitCode::InvalidInput->value;
         }
         $limitValues = ['ai-max-excerpt-bytes' => 4096, 'ai-max-excerpts' => 24, 'ai-max-request-bytes' => 32768, 'ai-max-output-tokens' => 2048];
-        foreach (['ai-max-excerpt-bytes' => [1, 65536], 'ai-max-excerpts' => [0, 100], 'ai-max-request-bytes' => [4096, 1048576], 'ai-max-output-tokens' => [1, 16384]] as $option => [$minimum, $maximum]) {
+        foreach (['ai-max-excerpt-bytes' => [1, 65536], 'ai-max-excerpts' => [0, 100], 'ai-max-request-bytes' => [4096, 1048576], 'ai-max-output-tokens' => [16, 16384]] as $option => [$minimum, $maximum]) {
             $value = (string) $input->getOption($option);
             if (preg_match('/^(?:0|[1-9][0-9]*)$/', $value) !== 1 || (int) $value < $minimum || (int) $value > $maximum) {
                 $this->writeDiagnostic($output, 'AI context limits must be valid integers within their documented ranges.');

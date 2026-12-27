@@ -82,6 +82,19 @@ final class AnalyzeCommandTest extends TestCase
         }
     }
 
+    public function testAiOutputTokenLimitBelowProviderMinimumIsRejectedAsInvalidInput(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+        $exitCode = $tester->run([
+            'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration',
+            '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+            '--ai-preview' => true, '--ai-max-output-tokens' => '15',
+        ]);
+
+        self::assertSame(2, $exitCode);
+        self::assertStringContainsString('AI context limits must be valid integers', $tester->getDisplay());
+    }
+
     public function testAiPreviewIsOfflineAndProducesValidatedV6ContextInventory(): void
     {
         $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
@@ -147,6 +160,46 @@ final class AnalyzeCommandTest extends TestCase
         self::assertFalse($report['ai']['transmission']['attempted']);
         self::assertSame([], $report['ai']['observations']);
         self::assertTrue((new Validator())->validate(json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+    }
+
+    public function testBothAiPreviewModesOnEmptyTargetAreSchemaValidAndOffline(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY');
+        try {
+            foreach ([false, true] as $inspectable) {
+                $target = sys_get_temp_dir() . '/extension-lens-ai-empty-preview-' . bin2hex(random_bytes(5));
+                mkdir($target);
+                $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+                $arguments = [
+                    'command' => 'analyze', 'target' => $target,
+                    '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model', '--ai-preview' => true,
+                ];
+                if ($inspectable) {
+                    $arguments['--ai-preview-context'] = true;
+                }
+                $exitCode = $tester->run($arguments);
+                $display = $tester->getDisplay();
+                $report = json_decode($display, true, flags: JSON_THROW_ON_ERROR);
+                $schema = json_decode(file_get_contents(__DIR__ . '/../../docs/schemas/report-v6.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+                self::assertSame(3, $exitCode);
+                self::assertSame('NOT_ANALYZED', $report['analysis']['status']);
+                self::assertSame('NOT_ANALYZED', $report['analysis']['upstream_status']);
+                self::assertSame('PREVIEW', $report['ai']['status']);
+                self::assertFalse($report['ai']['transmission']['authorized']);
+                self::assertFalse($report['ai']['transmission']['attempted']);
+                self::assertSame($inspectable, is_array($report['ai']['preview_context']));
+                self::assertTrue((new Validator())->validate(json_decode($display, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+                rmdir($target);
+            }
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
     }
 
     public function testExplicitAuthorizedAiRequestUsesFakeProviderAndKeepsInterpretationSeparate(): void
