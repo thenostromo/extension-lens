@@ -10,7 +10,7 @@ Direct code facts and platform integration declarations answer what syntax and d
 
 ## Decision
 
-Add an opt-in semantic report layer that consumes validated source and platform results after scanning and platform analysis. Rules group only existing evidence-backed integration records. Derived capabilities and relationships carry stable identifiers and supporting direct fact IDs, and remain in a dedicated `semantic` section. They never enter the direct `facts` collection.
+Add an opt-in semantic report layer that consumes a typed, platform-neutral input assembled after scanning and platform analysis. Platform adapters map their validated integration records into semantic candidates; the semantic core validates references, orders records, and applies shared output limits. Rules group only existing evidence-backed integration records. Derived capabilities and relationships carry stable identifiers and supporting direct fact IDs, and remain in a dedicated `semantic` section. They never enter the direct `facts` collection.
 
 The initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL declarations, lifecycle methods, and service decoration. Relationships are emitted only where an upstream analyzer already recorded the declaration. No call graph, runtime execution, causal inference, effective configuration, or business outcome is inferred.
 

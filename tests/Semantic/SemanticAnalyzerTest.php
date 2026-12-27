@@ -9,6 +9,7 @@ use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Evidence\EvidenceValidator;
 use ExtensionLens\Platform\PlatformSelection;
 use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
+use ExtensionLens\Platform\Shopware\ShopwareSemanticInputFactory;
 use ExtensionLens\Semantic\SemanticAnalyzer;
 use ExtensionLens\Source\SourceScanner;
 use PHPUnit\Framework\TestCase;
@@ -19,8 +20,9 @@ final class SemanticAnalyzerTest extends TestCase
     {
         [$source, $platform] = $this->analyzedFixture();
         $analyzer = new SemanticAnalyzer();
-        $first = $analyzer->analyze($source, $platform)->toArray();
-        $second = $analyzer->analyze($source, $platform)->toArray();
+        $input = (new ShopwareSemanticInputFactory())->create($source, $platform);
+        $first = $analyzer->analyze($input)->toArray();
+        $second = $analyzer->analyze($input)->toArray();
 
         self::assertSame($first, $second);
         $categories = array_values(array_unique(array_column($first['capabilities'], 'category')));
@@ -47,7 +49,8 @@ final class SemanticAnalyzerTest extends TestCase
     public function testSemanticResultCapProducesDeterministicPartialCoverage(): void
     {
         [$source, $platform] = $this->analyzedFixture();
-        $result = (new SemanticAnalyzer(1, 1))->analyze($source, $platform);
+        $input = (new ShopwareSemanticInputFactory())->create($source, $platform);
+        $result = (new SemanticAnalyzer(1, 1))->analyze($input);
 
         self::assertSame('PARTIAL', $result->status);
         self::assertTrue($result->limitReached);

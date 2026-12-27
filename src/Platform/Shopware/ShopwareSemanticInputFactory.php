@@ -2,28 +2,21 @@
 
 declare(strict_types=1);
 
-namespace ExtensionLens\Semantic;
+namespace ExtensionLens\Platform\Shopware;
 
 use ExtensionLens\Analysis\SourceAnalysisResult;
-use ExtensionLens\Platform\Shopware\PlatformAnalysisResult;
 use ExtensionLens\Report\AnalysisStatus;
+use ExtensionLens\Semantic\SemanticInput;
 use LogicException;
 
-/** Groups validated static records into cautious, evidence-linked capability descriptions. */
-final readonly class SemanticAnalyzer
+/** Maps Shopware's validated platform records to platform-neutral semantic inputs. */
+final readonly class ShopwareSemanticInputFactory
 {
-    public function __construct(private int $maxCapabilities = 500, private int $maxRelationships = 1000)
-    {
-        if ($maxCapabilities < 1 || $maxRelationships < 1) {
-            throw new \InvalidArgumentException('Semantic result limits must be positive.');
-        }
-    }
-
-    public function analyze(SourceAnalysisResult $source, PlatformAnalysisResult $platform): SemanticAnalysisResult
+    public function create(SourceAnalysisResult $source, PlatformAnalysisResult $platform): SemanticInput
     {
         if ($source->status === AnalysisStatus::NotAnalyzed || $platform->selection->value === 'none'
             || ($platform->selection->value === 'auto' && $platform->detection['status'] === 'ABSENT')) {
-            return new SemanticAnalysisResult('NOT_ANALYZED', [], [], ['No selected, analyzed platform declarations are available.'], false);
+            return new SemanticInput('NOT_ANALYZED', [], [], ['No selected, analyzed platform declarations are available.'], false, []);
         }
 
         $knownFacts = [];
@@ -123,24 +116,19 @@ final readonly class SemanticAnalyzer
 
         ksort($capabilities);
         ksort($relationships);
-        $limitReached = count($capabilities) > $this->maxCapabilities || count($relationships) > $this->maxRelationships;
-        $capabilities = array_slice(array_values($capabilities), 0, $this->maxCapabilities);
-        $relationships = array_slice(array_values($relationships), 0, $this->maxRelationships);
-        $partial = $source->status === AnalysisStatus::Partial || $platform->unresolved !== [] || $platform->limitExceeded || $limitReached;
+        $partial = $source->status === AnalysisStatus::Partial || $platform->unresolved !== [] || $platform->limitExceeded;
         $limitations = [];
         if ($source->status === AnalysisStatus::Partial || $platform->unresolved !== []) {
             $limitations[] = 'Upstream source or platform analysis contains unresolved or incomplete declarations.';
         }
-        if ($platform->limitExceeded || $limitReached) {
-            $limitations[] = 'A source or semantic output limit was reached; the result is bounded and partial.';
+        if ($platform->limitExceeded) {
+            $limitations[] = 'A source or platform output limit was reached; the result is bounded and partial.';
         }
         if ($capabilities === [] && $relationships === []) {
             $limitations[] = 'No supported evidence-backed capability declarations were found.';
         }
 
-        $result = new SemanticAnalysisResult($partial ? 'PARTIAL' : 'COMPLETE', $capabilities, $relationships, $limitations, $limitReached);
-        $this->validate($result, $knownFacts);
-        return $result;
+        return new SemanticInput($partial ? 'PARTIAL' : 'COMPLETE', array_values($capabilities), array_values($relationships), $limitations, $platform->limitExceeded, array_keys($knownFacts));
     }
 
     /**
@@ -159,18 +147,4 @@ final readonly class SemanticAnalyzer
         return $factIds;
     }
 
-    /** @param array<string, true> $knownFacts */
-    private function validate(SemanticAnalysisResult $result, array $knownFacts): void
-    {
-        foreach ([...$result->capabilities, ...$result->relationships] as $record) {
-            if ($record['supporting_fact_ids'] === []) {
-                throw new LogicException('Semantic observations require supporting direct facts.');
-            }
-            foreach ($record['supporting_fact_ids'] as $id) {
-                if (!isset($knownFacts[$id])) {
-                    throw new LogicException('Semantic observation references a missing direct fact.');
-                }
-            }
-        }
-    }
 }

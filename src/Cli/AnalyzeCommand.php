@@ -7,6 +7,7 @@ namespace ExtensionLens\Cli;
 use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Platform\PlatformSelection;
 use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
+use ExtensionLens\Platform\Shopware\ShopwareSemanticInputFactory;
 use ExtensionLens\Report\AdvancedPlatformReport;
 use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Report\JsonReportRenderer;
@@ -79,7 +80,8 @@ final class AnalyzeCommand extends Command
 
         $report = new AdvancedPlatformReport($target, $result, $platform);
         if ($semanticMode === 'static') {
-            $report = new SemanticReport($target, $result, $platform, (new SemanticAnalyzer())->analyze($result, $platform));
+            $input = (new ShopwareSemanticInputFactory())->create($result, $platform);
+            $report = new SemanticReport($target, $result, $platform, (new SemanticAnalyzer())->analyze($input));
         }
         $output->writeln($this->renderer->render($report), OutputInterface::OUTPUT_RAW);
 
