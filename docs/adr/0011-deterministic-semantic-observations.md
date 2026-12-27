@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed for EL-005A review.
+Accepted for EL-005A.
 
 ## Context
 
@@ -14,7 +14,7 @@ Add an opt-in semantic report layer that consumes a typed, platform-neutral inpu
 
 The initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL declarations, lifecycle methods, and service decoration. Relationships are emitted only where an upstream analyzer already recorded the declaration. No call graph, runtime execution, causal inference, effective configuration, or business outcome is inferred.
 
-Semantic output is bounded and deterministically ordered. `--semantic=static` opts into report 5.0.0; default CLI output and accepted report contracts 1.0.0–4.0.0 remain unchanged. No AI provider or network integration is part of this decision.
+Semantic output is bounded and deterministically ordered. `--semantic=static` opts into report 5.0.0; default CLI output and accepted report contracts 1.0.0–5.0.0 remain unchanged and frozen. No AI provider or network integration is part of this decision.
 
 ## Consequences
 

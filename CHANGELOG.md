@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased — EL-005A
+## EL-005A — accepted
 
 - Finalize documentation for accepted and frozen report contract 4.0.0, including the supported scheduled-task handler method.
-- Add opt-in deterministic semantic capability observations and explicit component relationships in report contract 5.0.0.
+- Add opt-in deterministic semantic capability observations and explicit component relationships in accepted, frozen report contract 5.0.0.
 
 ## Previous — EL-004B
 

@@ -1,6 +1,6 @@
 # JSON Report Contract 5.0.0
 
-Contract 5.0.0 is a review contract for opt-in deterministic semantic analysis. The default CLI remains contract 4.0.0. Versions 1.0.0–4.0.0 and their schemas are accepted and frozen; this contract may be corrected during review, but changes require the v5 schema and documentation to change together. The schema is `docs/schemas/report-v5.schema.json` (JSON Schema Draft 2020-12).
+Contract 5.0.0 is the accepted, frozen contract for opt-in deterministic semantic analysis. The default CLI remains contract 4.0.0. Versions 1.0.0–5.0.0 and their schemas are accepted and frozen. Any structural or semantic change requires a new exact contract version and schema; do not modify this schema or its accepted payload in place. The schema is `docs/schemas/report-v5.schema.json` (JSON Schema Draft 2020-12).
 
 Run the opt-in mode with:
 

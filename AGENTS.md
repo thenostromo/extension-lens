@@ -8,7 +8,7 @@
 - Scanner paths must remain under the canonical root; skip symlinks and non-regular files before reading.
 - Reject stream wrappers before any filesystem call. A root symlink is canonicalized and accepted; all nested symlinks are skipped.
 - Keep directory enumeration, file reads, facts, and unresolved references within configured limits. Do not claim atomic filesystem isolation; identity checks only detect some concurrent changes.
-- Treat every accepted report contract and schema as immutable, including versions 1.0.0, 2.0.0, 3.0.0, and 4.0.0. Do not change their field meanings, requirements, or accepted payloads in place. Structural or semantic changes require a new exact contract version and schema; compatibility-safe corrections must not broaden or reinterpret an accepted payload.
+- Treat every accepted report contract and schema as immutable, including versions 1.0.0 through 5.0.0. Do not change their field meanings, requirements, or accepted payloads in place. Structural or semantic changes require a new exact contract version and schema; compatibility-safe corrections must not broaden or reinterpret an accepted payload.
 - Use one scanner-read byte snapshot for file hashing and PHP parsing. Do not retain source bytes in report output.
 - Treat NameResolver errors as incomplete PHP analysis. Preserve original and resolved names when static resolution is unique; represent ambiguous names explicitly. First-class callables are references, not invoked calls.
 - Every extracted fact must be `DIRECT_CODE_FACT` and link to validated relative-path evidence with a matching digest and line range.
@@ -20,7 +20,7 @@
 - Bound intermediate platform records as well as facts and unresolved records. Validate every nested and cross-record service-tag fact against the declaration that provides it.
 - The v3 serializer must reject results that contain advanced v4-only records. Contract 4.0.0 is accepted and frozen; later changes require a new contract version.
 - Static semantic observations are derived records and must reference direct fact IDs. Never append semantic observations to the direct `facts` collection or infer runtime behavior, business outcomes, security, or compatibility.
-- Contract 5.0.0 is under review and must not be changed in place during this PR unless its review explicitly requests a correction.
+- Contract 5.0.0 and its schema are accepted and frozen. Any structural or semantic change requires a new versioned contract and schema; preserve all accepted report contracts and schemas 1.0.0–5.0.0 byte-for-byte.
 - Shopware analysis is split into platform detection, Composer metadata, XML services, event subscribers, plugin configuration, and SystemConfigService access analyzers. The orchestrator must not retain ASTs for all PHP files.
 - Platform facts and unresolved records use the remaining source-analysis limits. Any platform output cap must make the report `PARTIAL` and increment `coverage.platform_limit_issues`.
 - Reject XML DTD/entity declarations before parsing, including UTF-16/32 encodings. Keep libxml network access disabled and do not expose configuration default values.

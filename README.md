@@ -18,7 +18,7 @@ The command scans a local directory without executing its code. PHP files are pa
 
 Contract 4.0.0 represents the implemented static subset. Findings do not establish effective container configuration, runtime route availability, command execution, scheduled-task dispatch, migration execution, database state, or complete DAL schemas. See [the report contract](docs/report-contract-v4.md) for precise record shapes and limits.
 
-Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is under review; accepted contracts 1.0.0–4.0.0 remain frozen.
+Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is accepted and frozen; contracts and schemas 1.0.0–5.0.0 remain immutable.
 
 ```sh
 ./bin/extension-lens analyze ./plugin --platform=auto
