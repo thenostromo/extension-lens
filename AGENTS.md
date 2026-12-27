@@ -8,11 +8,17 @@
 - Scanner paths must remain under the canonical root; skip symlinks and non-regular files before reading.
 - Reject stream wrappers before any filesystem call. A root symlink is canonicalized and accepted; all nested symlinks are skipped.
 - Keep directory enumeration, file reads, facts, and unresolved references within configured limits. Do not claim atomic filesystem isolation; identity checks only detect some concurrent changes.
-- Treat every accepted report contract and schema as immutable, including versions 1.0.0, 2.0.0, and 3.0.0. Do not change their field meanings, requirements, or accepted payloads in place. Structural or semantic changes require a new exact contract version and schema; compatibility-safe corrections must not broaden or reinterpret an accepted payload.
+- Treat every accepted report contract and schema as immutable, including versions 1.0.0, 2.0.0, and 3.0.0. Do not change their field meanings, requirements, or accepted payloads in place. Structural or semantic changes require a new exact contract version and schema; compatibility-safe corrections must not broaden or reinterpret an accepted payload. Contract 4.0.0 is under review until EL-004B is accepted.
 - Use one scanner-read byte snapshot for file hashing and PHP parsing. Do not retain source bytes in report output.
 - Treat NameResolver errors as incomplete PHP analysis. Preserve original and resolved names when static resolution is unique; represent ambiguous names explicitly. First-class callables are references, not invoked calls.
 - Every extracted fact must be `DIRECT_CODE_FACT` and link to validated relative-path evidence with a matching digest and line range.
 - Platform declarations are source evidence only. A declared compatibility constraint or event subscription is not proof of runtime compatibility, service instantiation, or event execution.
+- Preserve every XML, YAML, and PHP service declaration independently; never infer effective override order from multiple declarations or tags. Unsupported factories, parents, resource expansion, and ambiguous definitions cannot be subscriber registration evidence.
+- Track only direct returned ContainerConfigurator closures. Invalidate PHP service-variable bindings after unknown assignments or unsupported control flow, resolve helper functions by canonical FQCN, and exclude first-class callables from invocation facts.
+- Route XML uses ShopwareXml. Keep class-level route defaults distinct from method-level routes, and use null for omitted route path/method values rather than inventing inheritance.
+- Migration operation facts require an explicitly DBAL-typed parameter or property and direct calls outside nested closures. DAL field facts require resolved Shopware Field FQCNs; report storage and property names separately when source provides both.
+- Bound intermediate platform records as well as facts and unresolved records. Validate every nested and cross-record service-tag fact against the declaration that provides it.
+- The v3 serializer must reject results that contain advanced v4-only records. Contract 4.0.0 remains under review until EL-004B acceptance.
 - Shopware analysis is split into platform detection, Composer metadata, XML services, event subscribers, plugin configuration, and SystemConfigService access analyzers. The orchestrator must not retain ASTs for all PHP files.
 - Platform facts and unresolved records use the remaining source-analysis limits. Any platform output cap must make the report `PARTIAL` and increment `coverage.platform_limit_issues`.
 - Reject XML DTD/entity declarations before parsing, including UTF-16/32 encodings. Keep libxml network access disabled and do not expose configuration default values.

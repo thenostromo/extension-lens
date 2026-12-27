@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Fixture\SyntheticIntegration;
+
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/fixture')]
+final class Controller
+{
+    #[Route('/item', name: 'fixture.synthetic.item', methods: ['GET'], defaults: ['_routeScope' => ['store-api']])]
+    public function show(): void
+    {
+    }
+}

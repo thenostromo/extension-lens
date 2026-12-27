@@ -38,6 +38,22 @@ final readonly class PlatformAnalysisResult
         public array $evidence,
         public array $unresolved,
         public bool $limitExceeded,
+        /** @var list<array<string, mixed>> */
+        public array $routes = [],
+        /** @var list<array<string, mixed>> */
+        public array $routeImports = [],
+        /** @var list<array<string, mixed>> */
+        public array $scheduledTaskHandlers = [],
+        /** @var list<array<string, mixed>> */
+        public array $commands = [],
+        /** @var list<array<string, mixed>> */
+        public array $scheduledTasks = [],
+        /** @var list<array<string, mixed>> */
+        public array $migrations = [],
+        /** @var list<array<string, mixed>> */
+        public array $dal = [],
+        /** @var list<array<string, mixed>> */
+        public array $lifecycle = [],
     ) {
     }
 }

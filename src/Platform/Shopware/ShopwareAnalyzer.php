@@ -39,13 +39,15 @@ final readonly class ShopwareAnalyzer
         $configuration = [];
         $subscribers = [];
         $systemConfigAccesses = [];
+        $integrationPoints = ['routes' => [], 'route_imports' => [], 'scheduled_task_handlers' => [], 'commands' => [], 'scheduled_tasks' => [], 'migrations' => [], 'dal' => [], 'lifecycle' => []];
         if ($shouldAnalyze) {
-            $serviceResult = (new XmlServiceAnalyzer())->analyze($files, $context);
+            $serviceResult = (new ServiceConfigurationAnalyzer())->analyze($files, $parser, $context);
             $services = $serviceResult['services'];
             $configurationFiles = $serviceResult['configuration_files'];
             $configuration = (new PluginConfigurationAnalyzer())->analyze($files, $context);
             $subscribers = (new EventSubscriberAnalyzer())->analyze($files, $services, $parser, $context);
             $systemConfigAccesses = (new SystemConfigAccessAnalyzer())->analyze($files, $parser, $context);
+            $integrationPoints = (new IntegrationPointAnalyzer())->analyze($files, $services, $parser, $context);
         }
         usort($configurationFiles, static fn (array $a, array $b): int => [$a['path'], $a['type']] <=> [$b['path'], $b['type']]);
         foreach ($configurationFiles as &$configurationFile) {
@@ -100,6 +102,14 @@ final readonly class ShopwareAnalyzer
             $evidence,
             $unresolved,
             $context->limitExceeded(),
+            $integrationPoints['routes'],
+            $integrationPoints['route_imports'],
+            $integrationPoints['scheduled_task_handlers'],
+            $integrationPoints['commands'],
+            $integrationPoints['scheduled_tasks'],
+            $integrationPoints['migrations'],
+            $integrationPoints['dal'],
+            $integrationPoints['lifecycle'],
         );
     }
 
