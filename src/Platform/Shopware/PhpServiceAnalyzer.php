@@ -168,34 +168,56 @@ final class PhpServiceAnalyzer
         }
         $name = strtolower($expression->name->toString());
         if ($receiver['kind'] === 'container' && $name === 'services') {
+            if ($expression->args !== []) {
+                $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'services() does not support arguments in the analyzed subset.');
+                return null;
+            }
             return ['kind' => 'collection'];
         }
         if ($receiver['kind'] === 'collection' && $name === 'defaults') {
+            if ($expression->args !== []) {
+                $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'defaults() does not support arguments in the analyzed subset.');
+                return null;
+            }
             return ['kind' => 'defaults'];
         }
         if (in_array($receiver['kind'], ['collection', 'defaults'], true) && $name === 'set') {
-            $id = $this->staticName($this->argument($expression->args, 'id', 0));
-            $classExpression = $this->argument($expression->args, 'class', 1);
+            $unsupportedShape = $this->hasUnsupportedArguments($expression->args, ['id', 'class'], 1);
+            $idResolution = $this->argumentResolution($expression->args, 'id', 0);
+            $classResolution = $this->argumentResolution($expression->args, 'class', 1);
+            $id = $idResolution['status'] === 'RESOLVED' ? $this->staticName($idResolution['expression']) : null;
+            $classExpression = $classResolution['status'] === 'RESOLVED' ? $classResolution['expression'] : null;
             $class = $this->staticName($classExpression);
-            if ($id === null) {
+            if ($idResolution['status'] !== 'RESOLVED' || $id === null) {
                 $context->addUnresolved('DYNAMIC_PHP_SERVICE_ID', $file, max(1, $expression->getStartLine()), 'ContainerConfigurator service ID is not a literal or class constant.');
                 return null;
             }
-            if (($classExpression !== null && $class === null) || ($class === null && !$this->isFqcn($id))) {
+            $classIsDynamic = $unsupportedShape || $classResolution['status'] === 'AMBIGUOUS'
+                || ($classResolution['status'] === 'RESOLVED' && $class === null);
+            if ($unsupportedShape) {
+                $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'Service set() contains arguments outside its supported ID and class parameters.');
+            }
+            if ($classIsDynamic || ($classResolution['status'] === 'OMITTED' && $class === null && !$this->isFqcn($id))) {
                 $context->addUnresolved('DYNAMIC_PHP_SERVICE_CLASS', $file, max(1, $expression->getStartLine()), 'Service class is not a literal class name.');
             }
             if (!$context->reserveIntermediate($file, max(1, $expression->getStartLine()))) {
                 return null;
             }
             $index = count($this->definitions);
-            $resolvedClass = $class ?? ($this->isFqcn($id) ? ltrim($id, '\\') : null);
-            $this->definitions[$index] = ['kind' => 'SERVICE', 'id' => $id, 'class' => $resolvedClass, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'autowire' => $this->defaults['autowire'], 'autoconfigure' => $this->defaults['autoconfigure'], 'line' => max(1, $expression->getStartLine()), 'end_line' => max(1, $expression->getEndLine()), 'factory' => false, 'abstract' => false, 'safe_registration' => $resolvedClass !== null];
+            $resolvedClass = $classResolution['status'] === 'OMITTED' && $this->isFqcn($id)
+                ? ltrim($id, '\\')
+                : $class;
+            $this->definitions[$index] = ['kind' => 'SERVICE', 'id' => $id, 'class' => $resolvedClass, 'arguments' => [], 'tags' => [], 'decorates' => null, 'decoration_priority' => null, 'autowire' => $this->defaults['autowire'], 'autoconfigure' => $this->defaults['autoconfigure'], 'line' => max(1, $expression->getStartLine()), 'end_line' => max(1, $expression->getEndLine()), 'factory' => false, 'abstract' => false, 'safe_registration' => $resolvedClass !== null && !$classIsDynamic];
             foreach ($this->defaults['tags'] as $tag) {
                 $this->definitions[$index]['tags'][] = $tag;
             }
             return ['kind' => 'service', 'index' => $index];
         }
         if (in_array($receiver['kind'], ['collection', 'defaults'], true) && $name === 'alias') {
+            if ($this->hasUnsupportedArguments($expression->args, ['id', 'referencedId'], 1)) {
+                $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'Service alias contains arguments outside its supported ID parameters.');
+                return null;
+            }
             $id = $this->staticName($this->argument($expression->args, 'id', 0));
             $target = $this->staticName($this->argument($expression->args, 'referencedId', 1));
             if ($id === null || $target === null) {
@@ -227,6 +249,35 @@ final class PhpServiceAnalyzer
     private function configure(array $receiver, string $method, Expr\MethodCall $call, IndexedFile $file, PlatformAnalysisContext $context): void
     {
         $serviceIndex = $receiver['index'] ?? null;
+        $argumentNames = match ($method) {
+            'autowire', 'autoconfigure' => ['enabled'],
+            'abstract' => ['abstract'],
+            'decorate' => ['id', 'renamedId', 'priority'],
+            'tag' => ['name', 'attributes'],
+            'arg' => ['key', 'value'],
+            'args' => ['arguments'],
+            default => [],
+        };
+        $maxPosition = match ($method) {
+            'decorate' => 2,
+            'tag', 'arg' => 1,
+            'autowire', 'autoconfigure', 'abstract', 'args' => 0,
+            default => -1,
+        };
+        if ($argumentNames !== [] && $this->hasUnsupportedArguments($call->args, $argumentNames, $maxPosition)) {
+            if (in_array($method, ['autowire', 'autoconfigure'], true)) {
+                if ($receiver['kind'] === 'defaults') {
+                    $this->defaults[$method] = null;
+                } elseif ($serviceIndex !== null && isset($this->definitions[$serviceIndex])) {
+                    $this->definitions[$serviceIndex][$method] = null;
+                }
+            } elseif ($method === 'abstract' && $serviceIndex !== null && isset($this->definitions[$serviceIndex])) {
+                $this->definitions[$serviceIndex]['abstract'] = null;
+                $this->definitions[$serviceIndex]['safe_registration'] = false;
+            }
+            $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $call->getStartLine()), 'Configurator method ' . $method . ' has an unsupported or ambiguous argument shape.');
+            return;
+        }
         if (in_array($method, ['factory', 'abstract'], true) && $receiver['kind'] === 'service' && $serviceIndex !== null && isset($this->definitions[$serviceIndex])) {
             $this->definitions[$serviceIndex]['safe_registration'] = false;
             if ($method === 'factory') {
@@ -242,8 +293,16 @@ final class PhpServiceAnalyzer
             return;
         }
         if (in_array($method, ['autowire', 'autoconfigure'], true)) {
-            $value = $call->args === [] ? true : $this->booleanArgument($this->argument($call->args, 'enabled', 0));
+            $resolution = $this->argumentResolution($call->args, 'enabled', 0);
+            $value = $resolution['status'] === 'OMITTED' && $call->args === []
+                ? true
+                : ($resolution['status'] === 'RESOLVED' ? $this->booleanArgument($resolution['expression']) : null);
             if ($value === null) {
+                if ($receiver['kind'] === 'defaults') {
+                    $this->defaults[$method] = null;
+                } elseif ($serviceIndex !== null && isset($this->definitions[$serviceIndex])) {
+                    $this->definitions[$serviceIndex][$method] = null;
+                }
                 $context->addUnresolved('DYNAMIC_PHP_SERVICE_OPTION', $file, max(1, $call->getStartLine()), $method . ' setting is not a literal boolean.');
                 return;
             }
@@ -258,9 +317,12 @@ final class PhpServiceAnalyzer
             return;
         }
         if ($method === 'decorate' && $receiver['kind'] === 'service') {
-            $target = $this->staticName($this->argument($call->args, 'id', 0));
-            $priority = $this->argument($call->args, 'priority', 2);
-            $priorityValue = $priority === null ? 0 : $this->scalar($priority);
+            $targetResolution = $this->argumentResolution($call->args, 'id', 0);
+            $priorityResolution = $this->argumentResolution($call->args, 'priority', 2);
+            $target = $targetResolution['status'] === 'RESOLVED' ? $this->staticName($targetResolution['expression']) : null;
+            $priorityValue = $priorityResolution['status'] === 'OMITTED'
+                ? 0
+                : ($priorityResolution['status'] === 'RESOLVED' ? $this->scalar($priorityResolution['expression']) : null);
             if ($target !== null && $serviceIndex !== null && is_int($priorityValue)) {
                 if (isset($this->definitions[$serviceIndex])) {
                     $definition = $this->definitions[$serviceIndex];
@@ -274,24 +336,30 @@ final class PhpServiceAnalyzer
             return;
         }
         if ($method === 'tag' || $method === 'tags') {
-            $name = $this->stringArgument($this->argument($call->args, 'name', 0));
+            $nameResolution = $this->argumentResolution($call->args, 'name', 0);
+            $name = $nameResolution['status'] === 'RESOLVED' ? $this->stringArgument($nameResolution['expression']) : null;
             if ($method === 'tag' && $name !== null) {
-                $attributesExpression = $this->argument($call->args, 'attributes', 1);
-                $attributes = $attributesExpression === null ? [] : $this->literalMap($attributesExpression);
+                $attributesResolution = $this->argumentResolution($call->args, 'attributes', 1);
+                $attributes = $attributesResolution['status'] === 'OMITTED'
+                    ? []
+                    : ($attributesResolution['status'] === 'RESOLVED' ? $this->literalMap($attributesResolution['expression']) : null);
                 $this->appendTag($receiver, $name, $attributes, $call, $file, $context);
                 return;
             }
         }
         if ($method === 'arg' && $receiver['kind'] === 'service') {
-            $key = $this->stringArgument($this->argument($call->args, 'key', 0));
-            $argument = $this->argumentValue($this->argument($call->args, 'value', 1));
+            $keyResolution = $this->argumentResolution($call->args, 'key', 0);
+            $valueResolution = $this->argumentResolution($call->args, 'value', 1);
+            $key = $keyResolution['status'] === 'RESOLVED' ? $this->stringArgument($keyResolution['expression']) : null;
+            $argument = $valueResolution['status'] === 'RESOLVED' ? $this->argumentValue($valueResolution['expression']) : null;
             if ($key !== null && $argument !== null && $serviceIndex !== null) {
                 $this->definitions[$serviceIndex]['arguments'][] = ['type' => $argument[0], 'value' => $argument[1], 'key' => $key];
                 return;
             }
         }
         if ($method === 'args' && $receiver['kind'] === 'service') {
-            $array = $this->argument($call->args, 'arguments', 0);
+            $arrayResolution = $this->argumentResolution($call->args, 'arguments', 0);
+            $array = $arrayResolution['status'] === 'RESOLVED' ? $arrayResolution['expression'] : null;
             if ($array instanceof Expr\Array_ && $serviceIndex !== null) {
                 foreach ($array->items as $item) {
                     if (!$context->reserveIntermediate($file, max(1, $item->getStartLine()))) {
@@ -439,18 +507,71 @@ final class PhpServiceAnalyzer
         return is_bool($value) ? $value : null;
     }
 
+    /**
+     * Keeps a missing argument distinct from unpacked or duplicate arguments, which cannot safely
+     * be interpreted as omitted configuration values.
+     *
+     * @param array<int|string, Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder> $arguments
+     * @return array{status: 'OMITTED'|'RESOLVED'|'AMBIGUOUS', expression: ?Expr}
+     */
+    private function argumentResolution(array $arguments, string $name, int $position): array
+    {
+        $nextPosition = 0;
+        $found = null;
+        $provided = false;
+        foreach ($arguments as $argument) {
+            if (!$argument instanceof Arg || $argument->unpack) {
+                return ['status' => 'AMBIGUOUS', 'expression' => null];
+            }
+            $matchesName = $argument->name?->toString() === $name;
+            $matchesPosition = $argument->name === null && $nextPosition === $position;
+            if ($matchesName || $matchesPosition) {
+                if ($provided) {
+                    return ['status' => 'AMBIGUOUS', 'expression' => null];
+                }
+                $provided = true;
+                $found = $argument->value;
+            }
+            if ($argument->name === null) {
+                ++$nextPosition;
+            }
+        }
+        return $provided
+            ? ['status' => 'RESOLVED', 'expression' => $found]
+            : ['status' => 'OMITTED', 'expression' => null];
+    }
+
+    /** @param array<int|string, Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder> $arguments
+     *  @param list<string> $allowedNames
+     */
+    private function hasUnsupportedArguments(array $arguments, array $allowedNames, int $maxPosition): bool
+    {
+        $position = 0;
+        $namedArgumentSeen = false;
+        foreach ($arguments as $argument) {
+            if (!$argument instanceof Arg || $argument->unpack) {
+                return true;
+            }
+            if ($argument->name !== null) {
+                $namedArgumentSeen = true;
+                if (!in_array($argument->name->toString(), $allowedNames, true)) {
+                    return true;
+                }
+                continue;
+            }
+            if ($namedArgumentSeen || $position > $maxPosition) {
+                return true;
+            }
+            ++$position;
+        }
+        return false;
+    }
+
     /** @param array<int|string, Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder> $arguments */
     private function argument(array $arguments, string $name, int $position): ?Expr
     {
-        foreach ($arguments as $index => $argument) {
-            if (!$argument instanceof Arg) {
-                return null;
-            }
-            if ($argument->name?->toString() === $name || ($argument->name === null && $index === $position)) {
-                return $argument->value;
-            }
-        }
-        return null;
+        $resolution = $this->argumentResolution($arguments, $name, $position);
+        return $resolution['status'] === 'RESOLVED' ? $resolution['expression'] : null;
     }
 
     private function isFqcn(string $id): bool

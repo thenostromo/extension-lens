@@ -303,6 +303,230 @@ PHP);
         }
     }
 
+    public function testDynamicPhpServiceClassAndOptionsDoNotInheritPositiveRegistrationClaims(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/Resources/config', 0777, true);
+        file_put_contents($directory . '/Resources/config/services.php', <<<'PHP'
+<?php
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+return static function (ContainerConfigurator $container): void {
+    $services = $container->services()->defaults()->autowire()->autoconfigure();
+    $services->set(Fixture\DynamicSubscriber::class, dynamic_class())
+        ->tag('kernel.event_subscriber')
+        ->autowire(dynamic_boolean())
+        ->autoconfigure(dynamic_boolean());
+    $services->set(Fixture\ImplicitService::class);
+    $services->set('fixture.unpack', ...service_arguments());
+};
+PHP);
+        file_put_contents($directory . '/DynamicSubscriber.php', <<<'PHP'
+<?php
+namespace Fixture;
+final class DynamicSubscriber implements \Symfony\Component\EventDispatcher\EventSubscriberInterface
+{
+    public static function getSubscribedEvents(): array { return []; }
+}
+PHP);
+        try {
+            $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware);
+            $services = array_column($platform->services, null, 'id');
+            self::assertNull($services['Fixture\\DynamicSubscriber']['class']);
+            self::assertNull($services['Fixture\\DynamicSubscriber']['autowire']);
+            self::assertNull($services['Fixture\\DynamicSubscriber']['autoconfigure']);
+            self::assertSame([], $services['Fixture\\DynamicSubscriber']['registration_fact_ids']);
+            self::assertSame('Fixture\\ImplicitService', $services['Fixture\\ImplicitService']['class']);
+            self::assertSame(true, $services['Fixture\\ImplicitService']['autowire']);
+            self::assertSame(true, $services['Fixture\\ImplicitService']['autoconfigure']);
+            self::assertArrayNotHasKey('fixture.unpack', $services);
+            self::assertFalse($platform->subscribers[0]['registered']);
+            self::assertSame([], $platform->subscribers[0]['registration_declarations']);
+            self::assertNotEmpty($platform->unresolved);
+            self::assertContains('DYNAMIC_PHP_SERVICE_CLASS', array_map(static fn ($item): string => $item->kind, $platform->unresolved));
+            self::assertContains('DYNAMIC_PHP_SERVICE_OPTION', array_map(static fn ($item): string => $item->kind, $platform->unresolved));
+            self::assertContains('DYNAMIC_PHP_SERVICE_ID', array_map(static fn ($item): string => $item->kind, $platform->unresolved));
+
+            $report = new AdvancedPlatformReport($directory, $source, $platform);
+            self::assertSame('PARTIAL', $report->toArray()['analysis']['status']);
+            $json = (new JsonReportRenderer())->render($report);
+            $schema = json_decode(file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v4.schema.json'), flags: JSON_THROW_ON_ERROR);
+            self::assertTrue((new Validator())->validate(json_decode($json, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testYamlDynamicServiceClassAndOptionsDoNotFallBackToDefaultsOrFqcnId(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/Resources/config', 0777, true);
+        file_put_contents($directory . '/Resources/config/services.yaml', <<<'YAML'
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+  Fixture\DynamicSubscriber:
+    class: '%env(SERVICE_CLASS)%'
+    autowire: null
+    autoconfigure: '%env(AUTOCONFIGURE)%'
+    tags:
+      - kernel.event_subscriber
+YAML);
+        file_put_contents($directory . '/DynamicSubscriber.php', <<<'PHP'
+<?php
+namespace Fixture;
+final class DynamicSubscriber implements \Symfony\Component\EventDispatcher\EventSubscriberInterface
+{
+    public static function getSubscribedEvents(): array { return []; }
+}
+PHP);
+        try {
+            $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware);
+            self::assertCount(1, $platform->services);
+            self::assertNull($platform->services[0]['class']);
+            self::assertNull($platform->services[0]['autowire']);
+            self::assertNull($platform->services[0]['autoconfigure']);
+            self::assertSame([], $platform->services[0]['registration_fact_ids']);
+            self::assertFalse($platform->subscribers[0]['registered']);
+            self::assertNotEmpty($platform->unresolved);
+            self::assertContains('DYNAMIC_YAML_SERVICE_CLASS', array_map(static fn ($item): string => $item->kind, $platform->unresolved));
+            self::assertContains('DYNAMIC_YAML_SERVICE_OPTION', array_map(static fn ($item): string => $item->kind, $platform->unresolved));
+            $report = new AdvancedPlatformReport($directory, $source, $platform);
+            self::assertSame('PARTIAL', $report->toArray()['analysis']['status']);
+            $json = (new JsonReportRenderer())->render($report);
+            $schema = json_decode(file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v4.schema.json'), flags: JSON_THROW_ON_ERROR);
+            self::assertTrue((new Validator())->validate(json_decode($json, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
+    public function testPositionalSymfonyAttributesSafeRouteValuesAndMigrationReceivers(): void
+    {
+        $directory = $this->temporaryDirectory();
+        mkdir($directory . '/Resources/config', 0777, true);
+        mkdir($directory . '/src', 0777, true);
+        file_put_contents($directory . '/Resources/config/services.xml', <<<'XML'
+<?xml version="1.0"?>
+<container xmlns="http://symfony.com/schema/dic/services">
+  <services>
+    <service id="Fixture\PositionalTaskHandler" class="Fixture\PositionalTaskHandler" abstract="true"><tag name="messenger.message_handler" handles="Fixture\PositionalTask" /></service>
+    <service id="Fixture\NamedTaskHandler" class="Fixture\NamedTaskHandler"><factory class="Fixture\Factory" method="make" /><tag name="messenger.message_handler" handles="Fixture\NamedTask" /></service>
+  </services>
+</container>
+XML);
+        file_put_contents($directory . '/src/Declarations.php', <<<'PHP'
+<?php
+namespace Fixture;
+
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+
+#[Route('/positional', 'fixture.positional', [], [], ['_routeScope' => ['store-api']], null, ['POST'], ['https'])]
+class PositionalController {}
+
+#[Route(path: '/named', name: 'fixture.named', methods: ['PATCH'], schemes: ['https'], defaults: ['_routeScope' => 'api'])]
+class NamedController {}
+
+#[Route(path: '/dynamic-methods', methods: route_methods())]
+class DynamicMethodsController {}
+
+#[Route(path: '/dynamic-defaults', defaults: ['_routeScope' => route_scope()])]
+class DynamicDefaultsController {}
+
+#[Route(path: '/dynamic-key', defaults: [route_default_key() => 'api'])]
+class DynamicKeyController {}
+
+#[AsMessageHandler(null, null, PositionalTask::class)]
+class PositionalTaskHandler extends \Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTaskHandler
+{
+    public function run(): void {}
+}
+
+#[AsMessageHandler(handles: NamedTask::class)]
+class NamedTaskHandler extends \Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTaskHandler
+{
+    public function run(): void {}
+}
+
+#[AsMessageHandler(null, null, dynamic_task_target())]
+class DynamicTaskHandler extends \Shopware\Core\Framework\MessageQueue\ScheduledTask\ScheduledTaskHandler
+{
+    public function run(): void {}
+}
+
+class ReboundMigration extends \Shopware\Core\Framework\Migration\MigrationStep
+{
+    public function getCreationTimestamp(): int { return 20260101001001; }
+    public function update(\Doctrine\DBAL\Connection $connection): void
+    {
+        $connection = new \stdClass();
+        $connection->executeStatement('DROP TABLE rebound');
+    }
+}
+
+class UnpackedMigration extends \Shopware\Core\Framework\Migration\MigrationStep
+{
+    public function getCreationTimestamp(): int { return 20260101001002; }
+    public function update(\Doctrine\DBAL\Connection $connection): void
+    {
+        $connection->executeStatement(...sql_arguments());
+        $connection->executeStatement('DROP TABLE unbound', ...sql_arguments());
+    }
+}
+
+class LiteralMigration extends \Shopware\Core\Framework\Migration\MigrationStep
+{
+    public function getCreationTimestamp(): int { return 20260101001003; }
+    public function update(\Doctrine\DBAL\Connection $connection): void { $connection->executeStatement(sql: 'CREATE TABLE literal (id INT)'); }
+}
+PHP);
+        try {
+            $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($directory);
+            $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Shopware);
+
+            $routes = array_column($platform->routes, null, 'controller');
+            self::assertSame(['POST'], $routes['Fixture\\PositionalController']['methods']);
+            self::assertSame(['store-api'], $routes['Fixture\\PositionalController']['scope']);
+            self::assertSame(['PATCH'], $routes['Fixture\\NamedController']['methods']);
+            self::assertSame(['api'], $routes['Fixture\\NamedController']['scope']);
+            self::assertSame([], $routes['Fixture\\DynamicMethodsController']['methods']);
+            self::assertNull($routes['Fixture\\DynamicDefaultsController']['scope']);
+
+            $handlers = array_column($platform->scheduledTaskHandlers, null, 'handler_class');
+            self::assertSame('Fixture\\PositionalTask', $handlers['Fixture\\PositionalTaskHandler']['task_class']);
+            self::assertSame('Fixture\\NamedTask', $handlers['Fixture\\NamedTaskHandler']['task_class']);
+            self::assertNull($handlers['Fixture\\PositionalTaskHandler']['service_tag_fact_id']);
+            self::assertNull($handlers['Fixture\\NamedTaskHandler']['service_tag_fact_id']);
+            self::assertArrayNotHasKey('Fixture\\DynamicTaskHandler', $handlers);
+            self::assertNotEmpty(array_values(array_filter($platform->services, static fn (array $service): bool => $service['id'] === 'Fixture\\PositionalTaskHandler'))[0]['tags']);
+
+            $migrations = array_column($platform->migrations, null, 'class');
+            self::assertSame([], $migrations['Fixture\\ReboundMigration']['operation_categories']);
+            self::assertSame([], $migrations['Fixture\\UnpackedMigration']['operation_categories']);
+            self::assertSame(['CREATE'], $migrations['Fixture\\LiteralMigration']['operation_categories']);
+
+            $kinds = array_map(static fn ($item): string => $item->kind, $platform->unresolved);
+            self::assertContains('DYNAMIC_ROUTE_METHODS', $kinds);
+            self::assertContains('DYNAMIC_ROUTE_DEFAULTS', $kinds);
+            self::assertContains('DYNAMIC_ROUTE_SCOPE', $kinds);
+            self::assertContains('DYNAMIC_SCHEDULED_TASK_HANDLER', $kinds);
+            self::assertContains('AMBIGUOUS_MIGRATION_CONNECTION_BINDING', $kinds);
+            self::assertContains('UNSUPPORTED_MIGRATION_DATABASE_OPERATION', $kinds);
+            self::assertNotEmpty($platform->unresolved);
+
+            $report = new AdvancedPlatformReport($directory, $source, $platform);
+            self::assertSame('PARTIAL', $report->toArray()['analysis']['status']);
+            $json = (new JsonReportRenderer())->render($report);
+            $schema = json_decode(file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v4.schema.json'), flags: JSON_THROW_ON_ERROR);
+            self::assertTrue((new Validator())->validate(json_decode($json, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
     public function testClassLevelRoutesMayDeclareScopeWithoutPathAndDynamicValuesRemainVisible(): void
     {
         $directory = $this->temporaryDirectory();

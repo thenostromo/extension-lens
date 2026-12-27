@@ -97,19 +97,28 @@ final class YamlServiceAnalyzer
                         $abstract = null;
                     }
                 }
-                $class = $definition['class'] ?? ($this->isFqcn($id) ? ltrim($id, '\\') : null);
-                if ($class !== null && (!is_string($class) || !$this->literal($class))) {
+                $classProvided = array_key_exists('class', $definition);
+                $class = $classProvided ? $definition['class'] : ($this->isFqcn($id) ? ltrim($id, '\\') : null);
+                if ($classProvided && (!is_string($class) || !$this->literal($class))) {
                     $context->addUnresolved('DYNAMIC_YAML_SERVICE_CLASS', $file, 1, 'Service class must be a literal class name.');
                     $class = null;
                 }
+                $aliasProvided = array_key_exists('alias', $definition);
                 $alias = $definition['alias'] ?? null;
                 if (is_string($alias) && $alias !== '') {
                     $this->appendAlias($id, $alias, $file, $context, $services);
                     continue;
                 }
+                if ($aliasProvided) {
+                    $context->addUnresolved('DYNAMIC_YAML_SERVICE_ALIAS', $file, 1, 'Alias target must be a literal service ID.');
+                }
                 $arguments = $this->arguments($definition['arguments'] ?? [], $file, $context);
-                $autowire = $this->boolean($definition['autowire'] ?? $defaults['autowire'] ?? null, $file, $context, 'autowire');
-                $autoconfigure = $this->boolean($definition['autoconfigure'] ?? $defaults['autoconfigure'] ?? null, $file, $context, 'autoconfigure');
+                $autowireProvided = array_key_exists('autowire', $definition) || array_key_exists('autowire', $defaults);
+                $autoconfigureProvided = array_key_exists('autoconfigure', $definition) || array_key_exists('autoconfigure', $defaults);
+                $autowireRaw = array_key_exists('autowire', $definition) ? $definition['autowire'] : ($defaults['autowire'] ?? null);
+                $autoconfigureRaw = array_key_exists('autoconfigure', $definition) ? $definition['autoconfigure'] : ($defaults['autoconfigure'] ?? null);
+                $autowire = $this->boolean($autowireRaw, $autowireProvided, $file, $context, 'autowire');
+                $autoconfigure = $this->boolean($autoconfigureRaw, $autoconfigureProvided, $file, $context, 'autoconfigure');
                 $tags = [...$defaultTags, ...$this->tags($definition['tags'] ?? [], $file, $context, $id)];
                 $decorates = $definition['decorates'] ?? null;
                 if ($decorates !== null && (!is_string($decorates) || !$this->literal($decorates))) {
@@ -122,7 +131,7 @@ final class YamlServiceAnalyzer
                     $priority = null;
                 }
                 $kind = $hasFactory ? 'FACTORY' : 'SERVICE';
-                $safeRegistration = !$hasFactory && $abstract === false && $class !== null && $unknownKeys === [];
+                $safeRegistration = !$hasFactory && $abstract === false && $class !== null && !$aliasProvided && $unknownKeys === [];
                 foreach (['resource', 'parent', 'configurator'] as $unsafeKey) {
                     $safeRegistration = $safeRegistration && !array_key_exists($unsafeKey, $definition);
                 }
@@ -261,9 +270,12 @@ final class YamlServiceAnalyzer
         return $tags;
     }
 
-    private function boolean(mixed $value, IndexedFile $file, PlatformAnalysisContext $context, string $name): ?bool
+    private function boolean(mixed $value, bool $provided, IndexedFile $file, PlatformAnalysisContext $context, string $name): ?bool
     {
         if ($value === null) {
+            if ($provided) {
+                $context->addUnresolved('DYNAMIC_YAML_SERVICE_OPTION', $file, 1, 'Service ' . $name . ' must be a boolean literal.');
+            }
             return null;
         }
         if (!is_bool($value)) {

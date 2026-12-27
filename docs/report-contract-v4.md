@@ -30,3 +30,10 @@ Unsupported or ambiguous declarations are represented in `unresolved` and affect
 - Migration operation categories require direct calls on an explicitly typed DBAL connection parameter or property. Calls inside nested closures, first-class callables, dynamic SQL, and unrelated same-named properties do not count as executed operations.
 - DAL field records are limited to resolved Shopware Field classes directly declared in defineFields() or extendFields(); storage and property names are separate nullable values.
 - Report v3 serialization rejects any result containing advanced findings. Contract 4.0.0 remains under review and may still receive corrections before EL-004B acceptance.
+
+## EL-004B-FIX-002 integrity semantics
+
+- An omitted PHP service `class` argument can use an FQCN service ID as the class. An explicit but dynamic, unpacked, or ambiguous `class` argument cannot; the normalized class is null and that declaration cannot establish class-specific registration. Explicit dynamic PHP or YAML `autowire` and `autoconfigure` settings clear inherited static values and remain null.
+- Service tag facts remain attached to their source declarations. Class-specific integration relationships use only a uniquely identified, concrete service declaration with a statically known class; abstract, factory, or unresolved-class declarations do not establish such relationships.
+- Symfony 7.4 `Route` positional arguments follow its constructor: `methods` is position 6 and `schemes` is position 7. `AsMessageHandler::handles` is position 2. Named arguments are matched by parameter name. Dynamic values, unpacking, ambiguous array keys, and unsupported defaults remain unresolved and lower coverage.
+- Reassignment of a typed local DBAL connection parameter invalidates operation attribution for that method. SQL is categorized only when its `sql` argument is a statically known literal; unpacked or ambiguous arguments remain unresolved.

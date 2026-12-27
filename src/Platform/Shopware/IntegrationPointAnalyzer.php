@@ -25,8 +25,14 @@ final class IntegrationPointAnalyzer
         $taskHandlers = [];
         $taskHandlerSources = [];
         foreach ($services as $service) {
+            if (($service['kind'] ?? null) !== 'SERVICE'
+                || !is_string($service['class'] ?? null)
+                || ($service['abstract'] ?? null) !== false
+                || !empty($service['factory'])) {
+                continue;
+            }
             foreach ($service['tags'] as $tag) {
-                $serviceTags[$service['class'] ?? $service['id']][$tag['name']][] = $tag;
+                $serviceTags[$service['class']][$tag['name']][] = $tag;
             }
         }
         $filesByPath = [];
@@ -201,7 +207,7 @@ final class IntegrationPointAnalyzer
                                 continue;
                             }
                             $hasHandlerAttribute = true;
-                            $handles = $this->findArgument($attribute->args, 'handles', 0);
+                            $handles = $this->findArgument($attribute->args, 'handles', 2);
                             if ($handles instanceof Expr\ClassConstFetch && $handles->name instanceof Node\Identifier && strtolower($handles->name->toString()) === 'class' && $handles->class instanceof Node\Name) {
                                 $taskTargets[] = $this->resolved($handles->class);
                             } elseif ($handles !== null) {
@@ -262,7 +268,22 @@ final class IntegrationPointAnalyzer
                                 $methodConnections['variable:' . $parameter->var->name] = true;
                             }
                         }
-                        foreach ($this->nodesOutsideNestedScopes(array_values($method->stmts ?? [])) as $call) {
+                        $methodNodes = array_values($method->stmts ?? []);
+                        $directNodes = iterator_to_array($this->nodesOutsideNestedScopes($methodNodes), false);
+                        $rebound = [];
+                        foreach ($directNodes as $candidate) {
+                            if (($candidate instanceof Expr\Assign || $candidate instanceof Expr\AssignRef || $candidate instanceof Expr\AssignOp)
+                                && $candidate->var instanceof Expr\Variable
+                                && is_string($candidate->var->name)
+                                && isset($methodConnections['variable:' . $candidate->var->name])) {
+                                $rebound[$candidate->var->name] = true;
+                            }
+                        }
+                        foreach (array_keys($rebound) as $variable) {
+                            unset($methodConnections['variable:' . $variable]);
+                            $context->addUnresolved('AMBIGUOUS_MIGRATION_CONNECTION_BINDING', $file, max(1, $method->getStartLine()), 'A typed DBAL parameter is reassigned in this method, so operations are not attributed to it.');
+                        }
+                        foreach ($this->nodesOutsideNestedScopes($methodNodes) as $call) {
                             if (!$call instanceof Expr\MethodCall || $call->isFirstClassCallable() || !$call->name instanceof Node\Identifier || !$this->isConnectionReceiver($call->var, $methodConnections)) {
                                 continue;
                             }
@@ -414,37 +435,73 @@ final class IntegrationPointAnalyzer
     /** @return array{controller: string, method: ?string, name: ?string, path: ?string, methods: list<string>, scope: ?array<mixed>, fact_id: string}|null */
     private function route(Node\Attribute $attribute, string $class, string $method, IndexedFile $file, PlatformAnalysisContext $context): ?array
     {
-        $name = $this->namedOrPositional($attribute->args, 'name', 1);
-        $path = $this->namedOrPositional($attribute->args, 'path', 0);
-        $methods = $this->namedOrPositional($attribute->args, 'methods', 7);
-        $scopeArg = $this->namedOrPositional($attribute->args, 'defaults', 4);
-        $scopeValue = is_array($scopeArg) ? ($scopeArg['_routeScope'] ?? null) : null;
-        $scope = is_array($scopeValue) && array_is_list($scopeValue) && array_filter($scopeValue, static fn (mixed $value): bool => is_string($value) && $value !== '') === $scopeValue ? $scopeValue : null;
-        if ($scopeValue !== null && $scope === null) {
-            $context->addUnresolved('DYNAMIC_ROUTE_SCOPE', $file, max(1, $attribute->getStartLine()), 'Route scope is not a literal string list.');
-        }
-        $pathArgument = $this->findArgument($attribute->args, 'path', 0);
-        $nameArgument = $this->findArgument($attribute->args, 'name', 1);
-        $methodsArgument = $this->findArgument($attribute->args, 'methods', 7);
-        if ($pathArgument !== null && (!is_string($path) || str_contains($path, '%'))) {
-            $context->addUnresolved('DYNAMIC_ROUTE_PATH', $file, max(1, $attribute->getStartLine()), 'Route path is dynamic or unsupported.');
+        $nameResolution = $this->argumentResolution($attribute->args, 'name', 1);
+        $pathResolution = $this->argumentResolution($attribute->args, 'path', 0);
+        $methodsResolution = $this->argumentResolution($attribute->args, 'methods', 6);
+        $defaultsResolution = $this->argumentResolution($attribute->args, 'defaults', 4);
+
+        $nameKnown = false;
+        $name = $nameResolution['status'] === 'RESOLVED' && $nameResolution['expression'] instanceof Expr ? $this->exprValue($nameResolution['expression'], $nameKnown) : null;
+        $pathKnown = false;
+        $path = $pathResolution['status'] === 'RESOLVED' && $pathResolution['expression'] instanceof Expr ? $this->exprValue($pathResolution['expression'], $pathKnown) : null;
+        if ($pathResolution['status'] === 'AMBIGUOUS' || ($pathResolution['status'] === 'RESOLVED' && !$pathKnown)) {
+            $context->addUnresolved('DYNAMIC_ROUTE_PATH', $file, max(1, $attribute->getStartLine()), 'Route path is dynamic or has ambiguous arguments.');
+            $path = null;
+        } elseif ($path !== null && !is_string($path)) {
+            $context->addUnresolved('DYNAMIC_ROUTE_PATH', $file, max(1, $attribute->getStartLine()), 'Route path must be a literal string in the supported subset.');
             $path = null;
         }
-        if ($nameArgument !== null && (!is_string($name) || str_contains($name, '%'))) {
-            $context->addUnresolved('DYNAMIC_ROUTE_NAME', $file, max(1, $attribute->getStartLine()), 'Route name is dynamic or unsupported.');
+        if ($pathResolution['status'] === 'RESOLVED' && is_string($path) && (str_contains($path, '%') || str_contains($path, '$'))) {
+            $context->addUnresolved('DYNAMIC_ROUTE_PATH', $file, max(1, $attribute->getStartLine()), 'Parameterized route paths are not resolved.');
+            $path = null;
+        }
+        if ($nameResolution['status'] === 'AMBIGUOUS' || ($nameResolution['status'] === 'RESOLVED' && !$nameKnown)) {
+            $context->addUnresolved('DYNAMIC_ROUTE_NAME', $file, max(1, $attribute->getStartLine()), 'Route name is dynamic or has ambiguous arguments.');
+            $name = null;
+        } elseif ($name !== null && !is_string($name)) {
+            $context->addUnresolved('DYNAMIC_ROUTE_NAME', $file, max(1, $attribute->getStartLine()), 'Route name must be a literal string in the supported subset.');
             $name = null;
         }
-        if ($methodsArgument !== null && $methods !== null) {
+
+        $methodsKnown = false;
+        $methods = $methodsResolution['status'] === 'RESOLVED' && $methodsResolution['expression'] instanceof Expr ? $this->exprValue($methodsResolution['expression'], $methodsKnown) : [];
+        if ($methodsResolution['status'] === 'AMBIGUOUS' || ($methodsResolution['status'] === 'RESOLVED' && !$methodsKnown)) {
+            $context->addUnresolved('DYNAMIC_ROUTE_METHODS', $file, max(1, $attribute->getStartLine()), 'Route methods are dynamic or have ambiguous arguments.');
+            $methods = [];
+        } elseif ($methodsResolution['status'] === 'RESOLVED') {
             if (is_string($methods)) {
                 $methods = [$methods];
             }
             if (!is_array($methods) || !array_is_list($methods) || array_filter($methods, static fn (mixed $value): bool => !is_string($value) || preg_match('/^[A-Za-z]+$/D', $value) !== 1) !== []) {
                 $context->addUnresolved('DYNAMIC_ROUTE_METHODS', $file, max(1, $attribute->getStartLine()), 'Route methods are not a literal method string or list.');
-                $methods = null;
+                $methods = [];
+            }
+        }
+
+        $defaultsKnown = false;
+        $defaults = $defaultsResolution['status'] === 'RESOLVED' && $defaultsResolution['expression'] instanceof Expr ? $this->exprValue($defaultsResolution['expression'], $defaultsKnown) : [];
+        if ($defaultsResolution['status'] === 'AMBIGUOUS' || ($defaultsResolution['status'] === 'RESOLVED' && (!$defaultsKnown || !is_array($defaults)))) {
+            $context->addUnresolved('DYNAMIC_ROUTE_DEFAULTS', $file, max(1, $attribute->getStartLine()), 'Route defaults are dynamic or have ambiguous arguments.');
+            $defaults = [];
+        }
+        $scope = null;
+        $scopeEntry = $defaultsResolution['status'] === 'RESOLVED'
+            ? $this->arrayEntry($defaultsResolution['expression'], '_routeScope')
+            : ['status' => 'OMITTED', 'value' => null];
+        if ($scopeEntry['status'] === 'AMBIGUOUS') {
+            $context->addUnresolved('DYNAMIC_ROUTE_SCOPE', $file, max(1, $attribute->getStartLine()), 'Route scope is dynamic or has ambiguous defaults.');
+        } elseif ($scopeEntry['status'] === 'RESOLVED') {
+            $scopeValue = $scopeEntry['value'];
+            if (is_string($scopeValue) && $scopeValue !== '') {
+                $scope = [$scopeValue];
+            } elseif (is_array($scopeValue) && array_is_list($scopeValue) && $scopeValue !== [] && array_filter($scopeValue, static fn (mixed $value): bool => !is_string($value) || $value === '') === []) {
+                $scope = $scopeValue;
+            } else {
+                $context->addUnresolved('DYNAMIC_ROUTE_SCOPE', $file, max(1, $attribute->getStartLine()), 'Route scope is dynamic or is not a literal string list.');
             }
         }
         $id = $this->factRecord('ROUTE_DECLARATION', is_string($name) && $name !== '' ? $name : (is_string($path) ? $path : $class), $file, $attribute, ['controller' => $class, 'method' => $method === '' ? null : $method, 'name' => $name, 'path' => $path, 'methods' => $methods, 'scope' => $scope], $context);
-        return $id === null ? null : ['controller' => $class, 'method' => $method === '' ? null : $method, 'name' => is_string($name) ? $name : null, 'path' => is_string($path) ? $path : null, 'methods' => is_array($methods) ? array_values($methods) : [], 'scope' => $scope, 'fact_id' => $id];
+        return $id === null ? null : ['controller' => $class, 'method' => $method === '' ? null : $method, 'name' => is_string($name) ? $name : null, 'path' => is_string($path) ? $path : null, 'methods' => $methods, 'scope' => $scope, 'fact_id' => $id];
     }
 
     /** @param array{routes: list<array<string, mixed>>, route_imports: list<array<string, mixed>>, scheduled_task_handlers: list<array<string, mixed>>, commands: list<array<string, mixed>>, scheduled_tasks: list<array<string, mixed>>, migrations: list<array<string, mixed>>, dal: list<array<string, mixed>>, lifecycle: list<array<string, mixed>>} $result */
@@ -560,19 +617,8 @@ final class IntegrationPointAnalyzer
     /** @param array<int|string, Node\Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder> $arguments */
     private function callArgument(array $arguments, string $name, int $position): ?Expr
     {
-        $nextPosition = 0;
-        foreach ($arguments as $argument) {
-            if (!$argument instanceof Node\Arg) {
-                return null;
-            }
-            if ($argument->name?->toString() === $name || ($argument->name === null && $nextPosition === $position)) {
-                return $argument->value;
-            }
-            if ($argument->name === null) {
-                ++$nextPosition;
-            }
-        }
-        return null;
+        $resolution = $this->argumentResolution($arguments, $name, $position);
+        return $resolution['status'] === 'RESOLVED' ? $resolution['expression'] : null;
     }
 
     /**
@@ -621,55 +667,141 @@ final class IntegrationPointAnalyzer
     {
         return in_array($expected, $parents, true);
     }
-    private function exprValue(Expr $expr): mixed
+    private function exprValue(Expr $expr, bool &$known = false): mixed
     {
+        $known = true;
         if ($expr instanceof Scalar\String_) {
             return $expr->value;
-        } if ($expr instanceof Scalar\LNumber) {
+        }
+        if ($expr instanceof Scalar\LNumber) {
             return $expr->value;
-        } if ($expr instanceof Scalar\DNumber) {
-            return is_finite($expr->value) ? $expr->value : null;
-        } if ($expr instanceof Expr\ConstFetch && in_array(strtolower($expr->name->toString()), ['true', 'false', 'null'], true)) {
+        }
+        if ($expr instanceof Scalar\DNumber) {
+            if (is_finite($expr->value)) {
+                return $expr->value;
+            }
+            $known = false;
+            return null;
+        }
+        if ($expr instanceof Expr\ConstFetch && in_array(strtolower($expr->name->toString()), ['true', 'false', 'null'], true)) {
             return match (strtolower($expr->name->toString())) {
-                'true' => true, 'false' => false, default => null
+                'true' => true,
+                'false' => false,
+                default => null,
             };
-        } if ($expr instanceof Expr\Array_) {
+        }
+        if ($expr instanceof Expr\Array_) {
             $out = [];
+            $nextIndex = 0;
             foreach ($expr->items as $item) {
                 if ($item->unpack) {
-                    return null;
-                } $key = $item->key ? $this->exprValue($item->key) : count($out);
-                $out[$key] = $this->exprValue($item->value);
-            } return $out;
-        } return null;
-    }
-    /** @param list<Node\Arg|Node\VariadicPlaceholder> $args */
-    private function namedOrPositional(array $args, string $name, int $position): mixed
-    {
-        $argument = $this->findArgument($args, $name, $position);
-        return $argument === null ? null : $this->exprValue($argument);
-    }
-
-    /** @param list<Node\Arg|Node\VariadicPlaceholder> $args */
-    private function findArgument(array $args, string $name, int $position): ?Expr
-    {
-        $nextPosition = 0;
-        $found = null;
-        foreach ($args as $arg) {
-            if (!$arg instanceof Node\Arg) {
-                return null;
-            }
-            if ($arg->name?->toString() === $name || ($arg->name === null && $nextPosition === $position)) {
-                if ($found !== null) {
+                    $known = false;
                     return null;
                 }
-                $found = $arg->value;
+                if ($item->key === null) {
+                    $key = $nextIndex++;
+                } else {
+                    $keyKnown = false;
+                    $key = $this->exprValue($item->key, $keyKnown);
+                    if (!$keyKnown || (!is_string($key) && !is_int($key))) {
+                        $known = false;
+                        return null;
+                    }
+                    if ($key === PHP_INT_MAX) {
+                        $known = false;
+                        return null;
+                    }
+                    if (is_int($key) && $key >= $nextIndex) {
+                        $nextIndex = $key + 1;
+                    }
+                }
+                $valueKnown = false;
+                $value = $this->exprValue($item->value, $valueKnown);
+                if (!$valueKnown) {
+                    $known = false;
+                    return null;
+                }
+                $out[$key] = $value;
             }
-            if ($arg->name === null) {
+            return $out;
+        }
+        $known = false;
+        return null;
+    }
+
+    /** @param array<int|string, Node\Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder> $args
+     *  @return array{status: 'OMITTED'|'RESOLVED'|'AMBIGUOUS', expression: ?Expr}
+     */
+    private function argumentResolution(array $args, string $name, int $position): array
+    {
+        $nextPosition = 0;
+        $expression = null;
+        $provided = false;
+        foreach ($args as $argument) {
+            if (!$argument instanceof Node\Arg || $argument->unpack) {
+                return ['status' => 'AMBIGUOUS', 'expression' => null];
+            }
+            $matchesName = $argument->name?->toString() === $name;
+            $matchesPosition = $argument->name === null && $nextPosition === $position;
+            if ($matchesName || $matchesPosition) {
+                if ($provided) {
+                    return ['status' => 'AMBIGUOUS', 'expression' => null];
+                }
+                $provided = true;
+                $expression = $argument->value;
+            }
+            if ($argument->name === null) {
                 ++$nextPosition;
             }
         }
-        return $found;
+        return $provided
+            ? ['status' => 'RESOLVED', 'expression' => $expression]
+            : ['status' => 'OMITTED', 'expression' => null];
+    }
+
+    /** @return array{status: 'OMITTED'|'RESOLVED'|'AMBIGUOUS', value: mixed} */
+    private function arrayEntry(?Expr $expression, string $name): array
+    {
+        if (!$expression instanceof Expr\Array_) {
+            return ['status' => 'AMBIGUOUS', 'value' => null];
+        }
+        $found = false;
+        $value = null;
+        foreach ($expression->items as $item) {
+            if ($item->unpack) {
+                return ['status' => 'AMBIGUOUS', 'value' => null];
+            }
+            if ($item->key === null) {
+                continue;
+            }
+            $keyKnown = false;
+            $key = $this->exprValue($item->key, $keyKnown);
+            if (!$keyKnown || (!is_string($key) && !is_int($key))) {
+                return ['status' => 'AMBIGUOUS', 'value' => null];
+            }
+            if ($key !== $name) {
+                continue;
+            }
+            if ($found) {
+                return ['status' => 'AMBIGUOUS', 'value' => null];
+            }
+            $found = true;
+            $valueKnown = false;
+            $value = $this->exprValue($item->value, $valueKnown);
+            if (!$valueKnown) {
+                return ['status' => 'AMBIGUOUS', 'value' => null];
+            }
+        }
+        return $found
+            ? ['status' => 'RESOLVED', 'value' => $value]
+            : ['status' => 'OMITTED', 'value' => null];
+    }
+
+    /** @param array<int|string, Node\Arg|Node\ArgPlaceholder|Node\VariadicPlaceholder> $args */
+    private function findArgument(array $args, string $name, int $position): ?Expr
+    {
+        $resolution = $this->argumentResolution($args, $name, $position);
+        return $resolution['status'] === 'RESOLVED' ? $resolution['expression'] : null;
     }
     private function literalReturn(?Stmt\ClassMethod $method): mixed
     {
