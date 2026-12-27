@@ -48,7 +48,7 @@ These are deterministic semantic observations derived from direct facts; they ar
 
 - Route declaration `fixture.synthetic.item` at `/item` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store\-api. [F011]
 - Route declaration `fixture.synthetic.xml` at `/fixture/synthetic` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store\-api. [F020]
-- Class-level route defaults include path `/fixture` and scope store\-api; these defaults are not standalone endpoints. [F024]
+- Class-level route declaration on `Fixture\SyntheticIntegration\Controller` with path `/fixture`, scope store\-api; class-level route declarations are not standalone endpoints. [F024]
 - Route import declares resource `../Controller/*.php` (attribute). [F025]
 
 ### Event subscribers

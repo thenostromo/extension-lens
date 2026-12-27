@@ -114,13 +114,36 @@ final class MarkdownReportRendererTest extends TestCase
         self::assertStringContainsString('Route declaration `xml.route` at `/xml/path` (POST) handler unresolved', $xmlMarkdown);
         self::assertStringNotContainsString('Class-level route defaults', $xmlMarkdown);
 
-        $report['facts'][] = ['id' => 'fact-attribute', 'kind' => 'ATTRIBUTE', 'name' => 'Symfony\\Component\\Routing\\Attribute\\Route', 'evidence_id' => 'evidence-attribute'];
+        $report['facts'][] = ['id' => 'fact-attribute', 'kind' => 'ATTRIBUTE', 'name' => 'Symfony\\Component\\Routing\\Attribute\\Route', 'evidence_id' => 'evidence-attribute', 'details' => ['owner_kind' => 'CLASS', 'owner' => 'Fixture\\Controller']];
         $report['evidence'][] = ['id' => 'evidence-attribute', 'path' => 'src/Controller.php', 'start_line' => 3, 'end_line' => 3];
         $report['facts'][0]['evidence_id'] = 'evidence-class-route';
         $report['evidence'][] = ['id' => 'evidence-class-route', 'path' => 'src/Controller.php', 'start_line' => 3, 'end_line' => 3];
         $classMarkdown = (new MarkdownReportRenderer())->renderReport($report);
-        self::assertStringContainsString('Class-level route defaults include path `/xml/path`', $classMarkdown);
-        self::assertStringContainsString('these defaults are not standalone endpoints', $classMarkdown);
+        self::assertStringContainsString('Class-level route declaration on `Fixture\\Controller` named `xml.route` with path `/xml/path`, HTTP methods POST, scope store\\-api', $classMarkdown);
+        self::assertStringContainsString('class-level route declarations are not standalone endpoints', $classMarkdown);
+    }
+
+    public function testClassRouteOwnershipRequiresMatchingAttributeOwnerAndEvidence(): void
+    {
+        $report = $this->report();
+        $report['platform']['selection'] = 'shopware';
+        $report['facts'] = [
+            ['id' => 'fact-route', 'kind' => 'ROUTE_DECLARATION', 'evidence_id' => 'evidence-route'],
+            ['id' => 'fact-attribute', 'kind' => 'ATTRIBUTE', 'name' => 'Symfony\\Component\\Routing\\Attribute\\Route', 'evidence_id' => 'evidence-attribute', 'details' => ['owner_kind' => 'CLASS', 'owner' => 'Fixture\\OtherController']],
+        ];
+        $report['evidence'] = [
+            ['id' => 'evidence-route', 'path' => 'src/Controller.php', 'start_line' => 3, 'end_line' => 3],
+            ['id' => 'evidence-attribute', 'path' => 'src/Controller.php', 'start_line' => 3, 'end_line' => 3],
+        ];
+        $report['platform']['routes'] = [[
+            'controller' => 'Fixture\\Controller', 'method' => null, 'name' => 'fixture.class', 'path' => '/fixture',
+            'methods' => ['GET'], 'scope' => ['store-api'], 'fact_id' => 'fact-route',
+        ]];
+
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('Route declaration `fixture.class` at `/fixture` (GET) handler unresolved', $markdown);
+        self::assertStringNotContainsString('Class-level route declaration', $markdown);
     }
 
     public function testDalRepositoryOperationsAndServiceAttributesRemainDistinct(): void
@@ -172,6 +195,18 @@ final class MarkdownReportRendererTest extends TestCase
         self::assertStringContainsString('Semantic capability analysis was not performed for this report.', $markdown);
         self::assertStringContainsString('no relationship absence is implied', $markdown);
         self::assertStringNotContainsString('No supported findings were reported in this analyzed area.', $markdown);
+    }
+
+    public function testIncompleteAutoDetectionDoesNotClaimPlatformAnalysisWasSkipped(): void
+    {
+        $report = $this->report();
+        $report['platform']['selection'] = 'auto';
+        $report['platform']['detection'] = ['status' => 'INCOMPLETE', 'indicators' => [], 'coverage_complete' => true];
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('Auto detection was incomplete; platform analysis availability is uncertain', $markdown);
+        self::assertStringContainsString('coverage is uncertain because auto detection was incomplete', $markdown);
+        self::assertStringNotContainsString('Shopware-specific integration points were not analyzed because auto detection skipped', $markdown);
     }
 
     public function testCommonMarkFormattingAndAutolinkInputsStayLiteral(): void

@@ -44,7 +44,7 @@ final class AnalyzeCommandTest extends TestCase
         self::assertStringContainsString('Fact `' . $dependencyFactId . '`; evidence `' . $dependencyFact['evidence_id'] . '`', $display);
         self::assertStringContainsString('`' . $dependencyEvidence['path'] . '`:' . $dependencyEvidence['start_line'], $display);
         self::assertStringContainsString('DYNAMIC\\_DAL\\_ENTITY\\_NAME', $display);
-        self::assertStringContainsString('these defaults are not standalone endpoints', $display);
+        self::assertStringContainsString('class-level route declarations are not standalone endpoints', $display);
         self::assertStringContainsString('No database operation category was statically classified', $display);
         self::assertStringContainsString('abstract=no, autowire=unknown, autoconfigure=unknown', $display);
         self::assertStringContainsString('source format XML', $display);

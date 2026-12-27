@@ -64,13 +64,18 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $platformSelection = $platform['selection'] ?? 'auto';
         $detection = $platform['detection'] ?? [];
         $platformPerformed = $platformSelection === 'shopware'
-            || ($platformSelection === 'auto' && (($detection['indicators'] ?? []) !== [] || ($detection['coverage_complete'] ?? true) !== true));
+            || ($platformSelection === 'auto' && (($detection['indicators'] ?? []) !== [] || ($detection['status'] ?? null) === 'CONFIRMED'));
+        $platformDetectionUncertain = $platformSelection === 'auto'
+            && !$platformPerformed
+            && (($detection['status'] ?? null) !== 'ABSENT' || ($detection['coverage_complete'] ?? false) !== true);
         $platformState = match ($platformSelection) {
             'none' => 'Disabled by --platform=none.',
             'shopware' => 'Shopware analysis was explicitly requested.',
             default => $platformPerformed
                 ? 'Auto detection selected the Shopware analyzer.'
-                : 'Auto detection found no Shopware indicators; platform analysis was skipped.',
+                : ($platformDetectionUncertain
+                    ? 'Auto detection was incomplete; platform analysis availability is uncertain because indicators may be unavailable or omitted by limits.'
+                    : 'Auto detection found no Shopware indicators; platform analysis was skipped.'),
         };
         $this->pair($lines, 'Platform analysis', $platformState);
 
@@ -96,7 +101,9 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         if ($platformSelection === 'none') {
             $lines[] = 'Shopware-specific integration points were not analyzed because platform analysis was disabled.';
         } elseif (!$platformPerformed) {
-            $lines[] = 'Shopware-specific integration points were not analyzed because auto detection skipped the platform analyzer.';
+            $lines[] = $platformDetectionUncertain
+                ? 'Shopware-specific integration point coverage is uncertain because auto detection was incomplete; an empty indicator list does not establish that platform analysis was skipped.'
+                : 'Shopware-specific integration points were not analyzed because auto detection skipped the platform analyzer.';
         } else {
             $this->integrationSections($lines, $platform);
         }
@@ -212,15 +219,22 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             }
         }
         if ($kind === 'routes') {
-            if (($item['method'] ?? null) === null && $this->isConfirmedClassRoute($item)) {
-                $text = 'Class-level route defaults';
+            $classOwner = ($item['method'] ?? null) === null ? $this->confirmedClassRouteOwner($item) : null;
+            if ($classOwner !== null) {
+                $text = 'Class-level route declaration on ' . self::code($classOwner);
+                if (is_string($item['name'] ?? null)) {
+                    $text .= ' named ' . self::code($item['name']);
+                }
                 if (is_string($item['path'] ?? null)) {
-                    $text .= ' include path ' . self::code($item['path']);
+                    $text .= ' with path ' . self::code($item['path']);
+                }
+                if (is_array($item['methods'] ?? null) && $item['methods'] !== []) {
+                    $text .= ', HTTP methods ' . self::text(implode(', ', $item['methods']));
                 }
                 if (is_array($item['scope'] ?? null) && $item['scope'] !== []) {
-                    $text .= ' and scope ' . self::text(implode(', ', $item['scope']));
+                    $text .= ', scope ' . self::text(implode(', ', $item['scope']));
                 }
-                $text .= '; these defaults are not standalone endpoints.';
+                $text .= '; class-level route declarations are not standalone endpoints.';
                 return $text . self::refs(array_values(array_filter($factIds, 'is_string')));
             }
             $text = 'Route declaration';
@@ -368,13 +382,13 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     }
 
     /** @param array<string, mixed> $route */
-    private function isConfirmedClassRoute(array $route): bool
+    private function confirmedClassRouteOwner(array $route): ?string
     {
         $factId = $route['fact_id'] ?? null;
         $fact = is_string($factId) ? ($this->facts[$factId] ?? null) : null;
         $routeEvidence = is_array($fact) ? ($this->evidence[$fact['evidence_id'] ?? ''] ?? null) : null;
         if (!is_array($routeEvidence) || !is_string($routeEvidence['path'] ?? null) || !str_ends_with(strtolower($routeEvidence['path']), '.php')) {
-            return false;
+            return null;
         }
         foreach ($this->facts as $candidate) {
             if (($candidate['kind'] ?? null) !== 'ATTRIBUTE' || !is_string($candidate['name'] ?? null)
@@ -385,16 +399,24 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             if (!is_array($candidateEvidence) || ($candidateEvidence['path'] ?? null) !== $routeEvidence['path']) {
                 continue;
             }
+            $details = is_array($candidate['details'] ?? null) ? $candidate['details'] : [];
+            $owner = $details['owner'] ?? null;
+            if (($details['owner_kind'] ?? null) !== 'CLASS' || !is_string($owner) || $owner === '') {
+                continue;
+            }
+            if (is_string($route['controller'] ?? null) && $route['controller'] !== '' && ltrim($route['controller'], '\\') !== ltrim($owner, '\\')) {
+                continue;
+            }
             $start = $routeEvidence['start_line'] ?? null;
             $end = $routeEvidence['end_line'] ?? null;
             $attributeStart = $candidateEvidence['start_line'] ?? null;
             $attributeEnd = $candidateEvidence['end_line'] ?? null;
             if (is_int($start) && is_int($end) && is_int($attributeStart) && is_int($attributeEnd)
                 && $start <= $attributeEnd && $attributeStart <= $end) {
-                return true;
+                return ltrim($owner, '\\');
             }
         }
-        return false;
+        return null;
     }
 
     /** @param list<string> $lines @param mixed $coverage */
