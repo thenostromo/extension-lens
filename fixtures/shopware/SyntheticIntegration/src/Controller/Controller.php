@@ -10,7 +10,12 @@ use Symfony\Component\Routing\Attribute\Route;
 final class Controller
 {
     #[Route('/item', name: 'fixture.synthetic.item', methods: ['GET'], defaults: ['_routeScope' => ['store-api']])]
-    public function show(): void
+    public function show(string $id): void
     {
+        if ($id === '') {
+            return;
+        }
+
+        $this->repository->search($id);
     }
 }

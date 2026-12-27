@@ -29,6 +29,11 @@ final readonly class AiReport
             (new AiResponseValidator())->validate($this->ai->response, $this->ai->context);
             $directFactIds = array_fill_keys(array_column($report['facts'], 'id'), true);
             $directEvidenceIds = array_fill_keys(array_column($report['evidence'], 'id'), true);
+            foreach ($this->ai->context->selectedFiles as $excerpt) {
+                if (isset($directEvidenceIds[$excerpt['original_evidence_id']])) {
+                    $directEvidenceIds[$excerpt['excerpt_id']] = true;
+                }
+            }
             foreach ([...$this->ai->response->observations, ...$this->ai->response->unknowns] as $record) {
                 foreach ([...$record->factIds, ...$record->evidenceIds] as $id) {
                     if (!isset($directFactIds[$id]) && !isset($directEvidenceIds[$id])) {
@@ -44,15 +49,21 @@ final readonly class AiReport
         if ($this->ai->status === 'PREVIEW' && ($this->ai->transmissionAuthorized || $this->ai->providerRequestAttempted)) {
             throw new LogicException('AI context preview cannot authorize or attempt transmission.');
         }
-        if (in_array($this->ai->status, ['COMPLETE', 'PARTIAL', 'FAILED'], true) && (!$this->ai->transmissionAuthorized || !$this->ai->providerRequestAttempted)) {
-            throw new LogicException('AI provider analysis requires recorded explicit transmission authorization.');
+        if (in_array($this->ai->status, ['COMPLETE', 'PARTIAL'], true) && (!$this->ai->transmissionAuthorized || !$this->ai->providerRequestAttempted)) {
+            throw new LogicException('Successful AI provider analysis requires recorded explicit authorization and request attempt.');
+        }
+        if ($this->ai->status === 'FAILED' && !$this->ai->transmissionAuthorized) {
+            throw new LogicException('AI provider failure requires recorded explicit authorization.');
         }
         $report['schema_version'] = '6.0.0';
         $report['analysis']['stage'] = 'AI_SEMANTIC_ANALYSIS';
         $report['analysis']['upstream_status'] = $report['analysis']['status'];
-        if ($this->ai->status === 'FAILED' && $report['analysis']['status'] !== AnalysisStatus::NotAnalyzed->value) {
+        if (in_array($this->ai->status, ['FAILED', 'PARTIAL'], true) && $report['analysis']['status'] !== AnalysisStatus::NotAnalyzed->value) {
             $report['analysis']['status'] = AnalysisStatus::Partial->value;
-            $report['analysis']['message'] = 'AI interpretation failed; validated upstream findings are preserved.';
+            $report['analysis']['message'] = $this->ai->status === 'FAILED' ? 'AI interpretation failed; validated upstream findings are preserved.' : 'AI context or upstream analysis was partial; validated upstream findings are preserved.';
+        } elseif ($this->ai->status === 'NOT_ANALYZED' && $report['analysis']['status'] !== AnalysisStatus::NotAnalyzed->value) {
+            $report['analysis']['status'] = AnalysisStatus::Partial->value;
+            $report['analysis']['message'] = 'No useful AI interpretation context was available; validated upstream findings are preserved.';
         }
         $report['ai'] = $this->ai->toArray();
         return $report;

@@ -9,6 +9,7 @@
 
 - Add an explicit opt-in AI interpretation pipeline with bounded facts-only and selected-source context, offline preview, response evidence validation, and draft report contract 6.0.0.
 - Add an optional OpenAI Responses API adapter without an AI SDK; automated tests use deterministic fake output and mocked HTTP transport.
+- Add inspectable sanitized context preview, sensitive directory and credential filtering, explicit excerpt identities/ranges, relationship-backed method implementation selection, output-token bounds, and accurate request-attempt and AI coverage status.
 
 ## Previous — EL-004B
 

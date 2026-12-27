@@ -103,6 +103,52 @@ final class AnalyzeCommandTest extends TestCase
         self::assertTrue((new Validator())->validate(json_decode($display, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
     }
 
+    public function testInspectableAiPreviewIncludesTheExactSanitizedContextWithoutContactingProvider(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+        $exitCode = $tester->run([
+            'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration',
+            '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+            '--ai-context' => 'selected-source', '--ai-preview' => true, '--ai-preview-context' => true,
+        ]);
+        $display = $tester->getDisplay();
+        $report = json_decode($display, true, flags: JSON_THROW_ON_ERROR);
+        $preview = $report['ai']['preview_context'];
+        $schema = json_decode(file_get_contents(__DIR__ . '/../../docs/schemas/report-v6.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame(0, $exitCode);
+        self::assertSame(hash('sha256', $preview['context_json']), $preview['sha256']);
+        self::assertSame($preview['context_bytes'], strlen($preview['context_json']));
+        self::assertNotEmpty($preview['selected_fact_ids']);
+        self::assertNotEmpty($preview['selected_excerpts']);
+        self::assertSame(2048, $preview['limits']['max_output_tokens']);
+        self::assertSame(32768, $preview['limits']['max_provider_request_bytes']);
+        self::assertStringContainsString('$this->repository->search($id)', $display);
+        self::assertTrue((new Validator())->validate(json_decode($display, flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+    }
+
+    public function testUnavailableUpstreamProducesSchemaValidNotAnalyzedAiReportWithoutProvider(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+        $target = sys_get_temp_dir() . '/extension-lens-ai-empty-' . bin2hex(random_bytes(5));
+        mkdir($target);
+        $exitCode = $tester->run([
+            'command' => 'analyze', 'target' => $target,
+            '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model',
+            '--allow-ai-transmission' => true,
+        ]);
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        rmdir($target);
+        $schema = json_decode(file_get_contents(__DIR__ . '/../../docs/schemas/report-v6.schema.json'), flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame(3, $exitCode);
+        self::assertSame('NOT_ANALYZED', $report['analysis']['upstream_status']);
+        self::assertSame('NOT_ANALYZED', $report['ai']['status']);
+        self::assertFalse($report['ai']['transmission']['attempted']);
+        self::assertSame([], $report['ai']['observations']);
+        self::assertTrue((new Validator())->validate(json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR), $schema)->isValid());
+    }
+
     public function testExplicitAuthorizedAiRequestUsesFakeProviderAndKeepsInterpretationSeparate(): void
     {
         $previousKey = getenv('OPENAI_API_KEY');

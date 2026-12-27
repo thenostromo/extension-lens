@@ -18,17 +18,19 @@ final readonly class AiAnalysisResult
         public array $limitations,
         public bool $transmissionAuthorized,
         public bool $providerRequestAttempted,
+        public bool $inspectablePreview = false,
     ) {
     }
 
-    /** @return array{status: string, provider: string, model: string, context_coverage: array{mode: ?string, context_bytes: int, selected_files: list<array{path: string, start_line: int, end_line: int, evidence_id: string, bytes: int}>, fact_count: int, evidence_count: int, limitations: list<string>}, observations: list<array{id: string, category: string, title: string, description: string, supporting_fact_ids: list<string>, source_evidence_ids: list<string>, limitations: list<string>}>, unknowns: list<array{id: string, question: string, reason: string, supporting_fact_ids: list<string>, source_evidence_ids: list<string>}>, limitations: list<string>, error_code: ?string, transmission: array{authorized: bool, attempted: bool}} */
+    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [
             'status' => $this->status,
             'provider' => $this->provider,
             'model' => $this->model,
-            'context_coverage' => $this->context === null ? ['mode' => null, 'context_bytes' => 0, 'selected_files' => [], 'fact_count' => 0, 'evidence_count' => 0, 'limitations' => []] : $this->context->preview(),
+            'context_coverage' => $this->context === null ? ['mode' => null, 'context_bytes' => 0, 'context_sha256' => hash('sha256', ''), 'truncated' => false, 'selected_files' => [], 'selected_fact_ids' => [], 'fact_count' => 0, 'evidence_count' => 0, 'limitations' => []] : $this->context->preview(),
+            'preview_context' => $this->inspectablePreview && $this->context !== null ? $this->context->inspectablePreview() : null,
             'observations' => $this->response === null ? [] : array_map(static fn (AiObservation $item): array => $item->toArray(), $this->response->observations),
             'unknowns' => $this->response === null ? [] : array_map(static fn (AiUnknown $item): array => $item->toArray(), $this->response->unknowns),
             'limitations' => array_values(array_unique([...$this->limitations, ...($this->context === null ? [] : $this->context->limitations)])),

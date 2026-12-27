@@ -22,13 +22,14 @@ final class AiProviderTest extends TestCase
         $response = json_encode(['status' => 'completed', 'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => $output]]]]], JSON_THROW_ON_ERROR);
         $transport = new QueueHttpTransport(new HttpResponse(200, $response));
         $provider = new OpenAiProvider($transport, 'sk-test-secret-do-not-copy');
-        $request = new AiRequest('fixture-model', new AiContext(AiContextMode::FactsOnly, '{"facts":[]}', [], [$factId], [], []));
+        $request = new AiRequest('fixture-model', new AiContext(AiContextMode::FactsOnly, '{"facts":[]}', [], [$factId], [], []), maxOutputTokens: 512);
 
         $parsed = $provider->interpret($request);
         self::assertCount(1, $parsed->observations);
         self::assertSame('https://api.openai.com/v1/responses', $transport->calls[0]['url']);
         self::assertStringNotContainsString('sk-test-secret-do-not-copy', $transport->calls[0]['body']);
         $payload = json_decode($transport->calls[0]['body'], true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(512, $payload['max_output_tokens']);
         self::assertFalse($payload['store']);
         self::assertSame([], $payload['tools']);
         self::assertSame('json_schema', $payload['text']['format']['type']);
@@ -53,10 +54,11 @@ final class AiProviderTest extends TestCase
         $transport = new QueueHttpTransport(new HttpResponse(200, '{}'));
         $provider = new OpenAiProvider($transport, 'fixture-key');
         try {
-            $provider->interpret(new AiRequest('fixture-model', new AiContext(AiContextMode::FactsOnly, str_repeat('x', 500), [], [], [], []), 128));
+            $provider->interpret(new AiRequest('fixture-model', new AiContext(AiContextMode::FactsOnly, str_repeat('x', 500), [], [], [], []), 128, 99));
             self::fail('Expected request size validation failure.');
         } catch (AiProviderException $exception) {
             self::assertSame('REQUEST_LIMIT', $exception->failureCode);
+            self::assertFalse($exception->requestAttempted);
         }
         self::assertSame([], $transport->calls);
     }

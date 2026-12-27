@@ -28,10 +28,14 @@ final readonly class OpenAiProvider implements AiProviderInterface
     public function interpret(AiRequest $request): AiResponse
     {
         if (trim($request->model) === '' || strlen($request->model) > 128 || preg_match('/[\x00-\x1F\x7F]/', $request->model) === 1) {
-            throw new AiProviderException('INVALID_MODEL');
+            throw new AiProviderException('INVALID_MODEL', false);
+        }
+        if ($request->maxOutputTokens < 1 || $request->maxOutputTokens > 16384) {
+            throw new AiProviderException('INVALID_OUTPUT_LIMIT', false);
         }
         $payload = [
             'model' => $request->model,
+            'max_output_tokens' => $request->maxOutputTokens,
             'store' => false,
             'tools' => [],
             'input' => [
@@ -43,10 +47,10 @@ final readonly class OpenAiProvider implements AiProviderInterface
         try {
             $body = json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         } catch (JsonException) {
-            throw new AiProviderException('REQUEST_ENCODING');
+            throw new AiProviderException('REQUEST_ENCODING', false);
         }
         if (strlen($body) > $request->maxRequestBytes) {
-            throw new AiProviderException('REQUEST_LIMIT');
+            throw new AiProviderException('REQUEST_LIMIT', false);
         }
         $response = $this->transport->post(self::ENDPOINT, ['Authorization' => 'Bearer ' . $this->apiKey, 'Content-Type' => 'application/json'], $body, self::TIMEOUT_SECONDS, self::MAX_RESPONSE_BYTES);
         if (strlen($response->body) > self::MAX_RESPONSE_BYTES) {

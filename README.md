@@ -28,7 +28,7 @@ Deterministic semantic observations are opt-in with `--semantic=static`; the def
 ./bin/extension-lens analyze ./plugin --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-context=facts-only --ai-preview
 ```
 
-AI transmission is opt-in and requires `--allow-ai-transmission` plus `OPENAI_API_KEY`. Review the offline context preview before sending proprietary source. AI output is an interpretation and may be incorrect; see [report contract 6.0.0](docs/report-contract-v6.md) for the context and privacy limits.
+AI transmission is opt-in and requires `--allow-ai-transmission` plus `OPENAI_API_KEY`. `--ai-preview` shows metadata only; add `--ai-preview-context` to inspect the exact sanitized provider context without credentials or network access. Review detailed preview output before sending proprietary source. AI output is an interpretation and may be incorrect; see [report contract 6.0.0](docs/report-contract-v6.md) for context selection and privacy limits.
 
 Scanner exclusions, limits, coverage, and the precise report fields are documented in [report contract v2](docs/report-contract-v2.md) and [report contract v3](docs/report-contract-v3.md). Version 3 documents platform detection, plugin metadata, XML service/configuration declarations, subscriber registrations, evidence, and unresolved static constructs.
 
@@ -56,7 +56,7 @@ See [architecture](docs/architecture.md), the [report contract](docs/report-cont
 
 ## Scope
 
-EL-004B reports a bounded static subset of XML, YAML, and PHP service configuration plus routes, commands, scheduled tasks, migrations, DAL declarations, and plugin lifecycle overrides. It does not execute target code, instantiate a container, prove runtime registration or compatibility, infer effective configuration values, or interpret business logic. AI and QA scenario generation remain out of scope. ExtensionLens complements code quality tools and does not replace them.
+EL-004B reports a bounded static subset of XML, YAML, and PHP service configuration plus routes, commands, scheduled tasks, migrations, DAL declarations, and plugin lifecycle overrides. It does not execute target code, instantiate a container, prove runtime registration or compatibility, infer effective configuration values, or interpret business logic. Draft EL-005B adds opt-in AI interpretation; it does not verify runtime behavior or generate QA scenarios. ExtensionLens complements code quality tools and does not replace them.
 
 ## License
 

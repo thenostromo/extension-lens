@@ -53,7 +53,41 @@ final readonly class AiContextBuilder
             }
             return true;
         }));
-        usort($facts, static function (array $left, array $right): int {
+        $semantic = is_array($report['semantic'] ?? null) ? $report['semantic'] : [];
+        $methodTargets = [];
+        foreach (is_array($semantic['relationships'] ?? null) ? $semantic['relationships'] : [] as $relationship) {
+            if (!is_array($relationship)) {
+                continue;
+            }
+            foreach (['from', 'to'] as $side) {
+                if (is_string($relationship[$side] ?? null) && str_contains($relationship[$side], '::')) {
+                    $methodTargets[$relationship[$side]] = true;
+                }
+            }
+        }
+        foreach (is_array($semantic['capabilities'] ?? null) ? $semantic['capabilities'] : [] as $capability) {
+            if (!is_array($capability)) {
+                continue;
+            }
+            foreach (is_array($capability['related_components'] ?? null) ? $capability['related_components'] : [] as $component) {
+                if (is_string($component) && str_contains($component, '::')) {
+                    $methodTargets[$component] = true;
+                }
+            }
+        }
+        usort($facts, static function (array $left, array $right) use ($methodTargets): int {
+            $methodRank = static function (array $fact) use ($methodTargets): int {
+                $details = $fact['details'] ?? null;
+                if ($details instanceof \stdClass) {
+                    $details = (array) $details;
+                }
+                if (strtoupper((string) ($fact['kind'] ?? '')) !== 'METHOD' || !is_array($details)) {
+                    return 2;
+                }
+                $owner = $details['owner'] ?? null;
+                $name = $fact['name'] ?? null;
+                return is_string($owner) && is_string($name) && isset($methodTargets[$owner . '::' . $name]) ? 0 : 2;
+            };
             $rank = static fn (array $fact): int => match (strtoupper((string) ($fact['kind'] ?? ''))) {
                 'ROUTE_DECLARATION', 'EVENT_SUBSCRIBER_IMPLEMENTATION', 'EVENT_SUBSCRIPTION_DECLARATION',
                 'COMMAND_DECLARATION', 'SCHEDULED_TASK_DECLARATION', 'SCHEDULED_TASK_HANDLER_DECLARATION' => 0,
@@ -61,7 +95,8 @@ final readonly class AiContextBuilder
                 'DAL_ENTITY_DEFINITION', 'DAL_ENTITY_EXTENSION', 'DAL_FIELD_DECLARATION', 'PLUGIN_LIFECYCLE_OVERRIDE' => 1,
                 default => 2,
             };
-            return ($rank($left) <=> $rank($right))
+            return ($methodRank($left) <=> $methodRank($right))
+                ?: ($rank($left) <=> $rank($right))
                 ?: strcmp((string) ($left['name'] ?? ''), (string) ($right['name'] ?? ''))
                 ?: strcmp((string) ($left['id'] ?? ''), (string) ($right['id'] ?? ''));
         });
@@ -83,7 +118,6 @@ final readonly class AiContextBuilder
         }
         $factIds = array_map(static fn (array $fact): string => $fact['id'], $selectedFacts);
         $factIdSet = array_fill_keys($factIds, true);
-        $semantic = is_array($report['semantic'] ?? null) ? $report['semantic'] : [];
         $selectedSemantic = [];
         foreach (['capabilities', 'relationships'] as $group) {
             $records = array_values(array_filter($semantic[$group] ?? [], static fn (mixed $record): bool => is_array($record)
@@ -139,6 +173,19 @@ final readonly class AiContextBuilder
                 $candidates[$fact['evidence_id']] = $item;
             }
             foreach ($candidates as $evidenceId => $item) {
+                $overlaps = false;
+                foreach ($selectedFiles as $selectedFile) {
+                    if ($selectedFile['path'] === $item['path']
+                        && $item['start_line'] <= $selectedFile['original_end_line']
+                        && $item['end_line'] >= $selectedFile['original_start_line']) {
+                        $overlaps = true;
+                        break;
+                    }
+                }
+                if ($overlaps) {
+                    $limitations[] = 'An overlapping source excerpt was omitted in favor of a more relevant selected range.';
+                    continue;
+                }
                 if (count($selectedFiles) >= $this->limits->maxExcerpts) {
                     $limitations[] = 'Source excerpts were truncated by the configured excerpt count limit.';
                     break;
@@ -160,17 +207,22 @@ final readonly class AiContextBuilder
                     $limitations[] = 'A source excerpt with invalid UTF-8 was excluded.';
                     continue;
                 }
+                $wasRedacted = $excerpt !== $this->excerpt($file->sourceBytes(), $item['start_line'], $item['end_line']);
                 $originalLength = strlen($excerpt);
+                $truncated = false;
                 if ($originalLength > $this->limits->maxExcerptBytes) {
                     $excerpt = substr($excerpt, 0, $this->limits->maxExcerptBytes);
                     while ($excerpt !== '' && preg_match('//u', $excerpt) !== 1) {
                         $excerpt = substr($excerpt, 0, -1);
                     }
+                    $truncated = true;
                 }
                 if (strlen($excerpt) < $originalLength) {
                     $limitations[] = 'One or more source excerpts were truncated by the per-excerpt byte limit.';
                 }
-                $entry = ['evidence_id' => $evidenceId, 'path' => $item['path'], 'start_line' => $item['start_line'], 'end_line' => $item['end_line'], 'text' => $excerpt];
+                $selectedEndLine = $item['start_line'] + substr_count($excerpt, "\n");
+                $excerptId = 'excerpt-' . substr(hash('sha256', $evidenceId . "\0" . $item['path'] . "\0" . $item['start_line'] . "\0" . $selectedEndLine . "\0" . $excerpt), 0, 40);
+                $entry = ['excerpt_id' => $excerptId, 'original_evidence_id' => $evidenceId, 'path' => $item['path'], 'original_start_line' => $item['start_line'], 'original_end_line' => $item['end_line'], 'selected_start_line' => $item['start_line'], 'selected_end_line' => $selectedEndLine, 'redacted' => $wasRedacted, 'truncated' => $truncated, 'bytes' => strlen($excerpt), 'text' => $excerpt];
                 $candidate = $payload;
                 $candidate['source_excerpts'][] = $entry;
                 if (strlen($this->encode($candidate)) > $this->limits->maxRequestBytes) {
@@ -178,8 +230,8 @@ final readonly class AiContextBuilder
                     break;
                 }
                 $payload = $candidate;
-                $evidenceIds[] = $evidenceId;
-                $selectedFiles[] = ['path' => $item['path'], 'start_line' => $item['start_line'], 'end_line' => $item['end_line'], 'evidence_id' => $evidenceId, 'bytes' => strlen($excerpt)];
+                $evidenceIds[] = $excerptId;
+                $selectedFiles[] = ['excerpt_id' => $excerptId, 'original_evidence_id' => $evidenceId, 'path' => $item['path'], 'original_start_line' => $item['start_line'], 'original_end_line' => $item['end_line'], 'selected_start_line' => $item['start_line'], 'selected_end_line' => $selectedEndLine, 'redacted' => $wasRedacted, 'truncated' => $truncated, 'bytes' => strlen($excerpt)];
             }
         }
         if ($mode === AiContextMode::FactsOnly) {
@@ -189,7 +241,7 @@ final readonly class AiContextBuilder
         if (strlen($json) > $this->limits->maxRequestBytes) {
             throw new LogicException('AI context exceeded its configured total request size limit.');
         }
-        return new AiContext($mode, $json, $selectedFiles, $factIds, $evidenceIds, array_values(array_unique($limitations)));
+        return new AiContext($mode, $json, $selectedFiles, $factIds, $evidenceIds, array_values(array_unique($limitations)), $this->limits);
     }
 
     /**
@@ -199,6 +251,10 @@ final readonly class AiContextBuilder
     private function sanitize(array $value): array
     {
         foreach ($value as $key => $item) {
+            if (is_string($key) && preg_match('/(?:api[_-]?key|token|password|secret|authorization|private[_-]?key)/i', $key) === 1) {
+                $value[$key] = '[REDACTED]';
+                continue;
+            }
             if (is_string($item)) {
                 $value[$key] = $this->redact($item);
             } elseif (is_array($item)) {
@@ -212,19 +268,27 @@ final readonly class AiContextBuilder
 
     private function sensitivePath(string $path): bool
     {
-        return preg_match('~(?:^|/)(?:\.env(?:\.[^/]*)?|\.netrc|\.npmrc|secrets?[^/]*|credentials?[^/]*|auth\.json|id_(?:rsa|ed25519)|[^/]*private[-_]?key[^/]*|[^/]*\.(?:pem|p12|pfx))$~i', $path) === 1;
+        return preg_match('~(?:^|/)(?:(?:\.env(?:\.[^/]*)?|\.netrc|\.npmrc|auth\.json|id_(?:rsa|ed25519)|[^/]*private[-_]?key[^/]*|[^/]*\.(?:pem|p12|pfx))|(?:secrets?|credentials?)[^/]*(?:/|$)|(?:private|\.ssh|certificates?)(?:/|$))~i', $path) === 1;
     }
 
     private function redact(string $value): string
     {
+        if (preg_match('//u', $value) !== 1) {
+            $encoded = json_encode($value, JSON_INVALID_UTF8_SUBSTITUTE);
+            $decoded = is_string($encoded) ? json_decode($encoded) : null;
+            $value = is_string($decoded) ? $decoded : '[INVALID UTF-8 OMITTED]';
+        }
         if (preg_match('/^(?:fact|ev|cap|rel|ai|unknown)-[a-f0-9]{40,64}$/', $value) === 1) {
             return $value;
         }
         $patterns = [
-            '~\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret)\b(\s*[:=]\s*)(["\']?)[^\s"\'&,;]+~i' => '$1$2[REDACTED]',
+            '~(["\']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization|client[_-]?secret|private[_-]?key)["\']?\s*(?:=>|:)\s*)(?:"[^"]*"|\'[^\']*\'|[^\s,;}]*)~i' => '$1[REDACTED]',
+            '~\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|password|secret|authorization|client[_-]?secret|private[_-]?key)\b(\s*=\s*)(?:"[^"]*"|\'[^\']*\'|[^\s,;}]*)~i' => '$1[REDACTED]',
+            '~\b(?:mysql|postgres(?:ql)?|mongodb(?:\+srv)?):\/\/[^\s"\']+~i' => '[REDACTED CONNECTION STRING]',
+            '~\b(?:authorization\s*:\s*)(?:basic|bearer)\s+[^\s"\']+~i' => '$1[REDACTED]',
             '~\b(?:sk-[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,})\b~' => '[REDACTED]',
             '~-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----~s' => '[REDACTED PRIVATE KEY]',
-            '#\bBearer\s+[A-Za-z0-9._~+/-]{16,}={0,2}#i' => 'Bearer [REDACTED]',
+            '#\b(?:Bearer|Basic)\s+[^\s"\',;]+#i' => '[REDACTED AUTHORIZATION]',
         ];
         foreach ($patterns as $pattern => $replacement) {
             $value = preg_replace($pattern, $replacement, $value) ?? '[REDACTED]';

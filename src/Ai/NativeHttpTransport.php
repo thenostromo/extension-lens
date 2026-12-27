@@ -10,12 +10,12 @@ final class NativeHttpTransport implements HttpTransportInterface
     public function post(string $url, array $headers, string $body, int $timeoutSeconds, int $maxResponseBytes): HttpResponse
     {
         if (!str_starts_with($url, 'https://api.openai.com/') || $timeoutSeconds < 1 || $timeoutSeconds > 60 || $maxResponseBytes < 1) {
-            throw new AiProviderException('TRANSPORT_CONFIGURATION');
+            throw new AiProviderException('TRANSPORT_CONFIGURATION', false);
         }
         $headerLines = [];
         foreach ($headers as $name => $value) {
             if (preg_match('/[^A-Za-z0-9-]/', $name) === 1 || str_contains($value, "\r") || str_contains($value, "\n")) {
-                throw new AiProviderException('TRANSPORT_CONFIGURATION');
+                throw new AiProviderException('TRANSPORT_CONFIGURATION', false);
             }
             $headerLines[] = $name . ': ' . $value;
         }
@@ -37,8 +37,16 @@ final class NativeHttpTransport implements HttpTransportInterface
             throw new AiProviderException('TRANSPORT_ERROR');
         }
         $responseBody = '';
+        $deadline = hrtime(true) + ($timeoutSeconds * 1_000_000_000);
         try {
             while (!feof($stream)) {
+                $remaining = $deadline - hrtime(true);
+                if ($remaining <= 0) {
+                    throw new AiProviderException('TIMEOUT');
+                }
+                $seconds = intdiv($remaining, 1_000_000_000);
+                $microseconds = (int) (($remaining % 1_000_000_000) / 1000);
+                stream_set_timeout($stream, $seconds, $microseconds);
                 $chunk = fread($stream, max(1, min(8192, $maxResponseBytes + 1 - strlen($responseBody))));
                 if (!is_string($chunk) || $chunk === '') {
                     break;
