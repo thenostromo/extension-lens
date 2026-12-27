@@ -18,6 +18,8 @@ use ExtensionLens\Report\AdvancedPlatformReport;
 use ExtensionLens\Report\AiReport;
 use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Report\JsonReportRenderer;
+use ExtensionLens\Report\Presentation\MarkdownReportRenderer;
+use ExtensionLens\Report\Presentation\ReportPresentationInterface;
 use ExtensionLens\Report\SemanticReport;
 use ExtensionLens\Semantic\SemanticAnalyzer;
 use InvalidArgumentException;
@@ -41,6 +43,7 @@ final class AnalyzeCommand extends Command
         private readonly SourceAnalysisService $analysisService,
         private readonly ShopwareAnalyzer $shopwareAnalyzer,
         ?AiProviderFactoryInterface $aiProviderFactory = null,
+        private readonly ?MarkdownReportRenderer $markdownRenderer = null,
     ) {
         $this->aiProviderFactory = $aiProviderFactory ?? new OpenAiProviderFactory();
         parent::__construct();
@@ -49,6 +52,7 @@ final class AnalyzeCommand extends Command
     protected function configure(): void
     {
         $this->addArgument('target', InputArgument::REQUIRED, 'Path or identifier of the extension to report on.');
+        $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'Output format: json or markdown.', 'json');
         $this->addOption('platform', null, InputOption::VALUE_REQUIRED, 'Platform analysis mode: auto, shopware, or none.', 'auto');
         $this->addOption('semantic', null, InputOption::VALUE_REQUIRED, 'Semantic analysis mode: static, ai, or none.', 'none');
         $this->addOption('ai-provider', null, InputOption::VALUE_REQUIRED, 'AI provider (openai when semantic=ai).');
@@ -87,6 +91,15 @@ final class AnalyzeCommand extends Command
         $semanticMode = strtolower((string) $input->getOption('semantic'));
         if (!in_array($semanticMode, ['none', 'static', 'ai'], true)) {
             $this->writeDiagnostic($output, 'The semantic mode must be one of: none, static, ai.');
+            return ExitCode::InvalidInput->value;
+        }
+        $format = strtolower((string) $input->getOption('format'));
+        if (!in_array($format, ['json', 'markdown'], true)) {
+            $this->writeDiagnostic($output, 'The output format must be one of: json, markdown.');
+            return ExitCode::InvalidInput->value;
+        }
+        if ($format === 'markdown' && $semanticMode === 'ai') {
+            $this->writeDiagnostic($output, 'Markdown output is not available for AI semantic mode in this version.');
             return ExitCode::InvalidInput->value;
         }
         $aiPreview = (bool) $input->getOption('ai-preview');
@@ -161,7 +174,7 @@ final class AnalyzeCommand extends Command
                 if (!$contextProbe->hasUsefulContent()) {
                     $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, null, true, $maxRequestBytes, $aiProviderName);
                     $report = new AiReport($semanticReport, $ai);
-                    $output->writeln($this->renderer->render($report), OutputInterface::OUTPUT_RAW);
+                    $output->writeln($this->render($report, $format), OutputInterface::OUTPUT_RAW);
                     return ExitCode::AnalysisFailed->value;
                 }
                 $apiKey = getenv('OPENAI_API_KEY');
@@ -187,7 +200,7 @@ final class AnalyzeCommand extends Command
                 ? ExitCode::AnalysisFailed->value
                 : ExitCode::Success->value;
         }
-        $output->writeln($this->renderer->render($report), OutputInterface::OUTPUT_RAW);
+        $output->writeln($this->render($report, $format), OutputInterface::OUTPUT_RAW);
 
         return $result->status === AnalysisStatus::NotAnalyzed
             ? ExitCode::AnalysisFailed->value
@@ -198,5 +211,14 @@ final class AnalyzeCommand extends Command
     {
         $errorOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
         $errorOutput->writeln($message);
+    }
+
+    private function render(AdvancedPlatformReport|SemanticReport|AiReport $report, string $format): string
+    {
+        if ($format === 'markdown') {
+            return ($this->markdownRenderer ?? new MarkdownReportRenderer())->renderReport($report->toArray());
+        }
+
+        return $this->renderer->render($report);
     }
 }

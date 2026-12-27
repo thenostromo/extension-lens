@@ -28,6 +28,24 @@ final class ExecutableCliTest extends TestCase
         self::assertStringNotContainsString('{', $result['stderr']);
     }
 
+    public function testInvalidFormatReturnsTwoAndWritesDiagnosticToStderr(): void
+    {
+        $result = $this->runCli(['analyze', 'fixtures/shopware/SyntheticIntegration', '--format=html']);
+
+        self::assertSame(2, $result['exitCode']);
+        self::assertSame('', $result['stdout']);
+        self::assertStringContainsString('format must be one of', $result['stderr']);
+    }
+
+    public function testAiMarkdownCombinationIsRejectedBeforeAnyProviderSetup(): void
+    {
+        $result = $this->runCli(['analyze', 'fixtures/shopware/SyntheticIntegration', '--format=markdown', '--semantic=ai', '--ai-provider=openai', '--ai-model=fixture-model']);
+
+        self::assertSame(2, $result['exitCode']);
+        self::assertSame('', $result['stdout']);
+        self::assertStringContainsString('not available for AI semantic mode', $result['stderr']);
+    }
+
     public function testBlankTargetReturnsTwoAndWritesDiagnosticToStderr(): void
     {
         $result = $this->runCli(['analyze', '  ']);

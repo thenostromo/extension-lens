@@ -20,6 +20,93 @@ final class AnalyzeCommandTest extends TestCase
         self::assertStringNotContainsString('not yet available', $description);
     }
 
+    public function testMarkdownSemanticModeRendersAllFixtureCapabilitiesAndEvidence(): void
+    {
+        $jsonTester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $jsonTester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static']));
+        $jsonReport = json_decode($jsonTester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        $dependencyFactId = $jsonReport['platform']['plugin_metadata']['fact_ids']['dependency:shopware/core'];
+        $dependencyFact = current(array_filter($jsonReport['facts'], static fn (array $fact): bool => $fact['id'] === $dependencyFactId));
+        $dependencyEvidence = current(array_filter($jsonReport['evidence'], static fn (array $item): bool => $item['id'] === $dependencyFact['evidence_id']));
+
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $exitCode = $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static', '--format' => 'markdown']);
+        $display = $tester->getDisplay();
+
+        self::assertSame(0, $exitCode);
+        self::assertStringContainsString('## Functional capabilities', $display);
+        self::assertStringContainsString('## Component relationships', $display);
+        self::assertStringContainsString('## Evidence references', $display);
+        self::assertStringContainsString('Declared compatibility:', $display);
+        self::assertStringContainsString('^6\\.6 \\|\\| ^6\\.7', $display);
+        self::assertStringContainsString('Metadata evidence: [F', $display);
+        self::assertStringContainsString('Detection evidence: [F', $display);
+        self::assertStringContainsString('Fact `' . $dependencyFactId . '`; evidence `' . $dependencyFact['evidence_id'] . '`', $display);
+        self::assertStringContainsString('`' . $dependencyEvidence['path'] . '`:' . $dependencyEvidence['start_line'], $display);
+        self::assertStringContainsString('DYNAMIC\\_DAL\\_ENTITY\\_NAME', $display);
+        self::assertStringContainsString('class-level route declarations are not standalone endpoints', $display);
+        self::assertStringContainsString('No database operation category was statically classified', $display);
+        self::assertStringContainsString('abstract=no, autowire=unknown, autoconfigure=unknown', $display);
+        self::assertStringContainsString('source format XML', $display);
+        self::assertStringContainsString('decoration priority unknown', $display);
+        foreach (['HTTP\\_ENTRY\\_POINT', 'EVENT\\_DRIVEN\\_INTEGRATION', 'CLI\\_COMMAND', 'SCHEDULED\\_PROCESSING', 'CONFIGURATION\\_ACCESS', 'DATABASE\\_MIGRATION', 'DAL\\_INTEGRATION', 'PLUGIN\\_LIFECYCLE', 'SERVICE\\_DECORATION'] as $category) {
+            self::assertStringContainsString($category, $display);
+        }
+    }
+
+    public function testDefaultJsonOutputRemainsByteIdenticalToExplicitJsonFormat(): void
+    {
+        $default = new ApplicationTester((new ApplicationFactory())->create());
+        $explicit = new ApplicationTester((new ApplicationFactory())->create());
+        $arguments = ['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration'];
+
+        self::assertSame(0, $default->run($arguments));
+        self::assertSame(0, $explicit->run([...$arguments, '--format' => 'json']));
+        self::assertSame($default->getDisplay(), $explicit->getDisplay());
+    }
+
+    public function testMarkdownSourceOnlyAndEmptyReportsDistinguishNotAnalyzedPlatform(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--platform' => 'none', '--format' => 'markdown']));
+        self::assertStringContainsString('Shopware-specific integration points were not analyzed', $tester->getDisplay());
+
+        $target = sys_get_temp_dir() . '/extension-lens-markdown-empty-' . bin2hex(random_bytes(5));
+        mkdir($target);
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory())->create());
+            self::assertSame(3, $tester->run(['command' => 'analyze', 'target' => $target, '--format' => 'markdown']));
+            self::assertStringContainsString('**Status:** NOT\\_ANALYZED', $tester->getDisplay());
+            self::assertStringContainsString('No evidence-backed findings were included.', $tester->getDisplay());
+        } finally {
+            rmdir($target);
+        }
+    }
+
+    public function testInvalidFormatAndAiMarkdownAreRejectedWithoutJsonReport(): void
+    {
+        foreach ([['--format' => 'html'], ['--format' => 'markdown', '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture']] as $options) {
+            $tester = new ApplicationTester((new ApplicationFactory(new MockedAiProviderFactory(true)))->create());
+            $exitCode = $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', ...$options]);
+            self::assertSame(2, $exitCode);
+            self::assertStringNotContainsString('"schema_version"', $tester->getDisplay());
+        }
+    }
+
+    public function testMarkdownWithAnsiFlagHasNoTerminalControlSequenceFromTarget(): void
+    {
+        $target = sys_get_temp_dir() . '/extension-lens-md-ansi-' . bin2hex(random_bytes(5)) . "\x1B[31m";
+        mkdir($target);
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory())->create());
+            $tester->run(['command' => 'analyze', 'target' => $target, '--format' => 'markdown', '--ansi' => true]);
+            self::assertStringNotContainsString("\x1B", $tester->getDisplay());
+            self::assertStringContainsString('## Analysis summary', $tester->getDisplay());
+        } finally {
+            rmdir($target);
+        }
+    }
+
     public function testAnalyzeCommandPrintsSourceReportForExistingDirectory(): void
     {
         $tester = new ApplicationTester((new ApplicationFactory())->create());

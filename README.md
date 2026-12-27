@@ -14,19 +14,24 @@ composer install
 php bin/extension-lens analyze path/to/extension
 ```
 
-The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed. Shopware analysis reads the same indexed byte snapshots and reports only evidence-backed static declarations. Accepted report contract 4.0.0 covers XML, YAML, and PHP service declarations, event subscribers, plugin configuration, literal SystemConfigService keys, routes, commands, scheduled task declarations and handler links, migration metadata, a supported DAL subset, and plugin lifecycle overrides. Scheduled-task handler records report the declared `run()` method when present; other method names are not inferred. `--platform=auto` selects Shopware analysis from explicit platform indicators, `--platform=shopware` forces it, and `--platform=none` emits source-only data. Schemas 1.0.0 through 4.0.0 are accepted and frozen.
+The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed. Shopware analysis reads the same indexed byte snapshots and reports only evidence-backed static declarations. Accepted report contract 4.0.0 covers XML, YAML, and PHP service declarations, event subscribers, plugin configuration, literal SystemConfigService keys, routes, commands, scheduled task declarations and handler links, migration metadata, a supported DAL subset, and plugin lifecycle overrides. Scheduled-task handler records report the declared `run()` method when present; other method names are not inferred. `--platform=auto` selects Shopware analysis from explicit platform indicators, `--platform=shopware` forces it, and `--platform=none` emits source-only data. Schemas 1.0.0 through 6.0.0 are accepted and frozen.
 
 Contract 4.0.0 represents the implemented static subset. Findings do not establish effective container configuration, runtime route availability, command execution, scheduled-task dispatch, migration execution, database state, or complete DAL schemas. See [the report contract](docs/report-contract-v4.md) for precise record shapes and limits.
 
-Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is accepted and frozen; contracts and schemas 1.0.0–5.0.0 remain immutable. Contract 6.0.0 adds an accepted, frozen, opt-in AI interpretation path that requires explicit transmission authorization. Default and static semantic analysis remain offline.
+Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is accepted and frozen; contracts and schemas 1.0.0–6.0.0 remain immutable. Contract 6.0.0 adds an accepted, frozen, opt-in AI interpretation path that requires explicit transmission authorization. Default and static semantic analysis remain offline.
 
 ```sh
 ./bin/extension-lens analyze ./plugin --platform=auto
 ./bin/extension-lens analyze ./plugin --platform=shopware
 ./bin/extension-lens analyze ./plugin --platform=none
 ./bin/extension-lens analyze ./plugin --semantic=static
+./bin/extension-lens analyze ./plugin --format=markdown
+./bin/extension-lens analyze ./plugin --semantic=static --format=markdown
+./bin/extension-lens analyze ./plugin --platform=none --format=markdown
 ./bin/extension-lens analyze ./plugin --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-context=facts-only --ai-preview
 ```
+
+JSON remains the default. Markdown is a deterministic presentation of validated v4/v5 data, not a new JSON contract; `--semantic=ai --format=markdown` is rejected with exit code 2. The renderer shows selected findings and source evidence references, omits source excerpts and configuration default values, and is not a general-purpose secret scanner. See [the presentation ADR](docs/adr/0013-report-presentation-boundary.md) and [fixture examples](docs/examples/report-v4-markdown.md).
 
 AI transmission is opt-in and requires `--allow-ai-transmission` plus `OPENAI_API_KEY`. `--ai-preview` shows metadata only; add `--ai-preview-context` to inspect the exact sanitized provider context without credentials or network access. Review detailed preview output before sending proprietary source. AI output is an interpretation and may be incorrect; see [report contract 6.0.0](docs/report-contract-v6.md) for context selection and privacy limits.
 
@@ -50,7 +55,7 @@ composer style
 composer validate-schema
 ```
 
-CI also validates Composer metadata and advisories, lints PHP, and smoke-tests the binary from the repository and an installed temporary Composer project.
+CI also validates Composer metadata and advisories, lints PHP, verifies committed Markdown examples byte-for-byte against fresh CLI output, and smoke-tests the binary from the repository and an installed temporary Composer project.
 
 See [architecture](docs/architecture.md), the [report contract](docs/report-contract-v2.md), and [ADRs](docs/adr/).
 
@@ -61,3 +66,4 @@ EL-004B reports a bounded static subset of XML, YAML, and PHP service configurat
 ## License
 
 MIT. See [LICENSE](LICENSE).
+

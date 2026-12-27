@@ -37,4 +37,13 @@ fi
 
 php -r '$r = json_decode($argv[1], true, flags: JSON_THROW_ON_ERROR); if ($r["target"] !== $argv[2] || $r["analysis"]["status"] !== "NOT_ANALYZED") { exit(1); }' "$output" "$temp_project/target"
 
+set +e
+markdown_output="$("$temp_project/custom_vendor/bin/extension-lens" analyze "$temp_project/target" --format=markdown 2>&1)"
+markdown_exit_code=$?
+set -e
+if [[ "$markdown_exit_code" -ne 3 ]] || ! grep -q '^# ExtensionLens report$' <<<"$markdown_output"; then
+    echo "Expected installed binary Markdown output with exit code 3." >&2
+    exit 1
+fi
+
 echo "Installed Composer binary test passed."
