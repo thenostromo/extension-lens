@@ -28,6 +28,9 @@ Deterministic semantic observations are opt-in with `--semantic=static`; the def
 ./bin/extension-lens analyze ./plugin --format=markdown
 ./bin/extension-lens analyze ./plugin --semantic=static --format=markdown
 ./bin/extension-lens analyze ./plugin --platform=none --format=markdown
+./bin/extension-lens analyze ./plugin --qa=static
+./bin/extension-lens analyze ./plugin --qa=static --format=markdown
+./bin/extension-lens analyze ./plugin --semantic=static --qa=static --format=markdown
 ./bin/extension-lens analyze ./plugin --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-context=facts-only --ai-preview
 ./bin/extension-lens analyze ./plugin --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-context=selected-source --ai-preview --format=markdown
 ./bin/extension-lens analyze ./plugin --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-context=selected-source --allow-ai-transmission --format=markdown
@@ -36,6 +39,8 @@ Deterministic semantic observations are opt-in with `--semantic=static`; the def
 JSON remains the default. Markdown presents validated v4/v5 data and, when explicitly requested with AI mode, validated v6 interpretation data. It is not a new JSON contract. AI Markdown uses the existing authorized request path and never creates another request. Metadata-only `--ai-preview --format=markdown` remains offline; detailed `--ai-preview-context --format=markdown` is rejected because payload excerpts are JSON-only. The renderer does not directly output context payloads or source excerpt bodies. Provider-generated prose may quote sensitive values, and Markdown escaping does not redact them; Markdown output is not a general-purpose secret scanner. See [the presentation ADR](docs/adr/0013-report-presentation-boundary.md), [the mocked v6 example](docs/examples/report-v6-ai-mocked.md), and [the v4 fixture example](docs/examples/report-v4-markdown.md).
 
 AI transmission is opt-in and requires `--allow-ai-transmission` plus `OPENAI_API_KEY`. `--ai-preview` shows metadata only; add `--ai-preview-context` to inspect the exact sanitized provider context without credentials or network access. Review detailed preview output before sending proprietary source. AI output is an interpretation and may be incorrect; see [report contract 6.0.0](docs/report-contract-v6.md) for context selection and privacy limits.
+
+`--qa=static` opts into accepted, frozen report contract 7.0.0. It adds deterministic manual recommendations based only on validated declarations and evidence; it does not execute checks or claim verified results. Detailed AI context preview cannot be combined with QA. Static QA can compose with explicit AI analysis or metadata-only offline preview while preserving their upstream statuses; QA generation does not make additional provider requests. See [contract 7.0.0](docs/report-contract-v7.md) and [the synthetic QA example](docs/examples/report-v7-qa-static.md).
 
 Scanner exclusions, limits, coverage, and the precise report fields are documented in [report contract v2](docs/report-contract-v2.md) and [report contract v3](docs/report-contract-v3.md). Version 3 documents platform detection, plugin metadata, XML service/configuration declarations, subscriber registrations, evidence, and unresolved static constructs.
 

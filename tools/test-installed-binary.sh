@@ -38,6 +38,16 @@ fi
 php -r '$r = json_decode($argv[1], true, flags: JSON_THROW_ON_ERROR); if ($r["target"] !== $argv[2] || $r["analysis"]["status"] !== "NOT_ANALYZED") { exit(1); }' "$output" "$temp_project/target"
 
 set +e
+qa_output="$("$temp_project/custom_vendor/bin/extension-lens" analyze "$temp_project/target" --qa=static 2>&1)"
+qa_exit_code=$?
+set -e
+if [[ "$qa_exit_code" -ne 3 ]]; then
+    echo "Expected installed binary QA mode to exit with 3, got $qa_exit_code." >&2
+    exit 1
+fi
+php -r '$r = json_decode($argv[1], true, flags: JSON_THROW_ON_ERROR); if ($r["schema_version"] !== "7.0.0" || $r["qa"]["status"] !== "NOT_ANALYZED") { exit(1); }' "$qa_output"
+
+set +e
 markdown_output="$("$temp_project/custom_vendor/bin/extension-lens" analyze "$temp_project/target" --format=markdown 2>&1)"
 markdown_exit_code=$?
 set -e

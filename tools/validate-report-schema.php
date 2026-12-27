@@ -17,6 +17,7 @@ use ExtensionLens\Report\PlatformReport;
 use ExtensionLens\Report\AdvancedPlatformReport;
 use ExtensionLens\Report\SemanticReport;
 use ExtensionLens\Semantic\SemanticAnalyzer;
+use Opis\JsonSchema\Resolvers\SchemaResolver;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -90,6 +91,36 @@ if (!is_string($aiExampleContent) || preg_match('//u', $aiExampleContent) !== 1)
 }
 $aiExample = json_decode($aiExampleContent, flags: JSON_THROW_ON_ERROR);
 $aiExampleResult = $validator->validate($aiExample, $aiSchema);
+$qaSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v7.schema.json'), flags: JSON_THROW_ON_ERROR);
+$schemaResolver = new SchemaResolver();
+foreach (range(1, 6) as $version) {
+    $upstreamSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v' . $version . '.schema.json'), flags: JSON_THROW_ON_ERROR);
+    $schemaResolver->registerRaw($upstreamSchema);
+}
+$validator->setResolver($schemaResolver);
+$qaProcess = proc_open([PHP_BINARY, $root . '/bin/extension-lens', 'analyze', 'fixtures/shopware/SyntheticIntegration', '--qa=static'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $qaPipes, $root);
+if (!is_resource($qaProcess)) {
+    fwrite(STDERR, "Unable to generate v7 QA report.\n");
+    exit(1);
+}
+$qaOutput = stream_get_contents($qaPipes[1]);
+$qaError = stream_get_contents($qaPipes[2]);
+fclose($qaPipes[1]);
+fclose($qaPipes[2]);
+$qaExitCode = proc_close($qaProcess);
+if ($qaExitCode !== 0 || $qaError !== '') {
+    fwrite(STDERR, "The v7 QA CLI report could not be generated.\n");
+    exit(1);
+}
+$qaReport = json_decode($qaOutput, flags: JSON_THROW_ON_ERROR);
+$qaResult = $validator->validate($qaReport, $qaSchema);
+$qaExampleContent = file_get_contents($root . '/docs/examples/report-v7-qa-static.json');
+$qaExample = json_decode($qaExampleContent, flags: JSON_THROW_ON_ERROR);
+$qaExampleResult = $validator->validate($qaExample, $qaSchema);
+if ($qaExampleContent !== $qaOutput) {
+    fwrite(STDERR, "The committed v7 QA JSON example differs from fresh CLI output.\n");
+    exit(1);
+}
 $mockProcess = proc_open([PHP_BINARY, $root . '/tools/generate-mocked-ai-example.php'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $mockPipes, $root);
 if (!is_resource($mockProcess)) {
     fwrite(STDERR, "Unable to generate deterministic mocked AI example.\n");
@@ -105,9 +136,9 @@ if ($mockExitCode !== 0 || $mockError !== '' || $mockOutput !== $aiExampleConten
     exit(1);
 }
 
-if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid() || !$advancedResult->isValid() || !$semanticResult->isValid() || !$exampleResult->isValid() || !$emptySemanticResult->isValid() || !$aiExampleResult->isValid()) {
+if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid() || !$advancedResult->isValid() || !$semanticResult->isValid() || !$exampleResult->isValid() || !$emptySemanticResult->isValid() || !$aiExampleResult->isValid() || !$qaResult->isValid() || !$qaExampleResult->isValid()) {
     fwrite(STDERR, "A generated report does not satisfy its Draft 2020-12 schema.\n");
     exit(1);
 }
 
-fwrite(STDOUT, "Report schemas 1.0.0 through 6.0.0, the committed v5 CLI example, and the committed v6 mocked AI example validate against Draft 2020-12.\n");
+fwrite(STDOUT, "Report schemas 1.0.0 through 7.0.0, committed v5/v6 examples, and the committed v7 QA example validate against Draft 2020-12.\n");

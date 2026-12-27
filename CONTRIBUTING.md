@@ -18,9 +18,11 @@ Use PHP 8.4+ and Composer, then run `composer install`.
 - Treat PHP and YAML service configuration as unsupported unless a task explicitly enables a safe static subset. Never evaluate service configuration.
 - Never execute code from an analyzed extension.
 - Document architectural decisions as ADRs in `docs/adr/`.
-- Treat accepted report contracts and schemas 1.0.0–6.0.0 as immutable. Any structural or semantic change requires a new exact contract version and schema; do not broaden or reinterpret an accepted schema in place.
+- Treat accepted report contracts and schemas 1.0.0–7.0.0 as immutable. Any structural or semantic change requires a new exact contract version and schema; do not broaden or reinterpret an accepted schema in place.
 - AI requests must be explicitly authorized; keep previews offline, validate provider output and evidence references, and use only fake providers or mocked transport in tests. Never call paid provider APIs from CI.
+- QA recommendations are deterministic manual review suggestions, not executed tests or verified behavior. Validate every direct fact/evidence reference and unresolved-record locator; preserve the complete upstream report and keep AI interpretation separate.
 - Use Conventional Commit messages, such as `feat(cli): add report command`.
 - Run `composer test`, `composer analyse`, and `composer style` before opening a pull request.
 
 Do not add AI processing that transmits source without a clear, explicit user authorization design.
+

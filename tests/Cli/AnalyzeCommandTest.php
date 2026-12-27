@@ -7,6 +7,7 @@ namespace ExtensionLens\Tests\Cli;
 use ExtensionLens\Application\ApplicationFactory;
 use ExtensionLens\Report\Presentation\MarkdownReportRenderer;
 use ExtensionLens\Tests\Support\MockedAiProviderFactory;
+use Opis\JsonSchema\Resolvers\SchemaResolver;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\ApplicationTester;
@@ -66,6 +67,138 @@ final class AnalyzeCommandTest extends TestCase
         self::assertSame($default->getDisplay(), $explicit->getDisplay());
     }
 
+    public function testStaticQaProducesV7JsonAndMarkdownWithoutChangingDefault(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $exitCode = $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static']);
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(0, $exitCode);
+        self::assertSame('7.0.0', $report['schema_version']);
+        self::assertSame('4.0.0', $report['upstream_report']['schema_version']);
+        self::assertArrayHasKey('facts', $report['upstream_report']);
+        self::assertNotEmpty($report['qa']['scenarios']);
+        self::assertArrayNotHasKey('verification_status', $report['qa']['scenarios'][0]);
+        $this->assertValidV7(json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR));
+
+        $markdownTester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $markdownTester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static', '--format' => 'markdown']));
+        self::assertStringContainsString('## Recommended QA checks', $markdownTester->getDisplay());
+        self::assertStringContainsString('These are evidence-backed manual recommendations. They are not executed tests or verified results.', $markdownTester->getDisplay());
+        self::assertStringContainsString('Overall v7 status:', $markdownTester->getDisplay());
+        self::assertStringContainsString('Upstream report:** contract 4\\.0\\.0', $markdownTester->getDisplay());
+        self::assertStringContainsString('Generated scenarios:', $markdownTester->getDisplay());
+        self::assertStringContainsString('Omitted scenarios:', $markdownTester->getDisplay());
+        $semanticMarkdownTester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $semanticMarkdownTester->run([
+            'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static',
+            '--qa' => 'static', '--format' => 'markdown',
+        ]));
+        self::assertStringContainsString('## Functional capabilities', $semanticMarkdownTester->getDisplay());
+        self::assertStringContainsString('## Component relationships', $semanticMarkdownTester->getDisplay());
+
+        $semanticQa = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $semanticQa->run([
+            'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static', '--qa' => 'static',
+        ]));
+        $this->assertValidV7(json_decode($semanticQa->getDisplay(), flags: JSON_THROW_ON_ERROR));
+    }
+
+    public function testDetailedAiContextPreviewIsRejectedWithQaBeforeProviderCreation(): void
+    {
+        $factory = new MockedAiProviderFactory();
+        $tester = new ApplicationTester((new ApplicationFactory($factory))->create());
+        $exitCode = $tester->run([
+            'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration',
+            '--qa' => 'static', '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture',
+            '--ai-preview' => true, '--ai-preview-context' => true,
+        ]);
+        self::assertSame(2, $exitCode);
+        self::assertSame(0, $factory->creationCount);
+        self::assertStringContainsString('--ai-preview-context cannot be combined with --qa=static', $tester->getDisplay());
+    }
+
+    public function testMetadataPreviewAndAuthorizedAiComposeWithQaWithoutExtraProviderCall(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY');
+        $factory = new MockedAiProviderFactory();
+        try {
+            $preview = new ApplicationTester((new ApplicationFactory($factory))->create());
+            self::assertSame(0, $preview->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture', '--ai-preview' => true,
+            ]));
+            $previewReport = json_decode($preview->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame('7.0.0', $previewReport['schema_version']);
+            self::assertSame('PREVIEW', $previewReport['analysis']['ai_status']);
+            self::assertNotEmpty($previewReport['qa']['scenarios']);
+            $this->assertValidV7(json_decode($preview->getDisplay(), flags: JSON_THROW_ON_ERROR));
+            self::assertSame(0, $factory->creationCount);
+
+            putenv('OPENAI_API_KEY=fixture-key');
+            $authorizedFactory = new MockedAiProviderFactory();
+            $authorized = new ApplicationTester((new ApplicationFactory($authorizedFactory))->create());
+            self::assertSame(0, $authorized->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture', '--allow-ai-transmission' => true,
+            ]));
+            $report = json_decode($authorized->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame('PARTIAL', $report['analysis']['ai_status']);
+            self::assertNotEmpty($report['qa']['scenarios']);
+            self::assertSame(1, $authorizedFactory->creationCount);
+            self::assertSame(1, $authorizedFactory->provider?->interpretationCount);
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testAiFailureKeepsStaticQaRecommendationsAndExitCodeFour(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY=fixture-key');
+        try {
+            $factory = new MockedAiProviderFactory(true);
+            $tester = new ApplicationTester((new ApplicationFactory($factory))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static',
+                '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture', '--allow-ai-transmission' => true,
+            ]);
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame(4, $exitCode);
+            self::assertSame('FAILED', $report['analysis']['ai_status']);
+            self::assertNotEmpty($report['qa']['scenarios']);
+            self::assertSame('PARTIAL', $report['qa']['status']);
+            $this->assertValidV7(json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR));
+            self::assertSame(1, $factory->provider?->interpretationCount);
+        } finally {
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testEmptyTargetQaReportValidatesAsNotAnalyzed(): void
+    {
+        $target = sys_get_temp_dir() . '/extension-lens-qa-empty-' . bin2hex(random_bytes(5));
+        mkdir($target);
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory())->create());
+            self::assertSame(3, $tester->run(['command' => 'analyze', 'target' => $target, '--qa' => 'static']));
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame('NOT_ANALYZED', $report['analysis']['status']);
+            self::assertSame('NOT_ANALYZED', $report['qa']['status']);
+            $this->assertValidV7(json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR));
+        } finally {
+            rmdir($target);
+        }
+    }
+
     public function testMarkdownSourceOnlyAndEmptyReportsDistinguishNotAnalyzedPlatform(): void
     {
         $tester = new ApplicationTester((new ApplicationFactory())->create());
@@ -123,6 +256,34 @@ final class AnalyzeCommandTest extends TestCase
                 putenv('OPENAI_API_KEY');
             }
         }
+    }
+
+    private function assertValidV7(object $report): void
+    {
+        $root = dirname(__DIR__, 2);
+        $validator = new Validator();
+        $resolver = new SchemaResolver();
+        foreach (range(1, 6) as $version) {
+            $schema = json_decode(file_get_contents($root . '/docs/schemas/report-v' . $version . '.schema.json'), flags: JSON_THROW_ON_ERROR);
+            $resolver->registerRaw($schema);
+        }
+        $validator->setResolver($resolver);
+        $schema = json_decode(file_get_contents($root . '/docs/schemas/report-v7.schema.json'), flags: JSON_THROW_ON_ERROR);
+        $result = $validator->validate($report, $schema);
+        $error = $result->error();
+        $summary = $error === null ? '' : $this->describeSchemaError($error);
+        self::assertTrue($result->isValid(), $summary);
+    }
+
+    private function describeSchemaError(\Opis\JsonSchema\Errors\ValidationError $error, int $depth = 0): string
+    {
+        $summary = $error->keyword() . ' ' . json_encode($error->args());
+        if ($depth < 3) {
+            foreach ($error->subErrors() as $child) {
+                $summary .= ' [' . $this->describeSchemaError($child, $depth + 1) . ']';
+            }
+        }
+        return $summary;
     }
 
     public function testNotAnalyzedMetadataPreviewRendersUnavailableMarkdownWithoutCredentialOrProvider(): void

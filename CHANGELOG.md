@@ -1,5 +1,14 @@
 # Changelog
 
+## EL-006C — in progress
+
+- Add opt-in contract 7.0.0 with bounded evidence-backed manual QA recommendations from validated reports.
+- Keep direct facts, unresolved declarations, deterministic semantic records, AI interpretation, and QA recommendations distinct.
+- Add separate Markdown QA presentation and synthetic static/mocked examples.
+- EL-006C-FIX-001: exclude PHP class-level route prefixes from endpoint recommendations, bound scenario text and references, scope event citations to individual subscriptions, and validate v7 cross-record/status consistency.
+- EL-006C-FIX-002: restrict controlled route requests to effective-registry-confirmed paths and methods, preserve supported DAL field/extension details and scheduled task handler methods, and close Unicode string-boundary edge cases.
+- EL-006C acceptance: accept and freeze report contract and schema 7.0.0; mark ADR 0015 accepted.
+
 ## EL-006A — in progress
 
 - Add opt-in deterministic Markdown presentation for validated v4 and v5 reports while keeping JSON output as the default and preserving frozen JSON contracts 1.0.0–6.0.0.

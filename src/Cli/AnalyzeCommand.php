@@ -14,16 +14,19 @@ use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Platform\PlatformSelection;
 use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
 use ExtensionLens\Platform\Shopware\ShopwareSemanticInputFactory;
+use ExtensionLens\Qa\QaScenarioGenerator;
 use ExtensionLens\Report\AdvancedPlatformReport;
 use ExtensionLens\Report\AiReport;
 use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Report\JsonReportRenderer;
 use ExtensionLens\Report\Presentation\MarkdownReportRenderer;
 use ExtensionLens\Report\Presentation\ReportPresentationInterface;
+use ExtensionLens\Report\QaReport;
 use ExtensionLens\Report\SemanticReport;
 use ExtensionLens\Semantic\SemanticAnalyzer;
 use InvalidArgumentException;
 use JsonException;
+use LogicException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -44,6 +47,7 @@ final class AnalyzeCommand extends Command
         private readonly ShopwareAnalyzer $shopwareAnalyzer,
         ?AiProviderFactoryInterface $aiProviderFactory = null,
         private readonly ?MarkdownReportRenderer $markdownRenderer = null,
+        private readonly ?QaScenarioGenerator $qaScenarioGenerator = null,
     ) {
         $this->aiProviderFactory = $aiProviderFactory ?? new OpenAiProviderFactory();
         parent::__construct();
@@ -55,6 +59,7 @@ final class AnalyzeCommand extends Command
         $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'Output format: json or markdown.', 'json');
         $this->addOption('platform', null, InputOption::VALUE_REQUIRED, 'Platform analysis mode: auto, shopware, or none.', 'auto');
         $this->addOption('semantic', null, InputOption::VALUE_REQUIRED, 'Semantic analysis mode: static, ai, or none.', 'none');
+        $this->addOption('qa', null, InputOption::VALUE_REQUIRED, 'Manual QA recommendation mode: static or none.', 'none');
         $this->addOption('ai-provider', null, InputOption::VALUE_REQUIRED, 'AI provider (openai when semantic=ai).');
         $this->addOption('ai-model', null, InputOption::VALUE_REQUIRED, 'Provider model identifier; required for semantic=ai.');
         $this->addOption('ai-context', null, InputOption::VALUE_REQUIRED, 'AI context: facts-only or selected-source.', 'facts-only');
@@ -93,6 +98,11 @@ final class AnalyzeCommand extends Command
             $this->writeDiagnostic($output, 'The semantic mode must be one of: none, static, ai.');
             return ExitCode::InvalidInput->value;
         }
+        $qaMode = strtolower((string) $input->getOption('qa'));
+        if (!in_array($qaMode, ['none', 'static'], true)) {
+            $this->writeDiagnostic($output, 'The QA mode must be one of: static, none.');
+            return ExitCode::InvalidInput->value;
+        }
         $format = strtolower((string) $input->getOption('format'));
         if (!in_array($format, ['json', 'markdown'], true)) {
             $this->writeDiagnostic($output, 'The output format must be one of: json, markdown.');
@@ -103,6 +113,10 @@ final class AnalyzeCommand extends Command
         $allowAiTransmission = (bool) $input->getOption('allow-ai-transmission');
         if ($format === 'markdown' && $semanticMode === 'ai' && $aiPreviewContext) {
             $this->writeDiagnostic($output, '--ai-preview-context is available only with JSON output.');
+            return ExitCode::InvalidInput->value;
+        }
+        if ($qaMode === 'static' && $aiPreviewContext) {
+            $this->writeDiagnostic($output, '--ai-preview-context cannot be combined with --qa=static.');
             return ExitCode::InvalidInput->value;
         }
         if ($semanticMode !== 'ai' && ($aiPreview || $aiPreviewContext || $allowAiTransmission || $input->getOption('ai-provider') !== null || $input->getOption('ai-model') !== null)) {
@@ -174,7 +188,7 @@ final class AnalyzeCommand extends Command
                 if (!$contextProbe->hasUsefulContent()) {
                     $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, null, true, $maxRequestBytes, $aiProviderName);
                     $report = new AiReport($semanticReport, $ai);
-                    $output->writeln($this->render($report, $format), OutputInterface::OUTPUT_RAW);
+                    $output->writeln($this->render($report, $format, $qaMode === 'static'), OutputInterface::OUTPUT_RAW);
                     return ExitCode::AnalysisFailed->value;
                 }
                 $apiKey = getenv('OPENAI_API_KEY');
@@ -191,7 +205,7 @@ final class AnalyzeCommand extends Command
                 $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, $provider, true, $maxRequestBytes, 'openai', $limitValues['ai-max-output-tokens']);
             }
             $report = new AiReport($semanticReport, $ai);
-            $rendered = $this->render($report, $format);
+            $rendered = $this->render($report, $format, $qaMode === 'static');
             $output->writeln($rendered, OutputInterface::OUTPUT_RAW);
             if ($ai->status === 'FAILED') {
                 return ExitCode::AiProviderFailed->value;
@@ -200,7 +214,7 @@ final class AnalyzeCommand extends Command
                 ? ExitCode::AnalysisFailed->value
                 : ExitCode::Success->value;
         }
-        $output->writeln($this->render($report, $format), OutputInterface::OUTPUT_RAW);
+        $output->writeln($this->render($report, $format, $qaMode === 'static'), OutputInterface::OUTPUT_RAW);
 
         return $result->status === AnalysisStatus::NotAnalyzed
             ? ExitCode::AnalysisFailed->value
@@ -213,12 +227,19 @@ final class AnalyzeCommand extends Command
         $errorOutput->writeln($message);
     }
 
-    private function render(AdvancedPlatformReport|SemanticReport|AiReport $report, string $format): string
+    private function render(AdvancedPlatformReport|SemanticReport|AiReport $report, string $format, bool $qa = false): string
     {
+        $data = $report->toArray();
+        if ($qa) {
+            if ($this->qaScenarioGenerator === null) {
+                throw new LogicException('QA generation rules were not configured.');
+            }
+            $data = (new QaReport($data, $this->qaScenarioGenerator->generate($data)))->toArray();
+        }
         if ($format === 'markdown') {
-            return ($this->markdownRenderer ?? new MarkdownReportRenderer())->renderReport($report->toArray());
+            return ($this->markdownRenderer ?? new MarkdownReportRenderer())->renderReport($data);
         }
 
-        return $this->renderer->render($report);
+        return $qa ? $this->renderer->renderReport($data) : $this->renderer->render($report);
     }
 }
