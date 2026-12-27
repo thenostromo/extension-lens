@@ -7,9 +7,12 @@ namespace ExtensionLens\Cli;
 use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Platform\PlatformSelection;
 use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
+use ExtensionLens\Platform\Shopware\ShopwareSemanticInputFactory;
 use ExtensionLens\Report\AdvancedPlatformReport;
 use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Report\JsonReportRenderer;
+use ExtensionLens\Report\SemanticReport;
+use ExtensionLens\Semantic\SemanticAnalyzer;
 use InvalidArgumentException;
 use JsonException;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -36,6 +39,7 @@ final class AnalyzeCommand extends Command
     {
         $this->addArgument('target', InputArgument::REQUIRED, 'Path or identifier of the extension to report on.');
         $this->addOption('platform', null, InputOption::VALUE_REQUIRED, 'Platform analysis mode: auto, shopware, or none.', 'auto');
+        $this->addOption('semantic', null, InputOption::VALUE_REQUIRED, 'Semantic analysis mode: static or none.', 'none');
     }
 
     /**
@@ -59,6 +63,11 @@ final class AnalyzeCommand extends Command
 
             return ExitCode::InvalidInput->value;
         }
+        $semanticMode = strtolower((string) $input->getOption('semantic'));
+        if (!in_array($semanticMode, ['none', 'static'], true)) {
+            $this->writeDiagnostic($output, 'The semantic mode must be one of: none, static.');
+            return ExitCode::InvalidInput->value;
+        }
 
         try {
             $result = $this->analysisService->analyze($target);
@@ -69,10 +78,13 @@ final class AnalyzeCommand extends Command
         }
         $platform = $this->shopwareAnalyzer->analyze($result, $selection);
 
-        $output->writeln(
-            $this->renderer->render(new AdvancedPlatformReport($target, $result, $platform)),
-            OutputInterface::OUTPUT_RAW,
-        );
+        $report = new AdvancedPlatformReport($target, $result, $platform);
+        if ($semanticMode === 'static') {
+            $upstreamReport = $report->toArray();
+            $input = (new ShopwareSemanticInputFactory())->create($result, $platform, $upstreamReport['analysis']['status']);
+            $report = new SemanticReport($target, $result, $platform, (new SemanticAnalyzer())->analyze($input));
+        }
+        $output->writeln($this->renderer->render($report), OutputInterface::OUTPUT_RAW);
 
         return $result->status === AnalysisStatus::NotAnalyzed
             ? ExitCode::AnalysisFailed->value

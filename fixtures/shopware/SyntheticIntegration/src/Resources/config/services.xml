@@ -17,5 +17,10 @@
     <service id="Fixture\SyntheticIntegration\Data\RecordExtension">
       <tag name="shopware.entity.extension" />
     </service>
+    <service id="Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber">
+      <tag name="kernel.event_subscriber" />
+    </service>
+    <service id="Fixture\SyntheticIntegration\Subscriber\ConfigurationReader" />
+    <service id="Fixture\SyntheticIntegration\CommandDecorator" decorates="Fixture\SyntheticIntegration\CommandFixture" />
   </services>
 </container>

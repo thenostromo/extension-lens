@@ -14,14 +14,17 @@ composer install
 php bin/extension-lens analyze path/to/extension
 ```
 
-The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed. Shopware analysis reads the same indexed byte snapshots and reports only evidence-backed static declarations. The current report contract 4.0.0 covers XML, YAML, and PHP service declarations, event subscribers, plugin configuration, literal SystemConfigService keys, routes, commands, scheduled task declarations and handler links, migration metadata, a supported DAL subset, and plugin lifecycle overrides. `--platform=auto` selects Shopware analysis from explicit platform indicators, `--platform=shopware` forces it, and `--platform=none` emits source-only data. Schemas 1.0.0, 2.0.0, and 3.0.0 remain unchanged.
+The command scans a local directory without executing its code. PHP files are parsed with nikic/php-parser 5.x; supported XML, JSON, YAML, JavaScript, TypeScript, and Twig files are indexed. Shopware analysis reads the same indexed byte snapshots and reports only evidence-backed static declarations. Accepted report contract 4.0.0 covers XML, YAML, and PHP service declarations, event subscribers, plugin configuration, literal SystemConfigService keys, routes, commands, scheduled task declarations and handler links, migration metadata, a supported DAL subset, and plugin lifecycle overrides. Scheduled-task handler records report the declared `run()` method when present; other method names are not inferred. `--platform=auto` selects Shopware analysis from explicit platform indicators, `--platform=shopware` forces it, and `--platform=none` emits source-only data. Schemas 1.0.0 through 4.0.0 are accepted and frozen.
 
 Contract 4.0.0 represents the implemented static subset. Findings do not establish effective container configuration, runtime route availability, command execution, scheduled-task dispatch, migration execution, database state, or complete DAL schemas. See [the report contract](docs/report-contract-v4.md) for precise record shapes and limits.
+
+Deterministic semantic observations are opt-in with `--semantic=static`; the default remains report contract 4.0.0. Contract 5.0.0 groups existing evidence-backed declarations into capability categories and explicit relationships without executing code, rescanning files, or using AI. Its initial categories cover event-driven integrations, HTTP entry points, CLI commands, scheduled processing, configuration access, migrations, DAL integration, lifecycle hooks, and service decoration. Contract 5.0.0 is accepted and frozen; contracts and schemas 1.0.0–5.0.0 remain immutable.
 
 ```sh
 ./bin/extension-lens analyze ./plugin --platform=auto
 ./bin/extension-lens analyze ./plugin --platform=shopware
 ./bin/extension-lens analyze ./plugin --platform=none
+./bin/extension-lens analyze ./plugin --semantic=static
 ```
 
 Scanner exclusions, limits, coverage, and the precise report fields are documented in [report contract v2](docs/report-contract-v2.md) and [report contract v3](docs/report-contract-v3.md). Version 3 documents platform detection, plugin metadata, XML service/configuration declarations, subscriber registrations, evidence, and unresolved static constructs.

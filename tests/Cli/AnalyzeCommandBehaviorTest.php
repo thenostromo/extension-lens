@@ -8,7 +8,7 @@ use ExtensionLens\Application\ApplicationFactory;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Tester\ApplicationTester;
 
-final class AnalyzeCommandTest extends TestCase
+final class AnalyzeCommandBehaviorTest extends TestCase
 {
     public function testHelpDescribesImplementedLocalSourceAnalysis(): void
     {
@@ -32,6 +32,57 @@ final class AnalyzeCommandTest extends TestCase
         self::assertSame('fixtures/shopware/SyntheticPromotion', $report['target']);
         self::assertNotEmpty($report['source_index']['files']);
         self::assertNotEmpty($report['facts']);
+    }
+
+    public function testStaticSemanticModeIsOptInAndProducesV5WithoutChangingDefault(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration']));
+        self::assertSame('4.0.0', json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR)['schema_version']);
+
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static']));
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('5.0.0', $report['schema_version']);
+        self::assertSame('SEMANTIC_ANALYSIS', $report['analysis']['stage']);
+        self::assertNotEmpty($report['semantic']['capabilities']);
+        self::assertNotEmpty($report['semantic']['relationships']);
+        self::assertNotEmpty($report['facts']);
+        foreach ([...$report['semantic']['capabilities'], ...$report['semantic']['relationships']] as $record) {
+            foreach ($record['supporting_fact_ids'] as $factId) {
+                self::assertContains($factId, array_column($report['facts'], 'id'));
+            }
+        }
+    }
+
+    public function testStaticSemanticModeWithSourceOnlySelectionMakesNoPlatformClaims(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--platform' => 'none', '--semantic' => 'static']));
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame('5.0.0', $report['schema_version']);
+        self::assertSame('NOT_ANALYZED', $report['semantic']['coverage']['status']);
+        self::assertSame([], $report['semantic']['capabilities']);
+        self::assertSame([], $report['semantic']['relationships']);
+    }
+
+    public function testNotAnalyzedSemanticReportHasNoClaimsAndKeepsAnalysisExitCode(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $target = sys_get_temp_dir() . '/extension-lens-empty-' . bin2hex(random_bytes(5));
+        self::assertTrue(mkdir($target));
+        try {
+            $exitCode = $tester->run(['command' => 'analyze', 'target' => $target, '--semantic' => 'static']);
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+
+            self::assertSame(3, $exitCode);
+            self::assertSame('NOT_ANALYZED', $report['analysis']['status']);
+            self::assertSame([], $report['semantic']['capabilities']);
+            self::assertSame([], $report['semantic']['relationships']);
+            self::assertSame('NOT_ANALYZED', $report['semantic']['coverage']['status']);
+        } finally {
+            rmdir($target);
+        }
     }
 
     public function testEmptyTargetReturnsInvalidInputExitCode(): void
