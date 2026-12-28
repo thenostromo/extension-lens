@@ -26,7 +26,7 @@ final class AiDiagnosticsFormatter
             'max_provider_request_bytes=' . $limits->maxProviderRequestBytes,
             'max_output_tokens=' . $limits->maxOutputTokens,
             'timeout_seconds=' . $timeoutSeconds,
-            'request_attempted=' . (($execution?->requestAttempted() ?? $result->providerRequestAttempted) ? 'yes' : 'no'),
+            'request_attempted=' . ($result->providerRequestAttempted ? 'yes' : 'no'),
             'http_status=' . ($execution?->httpStatus() === null ? 'unavailable' : $execution->httpStatus()),
             'provider_status=' . ($execution?->providerStatus() ?? 'unavailable'),
             'incomplete_reason=' . ($execution?->incompleteReason() ?? 'unavailable'),
