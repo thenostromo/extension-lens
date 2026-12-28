@@ -1,6 +1,6 @@
 # ADR 0016: Reserve bounded output capacity for platform analysis
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-28
 
 ## Context
@@ -11,7 +11,7 @@ Generic PHP syntax facts and platform-specific findings share the report's globa
 
 Keep the existing global ceilings and allocate stage quotas before analysis. When platform analysis is requested or may apply, generic PHP AST extraction receives 65% of the fact ceiling and 75% of the unresolved ceiling. The remainder is reserved for platform analysis. `--platform=none` disables the reservation and gives source extraction the full ceiling. A positive configured ceiling reserves at least one record; a zero ceiling remains zero.
 
-Within the platform allocation, metadata and detection evidence receive a protected 40% sub-budget. Service declarations are capped at 25% of platform capacity. Other supported integration categories share the remaining capacity, subject to the common global limit. The policy is deterministic and does not add Shopware coupling to the generic AST analyzer. Platform analysis continues to receive the original global limits and computes its available capacity after source facts have been produced.
+Within the platform allocation, metadata/detection records have a 40% category cap, and service-origin facts and unresolved records each have a 25% category cap. These category caps are not additional allocations beyond the platform reservation. They limit their own categories; other platform categories share the remaining total capacity and can use capacity left unused under a category cap. The metadata stage runs before the other analyzers. The XML, YAML, and PHP service analyzers explicitly classify their unresolved records as service-origin, independent of diagnostic kind names. The policy is deterministic and does not add Shopware coupling to the generic AST analyzer. Platform analysis continues to receive the original global limits and computes its available capacity after source facts have been produced.
 
 The scanner prioritizes a root `composer.json` while sorting the bounded root entry set, so a file-limit boundary is less likely to discard plugin identity and detection inputs. It does not expand the indexed-file limit or scan exclusions.
 
@@ -34,3 +34,7 @@ The scanner prioritizes a root `composer.json` while sorting the bounded root en
 ## Validation
 
 Regression coverage verifies allocation arithmetic for normal, small, zero, and source-only budgets; platform evidence surviving generic saturation; service declarations competing with other platform findings; global ceilings and evidence links; deterministic output; and report/schema validity. Real-world revalidation uses the immutable EL-007 snapshots and records category coverage and output limits.
+
+## Acceptance
+
+Accepted after PR #12 review and the final service-origin unresolved-budget regression. The test verifies that XML, YAML, and PHP service diagnostics together cannot consume the entire platform unresolved allowance, while route diagnostics remain available, all global ceilings hold, and reaching the service category cap produces `PARTIAL` coverage.

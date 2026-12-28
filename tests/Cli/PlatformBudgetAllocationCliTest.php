@@ -182,6 +182,83 @@ PHP);
         self::assertSame(0, $report['coverage']['platform_facts']);
     }
 
+    public function testXmlYamlAndPhpServiceDiagnosticsShareTheirCapWithoutStarvingRouteDiagnostics(): void
+    {
+        $target = sys_get_temp_dir() . '/extension-lens-service-unresolved-budget-' . bin2hex(random_bytes(5));
+        mkdir($target);
+        file_put_contents($target . '/composer.json', json_encode([
+            'name' => 'fixture/service-unresolved-budget',
+            'type' => 'shopware-platform-plugin',
+            'require' => ['shopware/core' => '^6.7'],
+            'extra' => ['shopware-plugin-class' => 'Fixture\\Plugin'],
+        ], JSON_THROW_ON_ERROR));
+
+        for ($index = 0; $index < 5; ++$index) {
+            $xmlDirectory = $target . '/xml' . $index;
+            mkdir($xmlDirectory);
+            file_put_contents($xmlDirectory . '/services.xml', sprintf(
+                '<container xmlns="http://symfony.com/schema/dic/services" xmlns:foreign="urn:fixture"><services><foreign:service id="fixture.foreign.%d"/><service id="fixture.dynamic.%d" class="Fixture\\Service" abstract="%%env(FLAG_%%d)%%"/></services></container>',
+                $index,
+                $index,
+                $index,
+            ));
+        }
+
+        for ($index = 0; $index < 10; ++$index) {
+            $yamlDirectory = $target . '/yaml' . $index;
+            mkdir($yamlDirectory);
+            file_put_contents($yamlDirectory . '/services.yaml', "services: [broken\n");
+        }
+
+        mkdir($target . '/Resources/config', 0777, true);
+        $phpAssignments = [];
+        for ($index = 0; $index < 10; ++$index) {
+            $phpAssignments[] = '$services = $unknown' . $index . ';';
+        }
+        file_put_contents($target . '/Resources/config/services.php', "<?php\nreturn static function (\\Symfony\\Component\\DependencyInjection\\Loader\\Configurator\\ContainerConfigurator \$container): void {\n\$services = \$container->services();\n" . implode("\n", $phpAssignments) . "\n};\n");
+        mkdir($target . '/src', 0777, true);
+        file_put_contents($target . '/src/Controller.php', <<<'PHP'
+<?php
+namespace Fixture;
+use Symfony\Component\Routing\Attribute\Route;
+final class Controller
+{
+    #[Route(path: $dynamicPath)]
+    public function entry(): void {}
+}
+PHP);
+
+        $limits = new ScanLimits(maxVisitedEntries: 1000, maxIndexedFiles: 500, maxFileBytes: 1_048_576, maxTotalBytes: 8_000_000, maxDirectoryDepth: 32, maxFacts: 1000, maxUnresolved: 100);
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory(scanLimits: $limits))->create());
+            self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => $target, '--platform' => 'shopware']));
+            $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+            $serviceKinds = [
+                'FOREIGN_NAMESPACE_SERVICE_DECLARATION',
+                'DYNAMIC_ABSTRACT_SERVICE',
+                'MALFORMED_YAML_SERVICE_CONFIGURATION',
+                'AMBIGUOUS_PHP_SERVICE_BINDING',
+            ];
+            $serviceDiagnostics = array_values(array_filter($report['unresolved'], static fn (array $item): bool => in_array($item['kind'], $serviceKinds, true)));
+
+            self::assertCount(25, $serviceDiagnostics, 'The service-origin cap is 25% of the platform unresolved capacity.');
+            self::assertContains('FOREIGN_NAMESPACE_SERVICE_DECLARATION', array_column($serviceDiagnostics, 'kind'));
+            self::assertContains('DYNAMIC_ABSTRACT_SERVICE', array_column($serviceDiagnostics, 'kind'));
+            self::assertContains('MALFORMED_YAML_SERVICE_CONFIGURATION', array_column($serviceDiagnostics, 'kind'));
+            self::assertContains('AMBIGUOUS_PHP_SERVICE_BINDING', array_column($serviceDiagnostics, 'kind'));
+            self::assertContains('DYNAMIC_ROUTE_PATH', array_column($report['unresolved'], 'kind'), 'A non-service integration diagnostic must remain available after service saturation.');
+            self::assertLessThanOrEqual(100, count($report['unresolved']));
+            self::assertLessThanOrEqual(1000, count($report['facts']));
+            self::assertLessThanOrEqual(1000, count($report['evidence']));
+            self::assertGreaterThan(0, $report['coverage']['platform_limit_issues']);
+            self::assertSame('PARTIAL', $report['analysis']['status']);
+            $this->assertNoDanglingReferences($report);
+            $this->assertValidSchema(json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR), 4);
+        } finally {
+            $this->removeTree($target);
+        }
+    }
+
     private function assertValidSchema(object $report, int $version): void
     {
         $root = dirname(__DIR__, 2);

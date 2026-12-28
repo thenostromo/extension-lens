@@ -87,10 +87,26 @@ final class PlatformAnalysisContext
 
     public function addUnresolved(string $kind, IndexedFile $file, int $line, string $reason): void
     {
+        $this->appendUnresolved($kind, $file, $line, $reason, 'general');
+    }
+
+    /** Keeps unsupported and malformed DI declarations within the shared service-origin cap. */
+    public function addServiceUnresolved(string $kind, IndexedFile $file, int $line, string $reason): void
+    {
+        $this->appendUnresolved($kind, $file, $line, $reason, 'service');
+    }
+
+    /** Keeps Composer metadata diagnostics within the metadata-origin cap. */
+    public function addMetadataUnresolved(string $kind, IndexedFile $file, int $line, string $reason): void
+    {
+        $this->appendUnresolved($kind, $file, $line, $reason, 'metadata');
+    }
+
+    private function appendUnresolved(string $kind, IndexedFile $file, int $line, string $reason, string $category): void
+    {
         if ($file->lineCount < 1) {
             return;
         }
-        $category = self::unresolvedCategory($kind);
         $categoryLimitReached = match ($category) {
             'metadata' => $this->metadataUnresolved >= $this->metadataUnresolvedLimit,
             'service' => $this->serviceUnresolved >= $this->serviceUnresolvedLimit,
@@ -168,22 +184,4 @@ final class PlatformAnalysisContext
         return 'general';
     }
 
-    private static function unresolvedCategory(string $kind): string
-    {
-        if (str_starts_with($kind, 'SERVICE_')
-            || str_starts_with($kind, 'DYNAMIC_SERVICE_')
-            || str_starts_with($kind, 'UNSUPPORTED_SERVICE_')
-            || str_starts_with($kind, 'DYNAMIC_PHP_SERVICE_')
-            || str_starts_with($kind, 'UNSUPPORTED_PHP_SERVICE_')
-            || str_starts_with($kind, 'UNSUPPORTED_YAML_SERVICE_')
-            || str_starts_with($kind, 'UNSUPPORTED_XML_SERVICE_')
-            || str_starts_with($kind, 'MALFORMED_SERVICE_')) {
-            return 'service';
-        }
-        if (str_starts_with($kind, 'COMPOSER_') || str_starts_with($kind, 'PLATFORM_')) {
-            return 'metadata';
-        }
-
-        return 'general';
-    }
 }

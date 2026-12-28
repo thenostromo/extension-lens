@@ -34,14 +34,14 @@ final class XmlServiceAnalyzer
             $root = $document?->documentElement;
             if (!$root instanceof DOMElement || $root->localName !== 'container' || !in_array($root->namespaceURI, [null, '', 'http://symfony.com/schema/dic/services'], true)) {
                 if ($document !== null) {
-                    $context->addUnresolved('UNSUPPORTED_SERVICE_DOCUMENT_STRUCTURE', $file, max(1, $root?->getLineNo() ?? 1), 'Service XML must use a Symfony container root with a direct services element.');
+                    $context->addServiceUnresolved('UNSUPPORTED_SERVICE_DOCUMENT_STRUCTURE', $file, max(1, $root?->getLineNo() ?? 1), 'Service XML must use a Symfony container root with a direct services element.');
                 }
 
                 continue;
             }
             $servicesNode = $this->childElement($root, 'services');
             if ($servicesNode === null) {
-                $context->addUnresolved('UNSUPPORTED_SERVICE_DOCUMENT_STRUCTURE', $file, max(1, $root->getLineNo()), 'Service XML container has no direct services element.');
+                $context->addServiceUnresolved('UNSUPPORTED_SERVICE_DOCUMENT_STRUCTURE', $file, max(1, $root->getLineNo()), 'Service XML container has no direct services element.');
 
                 continue;
             }
@@ -60,7 +60,7 @@ final class XmlServiceAnalyzer
                 }
                 if ($serviceNode->namespaceURI !== $root->namespaceURI) {
                     if (in_array($serviceNode->localName, ['service', 'alias'], true)) {
-                        $context->addUnresolved('FOREIGN_NAMESPACE_SERVICE_DECLARATION', $file, max(1, $serviceNode->getLineNo()), 'A service-like element in a foreign namespace is not treated as a Symfony DI declaration.');
+                        $context->addServiceUnresolved('FOREIGN_NAMESPACE_SERVICE_DECLARATION', $file, max(1, $serviceNode->getLineNo()), 'A service-like element in a foreign namespace is not treated as a Symfony DI declaration.');
                     }
                     continue;
                 }
@@ -70,7 +70,7 @@ final class XmlServiceAnalyzer
                     continue;
                 }
                 if (in_array($serviceNode->localName, ['prototype', 'instanceof'], true)) {
-                    $context->addUnresolved('UNSUPPORTED_XML_SERVICE_DECLARATION', $file, max(1, $serviceNode->getLineNo()), 'Prototype and conditional service declarations are not expanded.');
+                    $context->addServiceUnresolved('UNSUPPORTED_XML_SERVICE_DECLARATION', $file, max(1, $serviceNode->getLineNo()), 'Prototype and conditional service declarations are not expanded.');
                     continue;
                 }
                 if ($serviceNode->localName !== 'service') {
@@ -79,7 +79,7 @@ final class XmlServiceAnalyzer
                 $id = trim($serviceNode->getAttribute('id'));
                 $line = max(1, $serviceNode->getLineNo());
                 if ($id === '') {
-                    $context->addUnresolved('SERVICE_WITHOUT_LITERAL_ID', $file, $line, 'Service has no explicit ID; generated identifiers are not inferred.');
+                    $context->addServiceUnresolved('SERVICE_WITHOUT_LITERAL_ID', $file, $line, 'Service has no explicit ID; generated identifiers are not inferred.');
 
                     continue;
                 }
@@ -88,10 +88,10 @@ final class XmlServiceAnalyzer
                 }
                 $hasUnsupportedParent = $serviceNode->hasAttribute('parent');
                 if ($hasUnsupportedParent || $serviceNode->hasAttribute('resource')) {
-                    $context->addUnresolved('UNSUPPORTED_XML_SERVICE_INHERITANCE', $file, $line, 'Parent definitions and resource expansion are not resolved.');
+                    $context->addServiceUnresolved('UNSUPPORTED_XML_SERVICE_INHERITANCE', $file, $line, 'Parent definitions and resource expansion are not resolved.');
                 }
                 if (str_contains($id, '%') || str_contains($id, '$')) {
-                    $context->addUnresolved('DYNAMIC_SERVICE_ID', $file, $line, 'Service ID contains a parameter or dynamic expression.');
+                    $context->addServiceUnresolved('DYNAMIC_SERVICE_ID', $file, $line, 'Service ID contains a parameter or dynamic expression.');
 
                     continue;
                 }
@@ -116,29 +116,29 @@ final class XmlServiceAnalyzer
                         && !str_contains($factoryClass . $factoryService . $factoryMethod, '$')) {
                         $factory = $factoryClass !== '' ? 'static:' . ltrim($factoryClass, '\\') . '::' . $factoryMethod : 'service:' . $factoryService . '::' . $factoryMethod;
                     } else {
-                        $context->addUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, max(1, $factoryNode->getLineNo()), 'Factory must use one literal class or service and a literal method.');
+                        $context->addServiceUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, max(1, $factoryNode->getLineNo()), 'Factory must use one literal class or service and a literal method.');
                     }
                 } elseif ($serviceNode->hasAttribute('factory')) {
                     $factory = trim($serviceNode->getAttribute('factory'));
-                    $context->addUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, $line, 'The legacy factory attribute is opaque; structured factory declarations use Symfony child elements.');
+                    $context->addServiceUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, $line, 'The legacy factory attribute is opaque; structured factory declarations use Symfony child elements.');
                 }
                 $kind = ($factoryNode !== null || $factory !== '') ? 'FACTORY' : 'SERVICE';
                 if ($factory !== '') {
-                    $context->addUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, $line, 'Factory declarations are recorded without inferring their runtime return type.');
+                    $context->addServiceUnresolved('UNSUPPORTED_SERVICE_FACTORY', $file, $line, 'Factory declarations are recorded without inferring their runtime return type.');
                 }
                 if ($factoryNode !== null && $factory === '') {
                     continue;
                 }
                 if ($class !== '' && (str_contains($class, '%') || str_contains($class, '$'))) {
-                    $context->addUnresolved('DYNAMIC_SERVICE_CLASS', $file, $line, 'Service class contains a parameter or dynamic expression.');
+                    $context->addServiceUnresolved('DYNAMIC_SERVICE_CLASS', $file, $line, 'Service class contains a parameter or dynamic expression.');
                     $class = '';
                 }
                 $abstract = $serviceNode->hasAttribute('abstract') ? $this->literalBoolean($serviceNode->getAttribute('abstract')) : false;
                 if ($abstract === null) {
-                    $context->addUnresolved('DYNAMIC_ABSTRACT_SERVICE', $file, $line, 'Abstract service setting is not a literal boolean.');
+                    $context->addServiceUnresolved('DYNAMIC_ABSTRACT_SERVICE', $file, $line, 'Abstract service setting is not a literal boolean.');
                 }
                 if ($class === '' && $factory === '') {
-                    $context->addUnresolved('SERVICE_WITHOUT_LITERAL_CLASS', $file, $line, 'Service has no literal class and its ID is not a fully qualified class name.');
+                    $context->addServiceUnresolved('SERVICE_WITHOUT_LITERAL_CLASS', $file, $line, 'Service has no literal class and its ID is not a fully qualified class name.');
                 }
                 $serviceAutoconfigure = $serviceNode->hasAttribute('autoconfigure')
                     ? $this->readAutoconfigure($serviceNode, $file, $context)
@@ -157,7 +157,7 @@ final class XmlServiceAnalyzer
                     }
                     if ($child->namespaceURI !== $root->namespaceURI) {
                         if (in_array($child->localName, ['factory', 'argument', 'tag'], true)) {
-                            $context->addUnresolved('FOREIGN_NAMESPACE_SERVICE_DECLARATION', $file, max(1, $child->getLineNo()), 'A child declaration in a foreign namespace is not interpreted as Symfony DI.');
+                            $context->addServiceUnresolved('FOREIGN_NAMESPACE_SERVICE_DECLARATION', $file, max(1, $child->getLineNo()), 'A child declaration in a foreign namespace is not interpreted as Symfony DI.');
                         }
                         continue;
                     }
@@ -166,7 +166,7 @@ final class XmlServiceAnalyzer
                     }
                     if (!in_array($child->localName, ['argument', 'tag'], true)) {
                         $safeRegistration = false;
-                        $context->addUnresolved('UNSUPPORTED_XML_SERVICE_CONSTRUCTION', $file, max(1, $child->getLineNo()), 'Nested service construction declarations are recorded as unsupported.');
+                        $context->addServiceUnresolved('UNSUPPORTED_XML_SERVICE_CONSTRUCTION', $file, max(1, $child->getLineNo()), 'Nested service construction declarations are recorded as unsupported.');
                         continue;
                     }
                     if ($child->localName === 'argument') {
@@ -174,14 +174,14 @@ final class XmlServiceAnalyzer
                             break;
                         }
                         if ($child->childElementCount > 0) {
-                            $context->addUnresolved('UNSUPPORTED_XML_SERVICE_ARGUMENT', $file, max(1, $child->getLineNo()), 'Nested service argument structures are outside the supported XML subset.');
+                            $context->addServiceUnresolved('UNSUPPORTED_XML_SERVICE_ARGUMENT', $file, max(1, $child->getLineNo()), 'Nested service argument structures are outside the supported XML subset.');
 
                             continue;
                         }
                         $argumentType = $child->getAttribute('type') ?: 'value';
                         $argumentValue = $argumentType === 'service' ? $child->getAttribute('id') : trim($child->textContent);
                         if ($argumentType === 'service' && ($argumentValue === '' || str_contains($argumentValue, '%') || str_contains($argumentValue, '$'))) {
-                            $context->addUnresolved('INVALID_XML_SERVICE_REFERENCE', $file, max(1, $child->getLineNo()), 'Service argument reference is missing or dynamic.');
+                            $context->addServiceUnresolved('INVALID_XML_SERVICE_REFERENCE', $file, max(1, $child->getLineNo()), 'Service argument reference is missing or dynamic.');
                         }
                         $arguments[] = ['type' => $argumentType, 'value' => $argumentValue, 'key' => $child->getAttribute('key') ?: null];
                     } elseif ($child->localName === 'tag') {
@@ -190,7 +190,7 @@ final class XmlServiceAnalyzer
                         }
                         $tagName = trim($child->getAttribute('name'));
                         if ($tagName === '') {
-                            $context->addUnresolved('SERVICE_TAG_WITHOUT_NAME', $file, max(1, $child->getLineNo()), 'Service tag has no literal name.');
+                            $context->addServiceUnresolved('SERVICE_TAG_WITHOUT_NAME', $file, max(1, $child->getLineNo()), 'Service tag has no literal name.');
                             continue;
                         }
                         $attributes = [];
@@ -213,7 +213,7 @@ final class XmlServiceAnalyzer
                 $priorityText = trim($serviceNode->getAttribute('decoration-priority'));
                 $priority = $priorityText !== '' && preg_match('/^-?[0-9]+$/', $priorityText) === 1 ? (int) $priorityText : null;
                 if ($priorityText !== '' && $priority === null) {
-                    $context->addUnresolved('DYNAMIC_DECORATION_PRIORITY', $file, $line, 'Decoration priority is not a valid integer literal.');
+                    $context->addServiceUnresolved('DYNAMIC_DECORATION_PRIORITY', $file, $line, 'Decoration priority is not a valid integer literal.');
                 }
                 $endLine = $line;
                 foreach ($serviceNode->childNodes as $serviceChild) {
@@ -251,7 +251,7 @@ final class XmlServiceAnalyzer
         $target ??= trim($node->getAttribute('alias')) ?: trim($node->getAttribute('target'));
         $line = max(1, $node->getLineNo());
         if ($id === '' || $target === '') {
-            $context->addUnresolved('DYNAMIC_SERVICE_ALIAS', $file, $line, 'Service alias requires literal ID and target attributes.');
+            $context->addServiceUnresolved('DYNAMIC_SERVICE_ALIAS', $file, $line, 'Service alias requires literal ID and target attributes.');
 
             return;
         }
@@ -259,7 +259,7 @@ final class XmlServiceAnalyzer
             return;
         }
         if (str_contains($id, '%') || str_contains($id, '$') || str_contains($target, '%') || str_contains($target, '$')) {
-            $context->addUnresolved('DYNAMIC_SERVICE_ALIAS', $file, $line, 'Service alias contains a parameter or dynamic expression.');
+            $context->addServiceUnresolved('DYNAMIC_SERVICE_ALIAS', $file, $line, 'Service alias contains a parameter or dynamic expression.');
 
             return;
         }
@@ -286,7 +286,7 @@ final class XmlServiceAnalyzer
         }
         $value = $this->literalBoolean($node->getAttribute('autoconfigure'));
         if ($value === null) {
-            $context->addUnresolved('DYNAMIC_SERVICE_AUTOCONFIGURE', $file, max(1, $node->getLineNo()), 'Autoconfiguration is not a literal boolean.');
+            $context->addServiceUnresolved('DYNAMIC_SERVICE_AUTOCONFIGURE', $file, max(1, $node->getLineNo()), 'Autoconfiguration is not a literal boolean.');
         }
 
         return $value;
@@ -299,7 +299,7 @@ final class XmlServiceAnalyzer
         }
         $value = $this->literalBoolean($node->getAttribute($attribute));
         if ($value === null) {
-            $context->addUnresolved('DYNAMIC_SERVICE_' . strtoupper($attribute), $file, max(1, $node->getLineNo()), $attribute . ' is not a literal boolean.');
+            $context->addServiceUnresolved('DYNAMIC_SERVICE_' . strtoupper($attribute), $file, max(1, $node->getLineNo()), $attribute . ' is not a literal boolean.');
         }
         return $value;
     }

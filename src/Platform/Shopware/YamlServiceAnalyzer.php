@@ -26,32 +26,32 @@ final class YamlServiceAnalyzer
             $inventory[] = ['path' => $file->path, 'type' => 'YAML', 'status' => 'SUPPORTED_STATIC_SUBSET'];
             $bytes = $file->sourceBytes();
             if (preg_match('/(^|\s)[&*][A-Za-z0-9_-]+\b/m', $bytes) === 1 || str_contains($bytes, '!')) {
-                $context->addUnresolved('UNSUPPORTED_YAML_FEATURE', $file, 1, 'YAML anchors, aliases and tagged values are outside the supported static subset.');
+                $context->addServiceUnresolved('UNSUPPORTED_YAML_FEATURE', $file, 1, 'YAML anchors, aliases and tagged values are outside the supported static subset.');
                 $this->setInventoryStatus($inventory, count($inventory) - 1, $file->path, 'UNSUPPORTED_DECLARATIONS');
                 continue;
             }
             try {
                 $document = Yaml::parse($bytes, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE | Yaml::PARSE_EXCEPTION_ON_ALIAS, 32, 0);
             } catch (\Throwable) {
-                $context->addUnresolved('MALFORMED_YAML_SERVICE_CONFIGURATION', $file, 1, 'Service YAML could not be parsed safely.');
+                $context->addServiceUnresolved('MALFORMED_YAML_SERVICE_CONFIGURATION', $file, 1, 'Service YAML could not be parsed safely.');
                 $this->setInventoryStatus($inventory, count($inventory) - 1, $file->path, 'MALFORMED_OR_REJECTED');
                 continue;
             }
             if (!is_array($document) || !isset($document['services']) || !is_array($document['services'])) {
-                $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_STRUCTURE', $file, 1, 'Service YAML must contain a services mapping.');
+                $context->addServiceUnresolved('UNSUPPORTED_YAML_SERVICE_STRUCTURE', $file, 1, 'Service YAML must contain a services mapping.');
                 $this->setInventoryStatus($inventory, count($inventory) - 1, $file->path, 'UNSUPPORTED_DECLARATIONS');
                 continue;
             }
             if (isset($document['imports'])) {
-                $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_IMPORT', $file, 1, 'Imported service configuration is not followed.');
+                $context->addServiceUnresolved('UNSUPPORTED_YAML_SERVICE_IMPORT', $file, 1, 'Imported service configuration is not followed.');
             }
             $definitions = $document['services'];
             $defaults = is_array($definitions['_defaults'] ?? null) ? $definitions['_defaults'] : [];
             foreach (array_diff(array_keys($defaults), ['autowire', 'autoconfigure', 'tags']) as $defaultName) {
-                $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_DEFAULT', $file, 1, 'The _defaults setting ' . $defaultName . ' is outside the supported subset.');
+                $context->addServiceUnresolved('UNSUPPORTED_YAML_SERVICE_DEFAULT', $file, 1, 'The _defaults setting ' . $defaultName . ' is outside the supported subset.');
             }
             if (isset($definitions['_instanceof'])) {
-                $context->addUnresolved('UNSUPPORTED_YAML_INSTANCEOF_DEFAULTS', $file, 1, 'Conditional _instanceof service defaults are not expanded.');
+                $context->addServiceUnresolved('UNSUPPORTED_YAML_INSTANCEOF_DEFAULTS', $file, 1, 'Conditional _instanceof service defaults are not expanded.');
             }
             $defaultTags = $this->tags($defaults['tags'] ?? [], $file, $context, '');
             foreach ($definitions as $id => $definition) {
@@ -59,7 +59,7 @@ final class YamlServiceAnalyzer
                     continue;
                 }
                 if (!is_string($id) || trim($id) === '') {
-                    $context->addUnresolved('DYNAMIC_YAML_SERVICE_ID', $file, 1, 'YAML service IDs must be literal strings.');
+                    $context->addServiceUnresolved('DYNAMIC_YAML_SERVICE_ID', $file, 1, 'YAML service IDs must be literal strings.');
                     continue;
                 }
                 if (!$context->reserveIntermediate($file, 1)) {
@@ -74,17 +74,17 @@ final class YamlServiceAnalyzer
                     $definition = [];
                 }
                 if (!is_array($definition)) {
-                    $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_DEFINITION', $file, 1, 'Service declaration must be a mapping or a literal service alias.');
+                    $context->addServiceUnresolved('UNSUPPORTED_YAML_SERVICE_DEFINITION', $file, 1, 'Service declaration must be a mapping or a literal service alias.');
                     continue;
                 }
                 $supportedKeys = ['class', 'alias', 'arguments', 'autowire', 'autoconfigure', 'tags', 'decorates', 'decoration_priority', 'abstract', 'factory', 'resource', 'exclude', 'load', 'parent', 'configurator'];
                 $unknownKeys = array_diff(array_keys($definition), $supportedKeys);
                 foreach ($unknownKeys as $unknownKey) {
-                    $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_SETTING', $file, 1, 'Service setting ' . (is_string($unknownKey) ? $unknownKey : 'with a dynamic key') . ' is outside the supported subset.');
+                    $context->addServiceUnresolved('UNSUPPORTED_YAML_SERVICE_SETTING', $file, 1, 'Service setting ' . (is_string($unknownKey) ? $unknownKey : 'with a dynamic key') . ' is outside the supported subset.');
                 }
                 foreach (['resource', 'exclude', 'load', 'parent', 'configurator', 'factory'] as $unsupported) {
                     if (array_key_exists($unsupported, $definition)) {
-                        $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_CONSTRUCTION', $file, 1, 'Resource expansion, inheritance, factories and configurators are not resolved from YAML.');
+                        $context->addServiceUnresolved('UNSUPPORTED_YAML_SERVICE_CONSTRUCTION', $file, 1, 'Resource expansion, inheritance, factories and configurators are not resolved from YAML.');
                     }
                 }
                 $hasFactory = array_key_exists('factory', $definition);
@@ -93,14 +93,14 @@ final class YamlServiceAnalyzer
                     if (is_bool($definition['abstract'])) {
                         $abstract = $definition['abstract'];
                     } else {
-                        $context->addUnresolved('DYNAMIC_YAML_ABSTRACT_SERVICE', $file, 1, 'Abstract service setting must be a literal boolean.');
+                        $context->addServiceUnresolved('DYNAMIC_YAML_ABSTRACT_SERVICE', $file, 1, 'Abstract service setting must be a literal boolean.');
                         $abstract = null;
                     }
                 }
                 $classProvided = array_key_exists('class', $definition);
                 $class = $classProvided ? $definition['class'] : ($this->isFqcn($id) ? ltrim($id, '\\') : null);
                 if ($classProvided && (!is_string($class) || !$this->literal($class))) {
-                    $context->addUnresolved('DYNAMIC_YAML_SERVICE_CLASS', $file, 1, 'Service class must be a literal class name.');
+                    $context->addServiceUnresolved('DYNAMIC_YAML_SERVICE_CLASS', $file, 1, 'Service class must be a literal class name.');
                     $class = null;
                 }
                 $aliasProvided = array_key_exists('alias', $definition);
@@ -110,7 +110,7 @@ final class YamlServiceAnalyzer
                     continue;
                 }
                 if ($aliasProvided) {
-                    $context->addUnresolved('DYNAMIC_YAML_SERVICE_ALIAS', $file, 1, 'Alias target must be a literal service ID.');
+                    $context->addServiceUnresolved('DYNAMIC_YAML_SERVICE_ALIAS', $file, 1, 'Alias target must be a literal service ID.');
                 }
                 $arguments = $this->arguments($definition['arguments'] ?? [], $file, $context);
                 $autowireProvided = array_key_exists('autowire', $definition) || array_key_exists('autowire', $defaults);
@@ -122,12 +122,12 @@ final class YamlServiceAnalyzer
                 $tags = [...$defaultTags, ...$this->tags($definition['tags'] ?? [], $file, $context, $id)];
                 $decorates = $definition['decorates'] ?? null;
                 if ($decorates !== null && (!is_string($decorates) || !$this->literal($decorates))) {
-                    $context->addUnresolved('DYNAMIC_YAML_DECORATION', $file, 1, 'Decorated service ID must be a literal string.');
+                    $context->addServiceUnresolved('DYNAMIC_YAML_DECORATION', $file, 1, 'Decorated service ID must be a literal string.');
                     $decorates = null;
                 }
                 $priority = $definition['decoration_priority'] ?? null;
                 if ($priority !== null && !is_int($priority)) {
-                    $context->addUnresolved('DYNAMIC_YAML_DECORATION_PRIORITY', $file, 1, 'Decoration priority must be an integer literal.');
+                    $context->addServiceUnresolved('DYNAMIC_YAML_DECORATION_PRIORITY', $file, 1, 'Decoration priority must be an integer literal.');
                     $priority = null;
                 }
                 $kind = $hasFactory ? 'FACTORY' : 'SERVICE';
@@ -168,7 +168,7 @@ final class YamlServiceAnalyzer
     private function appendAlias(string $id, string $target, IndexedFile $file, PlatformAnalysisContext $context, array &$services): void
     {
         if (!$this->literal($id) || !$this->literal($target)) {
-            $context->addUnresolved('DYNAMIC_YAML_SERVICE_ALIAS', $file, 1, 'Alias IDs and targets must be literal strings.');
+            $context->addServiceUnresolved('DYNAMIC_YAML_SERVICE_ALIAS', $file, 1, 'Alias IDs and targets must be literal strings.');
             return;
         }
         if (!$context->reserveIntermediate($file, 1)) {
@@ -187,7 +187,7 @@ final class YamlServiceAnalyzer
             return [];
         }
         if (!is_array($value)) {
-            $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_ARGUMENTS', $file, 1, 'Service arguments must be a simple mapping or sequence.');
+            $context->addServiceUnresolved('UNSUPPORTED_YAML_SERVICE_ARGUMENTS', $file, 1, 'Service arguments must be a simple mapping or sequence.');
             return [];
         }
         $arguments = [];
@@ -198,20 +198,20 @@ final class YamlServiceAnalyzer
             $type = 'value';
             if (is_string($argument) && str_starts_with($argument, '@') && !str_starts_with($argument, '@@')) {
                 if (str_starts_with($argument, '@=')) {
-                    $context->addUnresolved('DYNAMIC_YAML_SERVICE_ARGUMENT', $file, 1, 'Expression service arguments are not evaluated.');
+                    $context->addServiceUnresolved('DYNAMIC_YAML_SERVICE_ARGUMENT', $file, 1, 'Expression service arguments are not evaluated.');
                     continue;
                 }
                 $type = 'service';
                 $argument = ltrim(substr($argument, 1), '?');
             } elseif (is_array($argument) || is_object($argument)) {
-                $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_ARGUMENT', $file, 1, 'Nested or tagged service arguments are not expanded.');
+                $context->addServiceUnresolved('UNSUPPORTED_YAML_SERVICE_ARGUMENT', $file, 1, 'Nested or tagged service arguments are not expanded.');
                 continue;
             } elseif (is_string($argument) && str_contains($argument, '%')) {
-                $context->addUnresolved('DYNAMIC_YAML_SERVICE_ARGUMENT', $file, 1, 'Parameterized service arguments are not resolved.');
+                $context->addServiceUnresolved('DYNAMIC_YAML_SERVICE_ARGUMENT', $file, 1, 'Parameterized service arguments are not resolved.');
                 continue;
             }
             if (is_float($argument) && !is_finite($argument)) {
-                $context->addUnresolved('INVALID_YAML_SERVICE_ARGUMENT', $file, 1, 'Non-finite numeric service arguments are rejected.');
+                $context->addServiceUnresolved('INVALID_YAML_SERVICE_ARGUMENT', $file, 1, 'Non-finite numeric service arguments are rejected.');
                 continue;
             }
             if (!is_string($argument) && !is_int($argument) && !is_float($argument) && !is_bool($argument) && $argument !== null) {
@@ -229,7 +229,7 @@ final class YamlServiceAnalyzer
             return [];
         }
         if (!is_array($value)) {
-            $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_TAG', $file, 1, 'Tags must be a sequence of literal names or mappings.');
+            $context->addServiceUnresolved('UNSUPPORTED_YAML_SERVICE_TAG', $file, 1, 'Tags must be a sequence of literal names or mappings.');
             return [];
         }
         $tags = [];
@@ -247,19 +247,19 @@ final class YamlServiceAnalyzer
                         continue;
                     }
                     if (is_float($attribute) && !is_finite($attribute)) {
-                        $context->addUnresolved('INVALID_YAML_SERVICE_TAG', $file, 1, 'Non-finite numeric tag attributes are rejected.');
+                        $context->addServiceUnresolved('INVALID_YAML_SERVICE_TAG', $file, 1, 'Non-finite numeric tag attributes are rejected.');
                     } elseif (is_string($key) && (is_string($attribute) || is_int($attribute) || is_float($attribute) || is_bool($attribute) || $attribute === null)) {
                         $attributes[$key] = $attribute;
                     } else {
-                        $context->addUnresolved('DYNAMIC_YAML_SERVICE_TAG', $file, 1, 'Tag attributes must be scalar literals.');
+                        $context->addServiceUnresolved('DYNAMIC_YAML_SERVICE_TAG', $file, 1, 'Tag attributes must be scalar literals.');
                     }
                 }
             } else {
-                $context->addUnresolved('UNSUPPORTED_YAML_SERVICE_TAG', $file, 1, 'Tag entry has no literal name.');
+                $context->addServiceUnresolved('UNSUPPORTED_YAML_SERVICE_TAG', $file, 1, 'Tag entry has no literal name.');
                 continue;
             }
             if (!$this->literal($name)) {
-                $context->addUnresolved('DYNAMIC_YAML_SERVICE_TAG', $file, 1, 'Tag name must be literal.');
+                $context->addServiceUnresolved('DYNAMIC_YAML_SERVICE_TAG', $file, 1, 'Tag name must be literal.');
                 continue;
             }
             $fact = $context->addFact('SERVICE_TAG_DECLARATION', $name, $file, 1, max(1, $file->lineCount), ['service_id' => $serviceId, 'attributes' => $attributes]);
@@ -274,12 +274,12 @@ final class YamlServiceAnalyzer
     {
         if ($value === null) {
             if ($provided) {
-                $context->addUnresolved('DYNAMIC_YAML_SERVICE_OPTION', $file, 1, 'Service ' . $name . ' must be a boolean literal.');
+                $context->addServiceUnresolved('DYNAMIC_YAML_SERVICE_OPTION', $file, 1, 'Service ' . $name . ' must be a boolean literal.');
             }
             return null;
         }
         if (!is_bool($value)) {
-            $context->addUnresolved('DYNAMIC_YAML_SERVICE_OPTION', $file, 1, 'Service ' . $name . ' must be a boolean literal.');
+            $context->addServiceUnresolved('DYNAMIC_YAML_SERVICE_OPTION', $file, 1, 'Service ' . $name . ' must be a boolean literal.');
             return null;
         }
         return $value;

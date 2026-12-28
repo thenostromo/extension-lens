@@ -21,12 +21,12 @@ final class ComposerMetadataAnalyzer
         try {
             $decoded = json_decode($file->sourceBytes(), true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            $context->addUnresolved('INVALID_COMPOSER_JSON', $file, 1, 'composer.json could not be decoded as JSON.');
+            $context->addMetadataUnresolved('INVALID_COMPOSER_JSON', $file, 1, 'composer.json could not be decoded as JSON.');
 
             return $metadata;
         }
         if (!is_array($decoded) || array_is_list($decoded)) {
-            $context->addUnresolved('INVALID_COMPOSER_JSON_SHAPE', $file, 1, 'composer.json root must be a JSON object.');
+            $context->addMetadataUnresolved('INVALID_COMPOSER_JSON_SHAPE', $file, 1, 'composer.json root must be a JSON object.');
 
             return $metadata;
         }
@@ -36,7 +36,7 @@ final class ComposerMetadataAnalyzer
             if ($metadata[$key] !== null && trim($metadata[$key]) !== '') {
                 $range = (new JsonSourceLocator())->propertyRange($file->sourceBytes(), $key);
                 if ($range === null) {
-                    $context->addUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded Composer property has no unambiguous source range.');
+                    $context->addMetadataUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded Composer property has no unambiguous source range.');
                     continue;
                 }
                 $fact = $context->addFact(match ($key) {
@@ -55,7 +55,7 @@ final class ComposerMetadataAnalyzer
             $range = (new JsonSourceLocator())->propertyRange($file->sourceBytes(), 'extra', 'shopware-plugin-class');
             $fact = $range === null ? null : $context->addFact('SHOPWARE_PLUGIN_CLASS_DECLARATION', $metadata['plugin_class'], $file, $range['start_line'], $range['end_line']);
             if ($range === null) {
-                $context->addUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded plugin class has no unambiguous source range.');
+                $context->addMetadataUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded plugin class has no unambiguous source range.');
             }
             if ($fact !== null) {
                 $metadata['fact_ids']['plugin_class'] = $fact->id;
@@ -70,7 +70,7 @@ final class ComposerMetadataAnalyzer
             $range = (new JsonSourceLocator())->propertyRange($file->sourceBytes(), 'require', $package);
             $fact = $range === null ? null : $context->addFact('COMPOSER_DEPENDENCY', $package . ' ' . $constraint, $file, $range['start_line'], $range['end_line']);
             if ($range === null) {
-                $context->addUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded dependency has no unambiguous source range.');
+                $context->addMetadataUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded dependency has no unambiguous source range.');
             }
             if ($fact !== null) {
                 $metadata['fact_ids']['dependency:' . $package] = $fact->id;
@@ -90,7 +90,7 @@ final class ComposerMetadataAnalyzer
                 $range = (new JsonSourceLocator())->propertyRange($file->sourceBytes(), ...$labelPath);
                 $fact = $range === null ? null : $context->addFact('PLUGIN_LABEL', 'label:' . $locale, $file, $range['start_line'], $range['end_line'], details: ['value' => $label]);
                 if ($range === null) {
-                    $context->addUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded label has no unambiguous source range.');
+                    $context->addMetadataUnresolved('COMPOSER_EVIDENCE_LOCATION_UNAVAILABLE', $file, 1, 'The decoded label has no unambiguous source range.');
                 }
                 if ($fact !== null) {
                     $metadata['fact_ids']['label:' . $locale] = $fact->id;
