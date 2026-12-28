@@ -121,7 +121,7 @@ if ! grep -q '^# ExtensionLens functional summary$' "$temp_dir/summary.md"; then
     echo "The production archive did not render the summary view." >&2
     exit 1
 fi
-if ! grep -q 'Platform analysis was disabled' "$temp_dir/platform-none.md"; then
+if ! grep -q 'Platform analysis: Disabled by --platform=none' "$temp_dir/platform-none.md"; then
     echo "The production archive did not honor --platform=none." >&2
     exit 1
 fi
