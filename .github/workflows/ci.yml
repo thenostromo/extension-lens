@@ -42,3 +42,5 @@ jobs:
       - run: bash tools/cli-smoke-tests.sh
       - run: bash tools/check-markdown-examples.sh
       - run: bash tools/test-installed-binary.sh
+      - run: bash tools/test-production-archive.sh
+      - run: bash tools/test-production-archive.sh

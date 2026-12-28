@@ -5,11 +5,16 @@
 /.codex/ export-ignore
 /.phpunit.cache export-ignore
 /.php-cs-fixer.cache export-ignore
+/.php-cs-fixer.dist.php export-ignore
 /.phpstan-cache/ export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml.dist export-ignore
 /vendor/ export-ignore
 /tests/ export-ignore
 /fixtures/ export-ignore
 /tools/ export-ignore
 /.github/ export-ignore
+/docs/validation/ export-ignore
+/docs/evaluations/ export-ignore
 /.gitignore export-ignore
 /.gitattributes export-ignore

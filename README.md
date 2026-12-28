@@ -39,6 +39,7 @@ Static records describe declarations visible in the selected source snapshot. Se
 ## Requirements
 
 - PHP 8.4 or newer.
+- PHP extension `ext-dom`.
 - Composer 2.2 or newer.
 - A local directory containing the extension source.
 
@@ -114,9 +115,37 @@ The synthetic integration fixture demonstrates plugin metadata, declared routes,
 
 The examples are generated from synthetic project material. The AI example is explicitly mocked; it is not a real provider response. In these reports, direct source facts are linked to evidence, deterministic semantic observations group supported facts, mocked AI text is interpretation, and QA records are manual recommendations.
 
+### A short generated excerpt
+
+The following lines are copied from a fresh CLI Markdown report for `fixtures/shopware/SyntheticIntegration` (not hand-authored findings):
+
+```md
+- **Platform detection:** CONFIRMED
+- Route declaration `fixture.synthetic.item` at `/item` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store\-api. [F011]
+- Subscriber `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber` declares `fixture.synthetic.event` → `onFixtureEvent`. Registration evidence is static and does not establish runtime registration. [F015] [F016] [F026]
+- **EVENT\_DRIVEN\_INTEGRATION: Event\-driven integration** — Declares event fixture\.synthetic\.event handled by Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent\. [F015] [F016]
+- Handler relationship: `Fixture\SyntheticIntegration\Scheduled\RebuildTask` → `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler`::`run`. [F028] [F018]
+  - **Suggested check:** After reviewing the handler and its side effects, send synthetic requests only to a path and HTTP method confirmed by the effective route registry; do not exercise the raw declared values as an effective endpoint\.
+```
+
+The synthetic fixture's Composer declaration is in [`composer.json`](https://github.com/thenostromo/extension-lens/blob/main/fixtures/shopware/SyntheticIntegration/composer.json#L2-L8), its event subscription is in [`FixtureSubscriber.php`](https://github.com/thenostromo/extension-lens/blob/main/fixtures/shopware/SyntheticIntegration/src/Subscriber/FixtureSubscriber.php#L7-L16), and the scheduled task/handler declarations are in [`RebuildTask.php`](https://github.com/thenostromo/extension-lens/blob/main/fixtures/shopware/SyntheticIntegration/src/Scheduled/RebuildTask.php#L9-L20) and [`RebuildTaskHandler.php`](https://github.com/thenostromo/extension-lens/blob/main/fixtures/shopware/SyntheticIntegration/src/Scheduled/RebuildTaskHandler.php#L7-L15). The `F...` labels resolve in the linked complete report's evidence appendix. The excerpt combines direct declarations, semantic relationships, and a manual QA recommendation; none asserts runtime behavior.
+
 ## AI privacy and authorization
 
-AI interpretation is optional and is never enabled implicitly. A provider request requires `--semantic=ai`, an explicit model, `--allow-ai-transmission`, and credentials in `OPENAI_API_KEY`. Credentials must not be put in command arguments, reports, or source control. The default AI preview is offline and metadata-only; `--ai-preview-context` produces an inspectable sanitized context without credentials or network access.
+AI interpretation is optional and is never enabled implicitly. A provider request requires `--semantic=ai`, an explicit model, `--allow-ai-transmission`, and credentials in `OPENAI_API_KEY`. Credentials must not be put in command arguments, reports, or source control. Both preview commands below are offline and require no credentials:
+
+```sh
+# Metadata-only context selection preview
+./bin/extension-lens analyze /path/to/plugin \
+  --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-preview
+
+# Inspect the sanitized context payload locally (JSON only)
+./bin/extension-lens analyze /path/to/plugin \
+  --semantic=ai --ai-provider=openai --ai-model=your-model-name \
+  --ai-preview --ai-preview-context --format=json
+```
+
+Detailed context preview is JSON-only and may contain selected source material even after heuristic redaction. Treat its output as sensitive: inspect locally, do not paste it into public issues, and do not commit it. The preview does not authorize or send a request.
 
 Selected source context is bounded and heuristically redacted. Redaction cannot guarantee removal of every sensitive value. Provider-generated prose can itself quote sensitive content. Review the inspectable context before authorizing transmission of proprietary or customer source. AI interpretations may be incomplete or incorrect and do not establish runtime behavior. See [the AI report contract](docs/report-contract-v6.md) and [security policy](SECURITY.md).
 
@@ -138,6 +167,6 @@ The CLI defaults to report contract 4.0.0. Opt-in static semantic output uses 5.
 
 ## Development and contribution
 
-See [contribution guidance](CONTRIBUTING.md), [architecture](docs/architecture.md), [CLI and report documentation](docs/), [change history](CHANGELOG.md), and [security policy](SECURITY.md). The project is MIT licensed; see [LICENSE](LICENSE).
+See [contribution guidance](CONTRIBUTING.md), [architecture](docs/architecture.md), [CLI and report documentation](docs/), [current changelog](CHANGELOG.md), [archived engineering history](docs/development-history/pre-release-changelog.md), and [security policy](SECURITY.md). The project is MIT licensed; see [LICENSE](LICENSE).
 
 Run the local checks with `composer test`, `composer analyse`, `composer style`, and `composer validate-schema`. The CI workflow also checks Composer metadata and advisories, PHP syntax, CLI binaries, and deterministic examples on PHP 8.4 and 8.5.
