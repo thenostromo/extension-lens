@@ -71,12 +71,14 @@ final class MarkdownReportRendererTest extends TestCase
     public function testContextAwareEscapingBlocksMarkdownHtmlAndControlInjection(): void
     {
         $report = $this->report();
-        $report['target'] = "ordinary_value-name.v1 ~ test ~struck~ ~~gone~~ <img src=x> [click](https://bad.invalid) `tick`\n# heading\x1B";
+        $report['target'] = "ordinary_value-name.v1 ~ test ~struck~ ~~gone~~ ~~prefix Werkl\\OpenBlogware suffix~~ ~prefix Werkl\\OpenBlogware suffix~ <img src=x> [click](https://bad.invalid) `tick`\n# heading\x1B";
         $markdown = (new MarkdownReportRenderer())->renderReport($report);
 
         self::assertStringContainsString('ordinary_value-name.v1 ~ test', $markdown);
         self::assertStringContainsString('\\~struck\\~', $markdown);
         self::assertStringContainsString('\\~\\~gone\\~\\~', $markdown);
+        self::assertStringContainsString('\\~\\~prefix `Werkl\\OpenBlogware` suffix\\~\\~', $markdown);
+        self::assertStringContainsString('\\~prefix `Werkl\\OpenBlogware` suffix\\~', $markdown);
         self::assertStringContainsString('&lt;img src=x&gt;', $markdown);
         self::assertStringNotContainsString('](https://bad.invalid)', $markdown);
         self::assertStringNotContainsString('~~gone~~', $markdown);

@@ -27,7 +27,7 @@ Provenance labels are deliberate: **[AUTO]** means the item and cited fact IDs c
 
 ### Functional summary
 
-- **[AUTO]** The report identifies Storefront and Store API route declarations for search, detail, and RSS. It does not verify effective routes or handler execution. [v5 `F015`, `F065`, `F079`]
+- **[AUTO]** The report identifies Storefront and Store API route declarations for search, detail, and RSS. It does not verify effective routes or handler execution. [v5 `F015`, `F065`, `F079`, `F089`, `F090`]
 - **[AUTO]** The report identifies a decoration of Shopware's product suggestion route and a literal `enableSearchBox` access. [v5 `F037`, `F049`] **[MANUAL SOURCE REVIEW]** `ProductSuggestDecorated::load()` calls the decorated route, checks that key, and then queries blog entries (`src/Content/SalesChannel/Suggest/ProductSuggestDecorated.php:41-55`). Effective container wiring and runtime output remain unknown.
 - **[AUTO]** The report identifies subscriber event facts and a sitemap URL provider service/tag. [v5 `F047`, `F048`, `F173`, `F174`] **[MANUAL SOURCE REVIEW]** The pinned source contains SEO updater and cache invalidation calls (`src/Subscriber/BlogCacheInvalidSubscriber.php:52-70,84-130`) and a sitemap service tagged at `src/Resources/config/services.xml:180-186`. Event execution and sitemap inclusion are not verified.
 
@@ -49,7 +49,7 @@ DAL records identify blog entry, author, and category entities, plus repository 
 
 ### Recommended manual checks
 
-- **[PROPOSED QA] Blog Storefront and Store API:** first inspect the effective route registry in an isolated installation, then verify only registered methods and paths. Review handler side effects before sending requests. Include the search/pagelet, RSS and Store API declarations in the evidence list. [AUTO refs: v5 `F015`, `F065`, `F079`]
+- **[PROPOSED QA] Blog Storefront and Store API:** first inspect the effective route registry in an isolated installation, then verify only registered methods and paths. Review handler side effects before sending requests. Include the search/pagelet, detail, RSS, and Store API declarations in the evidence list. [AUTO refs: v5 `F015`, `F065`, `F079`, `F089`, `F090`]
 - **[PROPOSED QA] Product suggestion integration:** review the decorator and its side effects; in an isolated test installation compare the effective suggestion path with `enableSearchBox` configured both ways. Treat these as proposed cases, not expected outcomes. [AUTO refs: v5 `F037`, `F049`; manually reviewed source: `src/Content/SalesChannel/Suggest/ProductSuggestDecorated.php:41-55`]
 - **[PROPOSED QA] SEO, cache and sitemap:** review the service tag and handler code before dispatching any event; inspect effective service registration, sitemap inclusion, generated SEO URLs, and cache invalidation independently. [AUTO refs: v5 `F047`, `F048`, `F173`, `F174`; manually reviewed source: `src/Resources/config/services.xml:180-190`, `src/Subscriber/BlogCacheInvalidSubscriber.php:52-70,84-130`]
 - **[PROPOSED QA] Lifecycle and migrations:** use a disposable test environment with synthetic data; review every migration and uninstall side effect before any lifecycle action. Never run destructive checks against production. [AUTO refs: v5 `F018`, `F020`, `F038`, `F046`, `F061`]
@@ -67,6 +67,8 @@ The source analysis and deterministic semantic result are `PARTIAL`. There are 8
 | Product suggestion decoration | [AUTO] fact; source independently reviewed | v5 `F037`; v5 `F049` | `src/Resources/config/services.xml:169-173`; `src/Content/SalesChannel/Suggest/ProductSuggestDecorated.php:41-55` |
 | Search route declaration | [AUTO] fact | v5 `F015` | `src/Controller/BlogSearchController.php:52-63` |
 | Blog search route declaration | [AUTO] fact | v5 `F065` | `src/Controller/BlogSearchController.php:32-46` |
+| Store API route declaration | [AUTO] fact | v5 `F089` | `src/Controller/StoreApi/BlogController.php:32-74` |
+| Blog detail route declaration | [AUTO] fact | v5 `F090` | `src/Controller/BlogController.php:29-48` |
 | RSS route declaration | [AUTO] fact | v5 `F079` | `src/Controller/BlogRssController.php:41-66` |
 | Event subscription and handler | [AUTO] fact; source independently reviewed | v5 `F047`, `F048` | `src/Subscriber/BlogCacheInvalidSubscriber.php:52-70,108-111` |
 | Declared compatibility | [AUTO] metadata | v4 metadata evidence | `composer.json:20-24` |

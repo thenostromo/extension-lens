@@ -246,7 +246,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             '- The report does not reconstruct complete business logic.',
             '- Markdown rendering is not a general-purpose secret scanner.', ''];
 
-        return implode("\n", $lines);
+        return self::escapeStrikethroughDelimiters(implode("\n", $lines));
     }
 
     /** @var array<string, array<string, mixed>> */
@@ -1048,12 +1048,34 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $value = strtr($value, ['\\' => '\\\\', '`' => '\\`', '*' => '\\*', '[' => '\\[', ']' => '\\]', '|' => '\\|']);
         // Underscores are harmless in identifiers; escape only forms that can delimit emphasis.
         $value = preg_replace('/(?<![\\pL\\pN])_(?=\\S)|(?<=\\S)_(?![\\pL\\pN])/u', '\\\\_', $value) ?? $value;
-        // Single- and double-tilde pairs are GFM strikethrough delimiters.
-        return preg_replace_callback(
-            '/(?<!~)(~{1,2})(?=\\S)([^~\\n]*?\\S)\\1(?!~)/u',
-            static fn (array $match): string => str_replace('~', '\\~', $match[0]),
-            $value,
-        ) ?? $value;
+        return $value;
+    }
+
+    /**
+     * Keeps GFM strike delimiters literal even when an automatically created inline code span sits between them.
+     *
+     * @param string $markdown Fully assembled presentation output
+     */
+    private static function escapeStrikethroughDelimiters(string $markdown): string
+    {
+        $lines = [];
+        foreach (explode("\n", $markdown) as $line) {
+            $codeSpans = [];
+            $line = preg_replace_callback('/(?<!\\\\)(`+).*?\\1(?!`)/u', static function (array $match) use (&$codeSpans): string {
+                $token = "\0ELCODE" . count($codeSpans) . "\0";
+                $codeSpans[$token] = $match[0];
+
+                return $token;
+            }, $line) ?? $line;
+            $line = preg_replace_callback(
+                '/(?<![\\\\~])(~{1,2})(?=\\S)(.*?\\S)(?<!\\\\)\\1(?!~)/u',
+                static fn (array $match): string => str_replace('~', '\\~', $match[1]) . $match[2] . str_replace('~', '\\~', $match[1]),
+                $line,
+            ) ?? $line;
+            $lines[] = $codeSpans === [] ? $line : strtr($line, $codeSpans);
+        }
+
+        return implode("\n", $lines);
     }
 
     private static function displayLabel(mixed $value): string
