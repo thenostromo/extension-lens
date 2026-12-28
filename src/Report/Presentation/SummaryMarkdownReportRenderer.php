@@ -18,6 +18,8 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
     private const UNRESOLVED_LIMIT = 4;
     private const EVIDENCE_REFERENCE_LIMIT = 120;
     private const REFERENCES_PER_LINE = 8;
+    private const QA_DETAIL_LIMIT = 8;
+    private const DAL_FIELDS_PER_RECORD = 12;
 
     /** @var array<string, array<string, mixed>> */
     private array $facts = [];
@@ -46,12 +48,14 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
         $version = $report['schema_version'] ?? null;
         $qa = null;
         $qaStatus = null;
+        $overallStatus = null;
         if (in_array($version, ['7.0.0', '7.0.1'], true)) {
             if (!is_array($report['upstream_report'] ?? null) || !is_array($report['qa'] ?? null)) {
                 throw new InvalidArgumentException('Summary presentation requires a QA report with an upstream report.');
             }
             $qa = $report['qa'];
-            $qaStatus = $report['analysis']['status'] ?? null;
+            $qaStatus = $qa['status'] ?? null;
+            $overallStatus = $report['analysis']['status'] ?? null;
             $report = $this->normalizeMap($report['upstream_report']);
             $version = $report['schema_version'] ?? null;
         }
@@ -88,7 +92,11 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
         $analysis = $this->normalizeMap($report['analysis'] ?? []);
         $coverage = $this->normalizeMap($report['coverage'] ?? []);
         $lines = [...$lines, '', '## Analysis coverage', ''];
-        $this->pair($lines, 'Status', $analysis['status'] ?? 'NOT_ANALYZED');
+        $this->pair($lines, 'Upstream analysis status', $analysis['status'] ?? 'NOT_ANALYZED');
+        if ($overallStatus !== null) {
+            $this->pair($lines, 'Overall QA report status', $overallStatus);
+            $this->pair($lines, 'QA generation status', $qaStatus);
+        }
         $this->pair($lines, 'Stage', $analysis['stage'] ?? 'unknown');
         $this->pair($lines, 'Indexed files', $coverage['indexed_files'] ?? count($report['source_index']['files'] ?? []));
         $this->pair($lines, 'Parsed PHP files', $coverage['parsed_php_files'] ?? null);
@@ -110,6 +118,9 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
             if (($detection['coverage_complete'] ?? true) !== true) {
                 $lines[] = '- Platform detection or source coverage is incomplete; unlisted areas cannot be treated as absent.';
             }
+            foreach ($this->functionalOverviewDeclarations($platform) as $declaration) {
+                $lines[] = '- ' . $declaration;
+            }
         }
 
         $semantic = $this->normalizeMap($report['semantic'] ?? []);
@@ -120,7 +131,8 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
         } else {
             $lines[] = 'Deterministic interpretations group direct source facts; they do not establish business outcomes or execution.';
             $lines[] = '';
-            foreach ($this->capabilitiesByCategory($capabilities) as $category => $items) {
+            $priorityFactIds = $this->priorityPlatformFactIds($platform);
+            foreach ($this->capabilitiesByCategory($capabilities, $priorityFactIds) as $category => $items) {
                 $shown = array_slice($items, 0, self::CAPABILITIES_PER_CATEGORY);
                 $this->omittedFindings += max(0, count($items) - count($shown));
                 $descriptions = [];
@@ -183,9 +195,10 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
                 . (is_int($item['creation_timestamp'] ?? null) ? ' (timestamp ' . $item['creation_timestamp'] . ')' : '')
                 . '; update=' . self::yesNo($item['has_update'] ?? null)
                 . ', destructive update=' . self::yesNo($item['has_update_destructive'] ?? null)
-                . ($operations === [] ? '; no database operation category was classified' : '; operation categories: ' . self::text(implode(', ', array_filter($operations, 'is_string'))));
+                . ($operations === [] ? '; no database operation category was classified' : '; operation categories: ' . self::text(implode(', ', array_filter($operations, 'is_string'))))
+                . $this->factRefs($this->factIds($item));
         });
-        $this->renderRecords($lines, 'DAL declarations and operations', $dal, fn (array $item): string => $this->dalDescription($item));
+        $this->renderDal($lines, $dal);
 
         $lifecycle = $this->records($platform['lifecycle'] ?? []);
         $lines = [...$lines, '', '## Plugin lifecycle', ''];
@@ -212,6 +225,7 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
         if ($presentationOmitted > 0) {
             $lines[] = '- Summary presentation omitted ' . $presentationOmitted . ' finding or reference item' . ($presentationOmitted === 1 ? '' : 's') . ' due to its display limits.';
         }
+        $this->pair($lines, 'Presentation coverage', $presentationOmitted > 0 || $this->invalidReferences > 0 || $this->omittedReferenceIds !== [] ? 'PARTIAL' : 'COMPLETE');
         if ($this->invalidReferences > 0) {
             $lines[] = '- ' . $this->invalidReferences . ' invalid or unavailable report references were not rendered.';
         }
@@ -440,27 +454,64 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
         return $description . '; effective paths and runtime accessibility are not established.' . $this->factRefs($this->factIds($item));
     }
 
-    /** @param array<string, mixed> $item */
-    private function dalDescription(array $item): string
+    /**
+     * Keeps field facts independently traceable and prevents field-rich declarations from becoming unreadable single lines.
+     *
+     * @param list<string> $lines
+     * @param list<array<string, mixed>> $records
+     */
+    private function renderDal(array &$lines, array $records): void
     {
-        $kind = self::label($item['kind'] ?? 'DAL declaration');
-        $description = $kind . ' ' . self::code($item['class'] ?? 'unknown class');
-        if (is_string($item['entity_name'] ?? null)) {
-            $description .= ' declares entity ' . self::code($item['entity_name']);
+        if ($records === []) {
+            return;
         }
-        if (is_string($item['related_definition_class'] ?? null)) {
-            $description .= ' related to ' . self::code($item['related_definition_class']);
+        $lines[] = '- **DAL declarations and operations:**';
+        foreach (array_slice($records, 0, self::RECORDS_PER_GROUP) as $item) {
+            $description = self::label($item['kind'] ?? 'DAL declaration') . ' ' . self::code($item['class'] ?? 'unknown class');
+            if (is_string($item['entity_name'] ?? null)) {
+                $description .= ' declares entity ' . self::code($item['entity_name']);
+            }
+            if (is_string($item['related_definition_class'] ?? null)) {
+                $description .= ' related to ' . self::code($item['related_definition_class']);
+            }
+            if (($item['kind'] ?? null) === 'REPOSITORY_OPERATION') {
+                $description .= '; operation ' . self::code($item['operation'] ?? 'unknown') . ' in ' . self::code(($item['class'] ?? 'unknown') . '::' . ($item['method'] ?? 'unknown'));
+            }
+            $lines[] = '  - ' . $description . $this->factRefs($this->directFactIds($item));
+            $fields = $this->records($item['fields'] ?? []);
+            foreach (array_slice($fields, 0, self::DAL_FIELDS_PER_RECORD) as $field) {
+                $lines[] = '    - Field ' . self::code($field['storage_name'] ?? 'storage name unknown') . ' / ' . self::code($field['property_name'] ?? 'property unknown')
+                    . ' (' . self::text((string) ($field['type'] ?? 'type unknown')) . ')' . $this->factRefs($this->factIds($field));
+            }
+            $omittedFields = max(0, count($fields) - self::DAL_FIELDS_PER_RECORD);
+            if ($omittedFields > 0) {
+                $this->omittedFindings += $omittedFields;
+                $lines[] = '    - ' . $omittedFields . ' additional fields omitted by the summary presentation limit.';
+            }
         }
-        if (($item['kind'] ?? null) === 'REPOSITORY_OPERATION') {
-            $description .= '; operation ' . self::code($item['operation'] ?? 'unknown')
-                . ' in ' . self::code(($item['class'] ?? 'unknown') . '::' . ($item['method'] ?? 'unknown'));
+        $omitted = max(0, count($records) - self::RECORDS_PER_GROUP);
+        if ($omitted > 0) {
+            $this->omittedFindings += $omitted;
+            $lines[] = '  - ' . $omitted . ' additional DAL records omitted by the summary presentation limit.';
         }
-        foreach ($this->records($item['fields'] ?? []) as $field) {
-            $description .= '; field ' . self::code($field['storage_name'] ?? 'storage name unknown') . ' / ' . self::code($field['property_name'] ?? 'property unknown')
-                . ' (' . self::text((string) ($field['type'] ?? 'type unknown')) . ')';
-            $description .= $this->factRefs($this->factIds($field));
+    }
+
+    /**
+     * @param array<string, mixed> $record
+     * @return list<string>
+     */
+    private function directFactIds(array $record): array
+    {
+        $ids = [];
+        foreach (['fact_id', 'service_tag_fact_id'] as $key) {
+            if (is_string($record[$key] ?? null)) {
+                $ids[] = $record[$key];
+            }
         }
-        return $description . $this->factRefs($this->factIds($item));
+        foreach (['fact_ids', 'handler_fact_ids', 'registration_fact_ids', 'supporting_fact_ids'] as $key) {
+            $ids = [...$ids, ...$this->stringList($record[$key] ?? [])];
+        }
+        return array_values(array_unique($ids));
     }
 
     /**
@@ -515,26 +566,55 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
                 . (count($titles) > 2 ? '; ' . (count($titles) - 2) . ' additional titles summarized' : '')
                 . $this->scenarioRefs($group['scenarios']) . $this->factRefs($group['facts'])
                 . ($unresolvedRefs === [] ? '' : ' Unresolved: ' . implode(' ', array_values(array_unique($unresolvedRefs)))) . '.';
-            $review = [];
-            if ($questions !== []) {
-                $review[] = 'verify ' . $questions[0];
+            foreach (array_chunk($questions, 3) as $questionChunk) {
+                $lines[] = '  - Verification objectives: ' . implode(' | ', array_map(self::text(...), $questionChunk));
             }
-            if ($prerequisites !== []) {
-                $review[] = 'setup: ' . $prerequisites[0];
-            }
-            if ($steps !== []) {
-                $review[] = 'steps: ' . $steps[0];
-            }
-            if ($limitations !== []) {
-                $review[] = 'unknown: ' . $limitations[0];
-            }
-            if ($review !== []) {
-                $lines[] = '  - ' . implode(' | ', array_map(self::text(...), $review))
-                    . (count($questions) + count($prerequisites) + count($steps) + count($limitations) > count($review) ? ' (other scenario wording is grouped)' : '');
-            }
+            $this->renderGroupedGuidance($lines, 'Shared prerequisites', $group['items'], $prerequisites, 'prerequisites');
+            $this->renderGroupedGuidance($lines, 'Shared verification steps', $group['items'], $steps, 'steps');
+            $this->renderGroupedGuidance($lines, 'Known limitations', $group['items'], $limitations, 'limitations');
         }
         if (count($groups) > count($shown)) {
             $lines[] = '- ' . (count($groups) - count($shown)) . ' additional distinct QA check groups omitted by the summary presentation limit.';
+        }
+    }
+
+    /**
+     * @param list<string> $lines
+     * @param list<array<string, mixed>> $items
+     * @param list<string> $values
+     */
+    private function renderGroupedGuidance(array &$lines, string $label, array $items, array $values, string $key): void
+    {
+        if ($values === []) {
+            return;
+        }
+        $common = [];
+        foreach ($values as $value) {
+            $presentEverywhere = true;
+            foreach ($items as $item) {
+                if (!in_array($value, $this->stringList($item[$key] ?? []), true)) {
+                    $presentEverywhere = false;
+                    break;
+                }
+            }
+            if ($presentEverywhere) {
+                $common[] = $value;
+            }
+        }
+        $scenarioSpecific = array_values(array_diff($values, $common));
+        $lines[] = '  - ' . self::text($label) . ': ' . implode(' | ', array_map(self::text(...), array_slice($common, 0, self::QA_DETAIL_LIMIT)));
+        $omittedCommon = max(0, count($common) - self::QA_DETAIL_LIMIT);
+        if ($omittedCommon > 0) {
+            $this->omittedFindings += $omittedCommon;
+            $lines[] = '    - ' . $omittedCommon . ' additional shared details omitted by the presentation limit.';
+        }
+        if ($scenarioSpecific !== []) {
+            $lines[] = '    - Scenario-specific details: ' . implode(' | ', array_map(self::text(...), array_slice($scenarioSpecific, 0, self::QA_DETAIL_LIMIT)));
+            $omittedSpecific = max(0, count($scenarioSpecific) - self::QA_DETAIL_LIMIT);
+            if ($omittedSpecific > 0) {
+                $this->omittedFindings += $omittedSpecific;
+                $lines[] = '      - ' . $omittedSpecific . ' additional scenario-specific details omitted; consult the referenced QA scenarios.';
+            }
         }
     }
 
@@ -612,7 +692,6 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
         uasort($labels, 'strnatcmp');
         if ($labels === []) {
             $lines[] = '- No evidence references were included in the summary.';
-            return;
         }
         $evidenceLines = [];
         foreach ($labels as $factId => $label) {
@@ -626,9 +705,9 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
             $start = is_int($evidence['start_line'] ?? null) ? $evidence['start_line'] : null;
             $end = is_int($evidence['end_line'] ?? null) ? $evidence['end_line'] : $start;
             $location = $path . ($start === null ? '' : ':' . $start . ($end > $start ? '–' . $end : ''));
-            $evidenceLines[] = '[' . $label . '] Fact ' . self::code($factId) . '; evidence ' . self::code($evidenceId) . ' — ' . $location . '.';
+            $evidenceLines[] = '[' . $label . '] ' . self::code($factId) . ' / ' . self::code($evidenceId) . ' — ' . $location . '.';
         }
-        foreach (array_chunk($evidenceLines, 10) as $chunk) {
+        foreach (array_chunk($evidenceLines, 3) as $chunk) {
             $lines[] = '- ' . implode('  ', $chunk);
         }
         if ($this->omittedReferenceIds !== []) {
@@ -641,14 +720,20 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
         foreach ($this->scenarioLabels as $scenarioId => $label) {
             $scenarioItems[] = '[' . $label . '] QA scenario ' . self::code($scenarioId);
         }
-        foreach (array_chunk($scenarioItems, 20) as $chunk) {
-            $lines[] = '- ' . implode('; ', $chunk) . '. QA scenario references resolve to the original report identifiers.';
+        if ($scenarioItems === []) {
+            $lines[] = '- No QA scenario references were included in the summary.';
+        }
+        foreach (array_chunk($scenarioItems, 8) as $chunk) {
+            $lines[] = '- ' . implode('; ', $chunk) . '; each resolves to its original report identifier.';
         }
         $unresolvedItems = [];
         foreach ($this->unresolvedLabels as $locator => $reference) {
             $unresolvedItems[] = '[' . $reference['label'] . '] ' . self::code($locator) . ' — ' . self::code($reference['path']) . ':' . $reference['line'] . ' (' . self::label($reference['kind']) . ')';
         }
-        foreach (array_chunk($unresolvedItems, 8) as $chunk) {
+        if ($unresolvedItems === []) {
+            $lines[] = '- No unresolved locators were included in the summary.';
+        }
+        foreach (array_chunk($unresolvedItems, 4) as $chunk) {
             $lines[] = '- Unresolved locators: ' . implode('; ', $chunk) . '.';
         }
     }
@@ -772,9 +857,10 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
 
     /**
      * @param array<array-key, array<string, mixed>> $capabilities
+     * @param list<string> $priorityFactIds
      * @return array<string, list<array<string, mixed>>>
      */
-    private function capabilitiesByCategory(array $capabilities): array
+    private function capabilitiesByCategory(array $capabilities, array $priorityFactIds): array
     {
         $groups = [];
         foreach ($capabilities as $item) {
@@ -782,7 +868,83 @@ final class SummaryMarkdownReportRenderer implements ReportPresentationInterface
             $groups[$category][] = $item;
         }
         ksort($groups, SORT_STRING);
+        foreach ($groups as &$items) {
+            usort($items, function (array $left, array $right) use ($priorityFactIds): int {
+                $score = function (array $item) use ($priorityFactIds): int {
+                    $matched = array_intersect($this->stringList($item['supporting_fact_ids'] ?? []), $priorityFactIds);
+                    return count($matched);
+                };
+                return $score($right) <=> $score($left)
+                    ?: count($this->stringList($right['supporting_fact_ids'] ?? [])) <=> count($this->stringList($left['supporting_fact_ids'] ?? []))
+                    ?: strcmp((string) ($left['title'] ?? ''), (string) ($right['title'] ?? ''))
+                    ?: strcmp((string) ($left['id'] ?? ''), (string) ($right['id'] ?? ''));
+            });
+        }
+        unset($items);
         return $groups;
+    }
+
+    /**
+     * @param array<string, mixed> $platform
+     * @return list<string>
+     */
+    private function functionalOverviewDeclarations(array $platform): array
+    {
+        $declarations = [];
+        $services = $this->records($platform['services'] ?? []);
+        usort($services, static fn (array $a, array $b): int => (int) is_string($b['decorates'] ?? null) <=> (int) is_string($a['decorates'] ?? null)
+            ?: strcmp((string) ($a['id'] ?? ''), (string) ($b['id'] ?? '')));
+        foreach ($services as $service) {
+            if (is_string($service['decorates'] ?? null)) {
+                $declarations[] = 'A service declaration says ' . self::code($service['id'] ?? 'unknown service') . ' decorates ' . self::code($service['decorates']) . $this->factRefs($this->factIds($service)) . '.';
+                break;
+            }
+        }
+        $routes = $this->records($platform['routes'] ?? []);
+        usort($routes, static fn (array $a, array $b): int => (int) (is_string($b['controller'] ?? null) && is_string($b['method'] ?? null)) <=> (int) (is_string($a['controller'] ?? null) && is_string($a['method'] ?? null))
+            ?: strcmp((string) ($a['name'] ?? ''), (string) ($b['name'] ?? '')));
+        foreach ($routes as $route) {
+            if (is_string($route['controller'] ?? null) && is_string($route['method'] ?? null)) {
+                $declarations[] = 'A route declaration identifies ' . self::code($route['controller'] . '::' . $route['method']) . (is_string($route['path'] ?? null) ? ' at ' . self::code($route['path']) : '') . $this->factRefs($this->factIds($route)) . '.';
+                break;
+            }
+        }
+        $subscribers = $this->records($platform['subscribers'] ?? []);
+        usort($subscribers, static fn (array $a, array $b): int => count(is_array($b['subscriptions'] ?? null) ? $b['subscriptions'] : []) <=> count(is_array($a['subscriptions'] ?? null) ? $a['subscriptions'] : [])
+            ?: strcmp((string) ($a['class'] ?? ''), (string) ($b['class'] ?? '')));
+        foreach ($subscribers as $subscriber) {
+            $subscription = $this->records($subscriber['subscriptions'] ?? [])[0] ?? null;
+            if (is_array($subscription) && is_string($subscription['event'] ?? null)) {
+                $declarations[] = 'A subscriber declaration maps ' . self::code($subscription['event']) . ' to ' . self::code($subscription['handler'] ?? 'unresolved handler') . $this->factRefs(array_merge($this->factIds($subscriber), $this->factIds($subscription))) . '.';
+                break;
+            }
+        }
+        foreach ($this->records($platform['system_config_accesses'] ?? []) as $access) {
+            if (is_string($access['key'] ?? null)) {
+                $declarations[] = 'A statically detected configuration access uses ' . self::code($access['key']) . ' via ' . self::code($access['method'] ?? 'unknown method') . $this->factRefs($this->factIds($access)) . '.';
+                break;
+            }
+        }
+        return $declarations;
+    }
+
+    /**
+     * @param array<string, mixed> $platform
+     * @return list<string>
+     */
+    private function priorityPlatformFactIds(array $platform): array
+    {
+        $ids = [];
+        foreach (['services', 'routes', 'subscribers', 'scheduled_tasks', 'scheduled_task_handlers', 'system_config_accesses', 'migrations', 'dal', 'lifecycle'] as $key) {
+            $records = $this->records($platform[$key] ?? []);
+            foreach ($records as $record) {
+                if ($key === 'services' && !is_string($record['decorates'] ?? null) && ($record['tags'] ?? []) === []) {
+                    continue;
+                }
+                $ids = [...$ids, ...$this->factIds($record)];
+            }
+        }
+        return array_values(array_unique($ids));
     }
 
     /**

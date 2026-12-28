@@ -20,11 +20,13 @@ All report commands used `--semantic=static --qa=static`. The detailed report is
 
 | Target | Upstream / QA status | Facts / unresolved | Semantic capabilities / relationships | QA candidates / generated / omitted | Detailed Markdown | Summary Markdown |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| OpenBlogware | PARTIAL / PARTIAL | 2,424 / 89 | 62 / 12 | 198 / 100 / 98 | 1,300 lines, 195,639 bytes | 189 lines, 59,424 bytes |
-| FroshPlatformTemplateMail | PARTIAL / PARTIAL | 479 / 25 | 8 / 3 | 35 / 35 / 0 | 449 lines, 46,953 bytes | 123 lines, 20,017 bytes |
-| SwagMigrationAssistant | PARTIAL / PARTIAL | 6,828 / 738 | 236 / 34 | 975 / 100 / 875 | 1,532 lines, 251,288 bytes | 160 lines, 54,689 bytes |
+| OpenBlogware | PARTIAL / PARTIAL | 2,424 / 89 | 62 / 12 | 198 / 100 / 98 | 1,300 lines, 195,639 bytes | 301 lines, 61,695 bytes |
+| FroshPlatformTemplateMail | PARTIAL / PARTIAL | 479 / 25 | 8 / 3 | 35 / 35 / 0 | 449 lines, 46,953 bytes | 160 lines, 21,147 bytes |
+| SwagMigrationAssistant | PARTIAL / PARTIAL | 6,828 / 738 | 236 / 34 | 975 / 100 / 875 | 1,532 lines, 251,288 bytes | 274 lines, 59,313 bytes |
 
-The summary Markdown was generated twice per target and matched byte-for-byte. Detailed Markdown is still available and was generated from the same revision and CLI flags without `--view=summary`. The three current v4, v5.0.1, and v7.0.1 JSON outputs per target validated against the corresponding active schemas. The v7 wrapper preserves its upstream report; no JSON schema or contract was changed.
+The summary Markdown was regenerated after the grouping and evidence changes, generated twice per target, and matched byte-for-byte. The overview now surfaces selected high-value declarations from validated platform records. Semantic observations are ordered by overlap with evidence-backed platform integrations before the per-category presentation bound is applied. The appendix uses small batches of identifiers to make mappings easier to scan while retaining the original IDs and locations. DAL field declarations are now rendered on separate lines with their own fact references; field-rich definitions are no longer packed into a single long line. Detailed Markdown is still available and was generated from the same revision and CLI flags without `--view=summary`. The three current v4, v5.0.1, and v7.0.1 JSON outputs per target validated against the corresponding active schemas. The v7 wrapper preserves its upstream report; no JSON schema or contract was changed.
+
+Each QA-enabled summary labels the upstream analysis status, overall v7 report status, QA generation status, and summary presentation coverage separately. Presentation coverage becomes `PARTIAL` when the summary's own bounds omit findings or references, even if the upstream analysis or QA generation status is otherwise complete. Grouped recommendations keep all distinct verification questions visible, retain shared setup and verification instructions, and call out differing scenario-specific details; details beyond the bounded presentation are counted and linked back to their Q references.
 
 Examples:
 
@@ -61,11 +63,11 @@ The summary better exposes a service decorator and the extension's broad Shopwar
 
 ## Readability, coverage and integrity
 
-Line count reductions were 85.5% for OpenBlogware (1,300 to 189), 72.6% for FroshPlatformTemplateMail (449 to 123), and 89.6% for SwagMigrationAssistant (1,532 to 160). Byte reductions were 69.6%, 57.4%, and 78.2%, respectively. Summary text can still contain long Markdown lines in the evidence appendix because full fact/evidence IDs are retained for exact traceability; rendered Markdown wraps those lines in a normal viewer.
+Line count reductions are 76.8% for OpenBlogware (1,300 to 301), 64.4% for FroshPlatformTemplateMail (449 to 160), and 82.1% for SwagMigrationAssistant (1,532 to 274). Byte reductions are 68.5%, 55.0%, and 76.4%, respectively. The updated summary spends additional lines on distinct grouped QA objectives and field-level DAL evidence so the concise view does not hide migration references, QA differences, or individual field attribution. Summary text can still contain long Markdown lines in the evidence appendix because full fact/evidence IDs are retained for exact traceability; rendered Markdown wraps those lines in a normal viewer.
 
 Repeated QA checks are grouped only when the category and verification question match. Distinct questions remain separate. The summary shows a bounded number of representative titles and explicit “additional titles summarized” text. It also reports source QA candidates, generated scenarios, QA omissions, summary presentation omissions, and omitted fact references. These figures represent different limits and are not interchangeable.
 
-Fact labels (`F...`) resolve to original direct fact IDs, evidence IDs, relative paths and existing line ranges. QA labels (`Q...`) resolve to original scenario IDs. Unresolved labels (`U...`) resolve to report-local locators and their existing paths/lines. The renderer does not invent source positions or modify report records. A bounded summary may omit findings and references; the complete upstream JSON and detailed Markdown should be used when exhaustive enumeration is required.
+Fact labels (`F...`) resolve to original direct fact IDs, evidence IDs, relative paths and existing line ranges, including migration records. QA labels (`Q...`) resolve to original scenario IDs even when no fact reference is present; unresolved labels (`U...`) resolve to report-local locators and their existing paths/lines independently of fact references. Grouped QA output retains every distinct verification question, preserves shared guidance, and lists differing prerequisites, steps or limitations when present. Scenario-specific details beyond the display bound are explicitly counted and point back to the referenced scenarios. The renderer does not invent source positions or modify report records. A bounded summary may omit findings and references; the complete upstream JSON and detailed Markdown should be used when exhaustive enumeration is required.
 
 ## Limitations
 
