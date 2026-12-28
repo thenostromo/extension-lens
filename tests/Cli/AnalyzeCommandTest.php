@@ -103,6 +103,61 @@ final class AnalyzeCommandTest extends TestCase
         $this->assertValidV7(json_decode($semanticQa->getDisplay(), flags: JSON_THROW_ON_ERROR));
     }
 
+    public function testDalFixtureProducesSchemaValidScannerReportsV4ThroughV7IncludingOfflineV6Preview(): void
+    {
+        $target = sys_get_temp_dir() . '/extension-lens-dal-cli-' . bin2hex(random_bytes(5));
+        mkdir($target . '/src', 0777, true);
+        file_put_contents($target . '/composer.json', json_encode([
+            'name' => 'fixture/dal-cli',
+            'type' => 'shopware-platform-plugin',
+            'require' => ['shopware/core' => '^6.7'],
+            'extra' => ['shopware-plugin-class' => 'Fixture\\Plugin'],
+        ], JSON_THROW_ON_ERROR));
+        file_put_contents($target . '/src/Definition.php', <<<'PHP'
+<?php
+namespace Fixture;
+final class Definition extends \Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition
+{
+    public const ENTITY_NAME = 'fixture_dal_cli';
+    public function getEntityName(): string { return self::ENTITY_NAME; }
+    protected function defineFields(): \Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection
+    {
+        return new \Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection([
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\StringField('name_column', 'name'),
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToOneAssociationField('parent', 'parent_id', self::class),
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\OneToManyAssociationField('children', self::class, 'parent_id'),
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\ManyToManyAssociationField('tags', self::class, self::class, 'entity_id', 'tag_id'),
+            new \Shopware\Core\Framework\DataAbstractionLayer\Field\StringField('dynamic_storage', $dynamicProperty),
+        ]);
+    }
+}
+PHP);
+        try {
+            $factory = new MockedAiProviderFactory();
+            $runs = [
+                [4, ['--platform' => 'shopware']],
+                [5, ['--platform' => 'shopware', '--semantic' => 'static']],
+                [6, ['--platform' => 'shopware', '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture-model', '--ai-preview' => true]],
+                [7, ['--platform' => 'shopware', '--semantic' => 'static', '--qa' => 'static']],
+            ];
+            foreach ($runs as [$version, $options]) {
+                $tester = new ApplicationTester((new ApplicationFactory($factory))->create());
+                $arguments = ['command' => 'analyze', 'target' => $target, ...$options];
+                self::assertSame(0, $tester->run($arguments), 'v' . $version . ' CLI report should be produced successfully.');
+                $report = json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR);
+                self::assertSame($version . '.0.0', $report->schema_version);
+                $this->assertValidReportSchema($report, $version);
+                self::assertStringContainsString('fixture_dal_cli', $tester->getDisplay());
+            }
+            self::assertSame(0, $factory->creationCount, 'v6 preview must not create or call a provider.');
+        } finally {
+            @unlink($target . '/src/Definition.php');
+            @unlink($target . '/composer.json');
+            @rmdir($target . '/src');
+            @rmdir($target);
+        }
+    }
+
     public function testDetailedAiContextPreviewIsRejectedWithQaBeforeProviderCreation(): void
     {
         $factory = new MockedAiProviderFactory();
@@ -273,6 +328,23 @@ final class AnalyzeCommandTest extends TestCase
         $error = $result->error();
         $summary = $error === null ? '' : $this->describeSchemaError($error);
         self::assertTrue($result->isValid(), $summary);
+    }
+
+    private function assertValidReportSchema(object $report, int $version): void
+    {
+        $root = dirname(__DIR__, 2);
+        if ($version === 7) {
+            $this->assertValidV7($report);
+
+            return;
+        }
+        $schema = json_decode(file_get_contents($root . '/docs/schemas/report-v' . $version . '.schema.json'), flags: JSON_THROW_ON_ERROR);
+        try {
+            $result = (new Validator())->validate($report, $schema);
+        } catch (\Throwable $error) {
+            throw new \RuntimeException('Unable to validate serialized v' . $version . ' report.', 0, $error);
+        }
+        self::assertTrue($result->isValid(), 'Serialized v' . $version . ' DAL CLI report must match its frozen schema.');
     }
 
     private function describeSchemaError(\Opis\JsonSchema\Errors\ValidationError $error, int $depth = 0): string

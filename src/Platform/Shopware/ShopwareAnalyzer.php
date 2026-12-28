@@ -89,7 +89,7 @@ final readonly class ShopwareAnalyzer
             'fact_ids' => $metadata['fact_ids'],
         ];
 
-        return new PlatformAnalysisResult(
+        $result = new PlatformAnalysisResult(
             $selection,
             $detection,
             $publicMetadata,
@@ -111,6 +111,9 @@ final readonly class ShopwareAnalyzer
             $integrationPoints['dal'],
             $integrationPoints['lifecycle'],
         );
+        (new PlatformAnalysisIntegrityValidator())->validate($result);
+
+        return $result;
     }
 
     /** @param list<IndexedFile> $files */
