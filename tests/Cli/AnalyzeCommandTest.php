@@ -40,18 +40,18 @@ final class AnalyzeCommandTest extends TestCase
         self::assertStringContainsString('## Component relationships', $display);
         self::assertStringContainsString('## Evidence references', $display);
         self::assertStringContainsString('Declared compatibility:', $display);
-        self::assertStringContainsString('^6\\.6 \\|\\| ^6\\.7', $display);
+        self::assertStringContainsString('`shopware/core: ^6.6 || ^6.7`', $display);
         self::assertStringContainsString('Metadata evidence: [F', $display);
         self::assertStringContainsString('Detection evidence: [F', $display);
         self::assertStringContainsString('Fact `' . $dependencyFactId . '`; evidence `' . $dependencyFact['evidence_id'] . '`', $display);
         self::assertStringContainsString('`' . $dependencyEvidence['path'] . '`:' . $dependencyEvidence['start_line'], $display);
-        self::assertStringContainsString('DYNAMIC\\_DAL\\_ENTITY\\_NAME', $display);
+        self::assertStringContainsString('Dynamic DAL entity name', $display);
         self::assertStringContainsString('class-level route declarations are not standalone endpoints', $display);
         self::assertStringContainsString('No database operation category was statically classified', $display);
         self::assertStringContainsString('abstract=no, autowire=unknown, autoconfigure=unknown', $display);
         self::assertStringContainsString('source format XML', $display);
         self::assertStringContainsString('decoration priority unknown', $display);
-        foreach (['HTTP\\_ENTRY\\_POINT', 'EVENT\\_DRIVEN\\_INTEGRATION', 'CLI\\_COMMAND', 'SCHEDULED\\_PROCESSING', 'CONFIGURATION\\_ACCESS', 'DATABASE\\_MIGRATION', 'DAL\\_INTEGRATION', 'PLUGIN\\_LIFECYCLE', 'SERVICE\\_DECORATION'] as $category) {
+        foreach (['HTTP entry point', 'Event-driven integration', 'CLI command', 'Scheduled processing', 'Configuration access', 'Database migration', 'Data abstraction layer integration', 'Plugin lifecycle', 'Service decoration'] as $category) {
             self::assertStringContainsString($category, $display);
         }
     }
@@ -85,7 +85,7 @@ final class AnalyzeCommandTest extends TestCase
         self::assertStringContainsString('## Recommended QA checks', $markdownTester->getDisplay());
         self::assertStringContainsString('These are evidence-backed manual recommendations. They are not executed tests or verified results.', $markdownTester->getDisplay());
         self::assertStringContainsString('Overall v7 status:', $markdownTester->getDisplay());
-        self::assertStringContainsString('Upstream report:** contract 4\\.0\\.0', $markdownTester->getDisplay());
+        self::assertStringContainsString('Upstream report:** contract 4.0.0', $markdownTester->getDisplay());
         self::assertStringContainsString('Generated scenarios:', $markdownTester->getDisplay());
         self::assertStringContainsString('Omitted scenarios:', $markdownTester->getDisplay());
         $semanticMarkdownTester = new ApplicationTester((new ApplicationFactory())->create());
@@ -265,7 +265,7 @@ PHP);
         try {
             $tester = new ApplicationTester((new ApplicationFactory())->create());
             self::assertSame(3, $tester->run(['command' => 'analyze', 'target' => $target, '--format' => 'markdown']));
-            self::assertStringContainsString('**Status:** NOT\\_ANALYZED', $tester->getDisplay());
+            self::assertStringContainsString('**Status:** NOT_ANALYZED', $tester->getDisplay());
             self::assertStringContainsString('No evidence-backed findings were included.', $tester->getDisplay());
         } finally {
             rmdir($target);
@@ -373,7 +373,7 @@ PHP);
             ]);
 
             self::assertSame(3, $exitCode);
-            self::assertStringContainsString('Overall analysis status:** NOT\\_ANALYZED', $tester->getDisplay());
+            self::assertStringContainsString('Overall analysis status:** NOT_ANALYZED', $tester->getDisplay());
             self::assertStringContainsString('AI interpretation status:** PREVIEW', $tester->getDisplay());
             self::assertStringContainsString('AI unknowns', $tester->getDisplay());
             self::assertStringNotContainsString('AI interpretation completed without validated observations', $tester->getDisplay());
@@ -444,10 +444,13 @@ PHP);
             self::assertStringContainsString('## Functional capabilities', $markdown);
             self::assertStringContainsString('## Component relationships', $markdown);
             foreach ($report['semantic']['capabilities'] as $capability) {
-                self::assertStringContainsString(str_replace(['-', '_'], ['\\-', '\\_'], $capability['title']), $markdown);
+                self::assertStringContainsString($capability['title'], $markdown);
             }
-            foreach ($report['semantic']['relationships'] as $relationship) {
-                self::assertStringContainsString(str_replace('_', '\\_', (string) $relationship['kind']), $markdown);
+            foreach ([
+                'Controller route', 'Subscriber handler', 'Scheduled task handler', 'Command method',
+                'Data abstraction layer extension to definition',
+            ] as $relationshipLabel) {
+                self::assertStringContainsString($relationshipLabel, $markdown);
             }
         } finally {
             if (is_string($previousKey)) {
@@ -474,7 +477,7 @@ PHP);
             self::assertStringContainsString('## Functional capabilities', $tester->getDisplay());
             self::assertStringContainsString('## Component relationships', $tester->getDisplay());
             self::assertStringContainsString('AI interpretation status:** FAILED', $tester->getDisplay());
-            self::assertStringContainsString('AI error code:** MOCKED\_FAILURE', $tester->getDisplay());
+            self::assertStringContainsString('AI error code:** MOCKED_FAILURE', $tester->getDisplay());
             self::assertStringContainsString('Provider interpretation was unavailable', $tester->getDisplay());
         } finally {
             if (is_string($previousKey)) {

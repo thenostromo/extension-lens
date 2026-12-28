@@ -49,12 +49,12 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $this->pair($lines, 'Package', $metadata['package_name'] ?? null);
         $this->pair($lines, 'Target', $report['target'] ?? null);
         $this->pair($lines, 'Declared version', $metadata['declared_version'] ?? null);
-        $this->pair($lines, 'Plugin class', $metadata['plugin_class'] ?? null);
+        $this->pair($lines, 'Plugin class', $metadata['plugin_class'] ?? null, true);
         $detection = $report['platform']['detection'] ?? [];
         $this->pair($lines, 'Platform detection', $detection['status'] ?? 'NOT_ANALYZED');
         $this->pair($lines, 'Detection indicators', $this->join($detection['indicators'] ?? []));
-        $this->pair($lines, 'Dependencies', $this->pairs($metadata['dependencies'] ?? []));
-        $this->pair($lines, 'Declared compatibility', $this->pairs($metadata['compatibility'] ?? []));
+        $this->pair($lines, 'Dependencies', $this->pairs($metadata['dependencies'] ?? []), true);
+        $this->pair($lines, 'Declared compatibility', $this->pairs($metadata['compatibility'] ?? []), true);
         $this->pair($lines, 'Labels', $this->pairs($metadata['labels'] ?? []));
         $metadataFactIds = array_values(array_filter(is_array($metadata['fact_ids'] ?? null) ? $metadata['fact_ids'] : [], 'is_string'));
         if ($metadataFactIds !== []) {
@@ -112,7 +112,12 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                     : 'No supported semantic capabilities were reported.';
             } else {
                 $this->records($lines, $capabilities, function (array $item): string {
-                    return '**' . self::text($item['category'] ?? 'Capability') . ': ' . self::text($item['title'] ?? 'Observation') . '** — '
+                    $category = self::displayLabel($item['category'] ?? 'Capability');
+                    $title = is_string($item['title'] ?? null) ? trim($item['title']) : '';
+                    $titlePart = $title !== '' && strcasecmp($title, self::plain(strip_tags($category))) !== 0
+                        ? ': ' . self::text($title)
+                        : '';
+                    return '**' . $category . $titlePart . '** — '
                         . self::text($item['description'] ?? '') . self::refs($item['supporting_fact_ids'] ?? [])
                         . self::limitations($item['limitations'] ?? []);
                 });
@@ -142,7 +147,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                 $lines[] = 'No supported semantic relationships were reported.';
             } else {
                 $this->records($lines, $relationships, function (array $item): string {
-                    return self::text($item['kind'] ?? 'Relationship') . ': '
+                    return self::displayLabel($item['kind'] ?? 'Relationship') . ': '
                         . self::code($item['from'] ?? $item['source'] ?? 'unknown') . ' → '
                         . self::code($item['to'] ?? $item['target'] ?? 'unknown')
                         . self::text(' — ' . (string) ($item['description'] ?? ''))
@@ -154,7 +159,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $lines = [...$lines, '', '## Unresolved declarations', ''];
         $this->records($lines, $report['unresolved'] ?? [], function (array $item): string {
             $location = $this->location($item['path'] ?? null, $item['line'] ?? null, $item['start_line'] ?? null);
-            return '**' . self::text($item['kind'] ?? 'Unresolved') . '** — '
+            return '**' . self::displayLabel($item['kind'] ?? 'Unresolved') . '** — '
                 . self::text($item['message'] ?? $item['reason'] ?? 'The declaration could not be resolved statically.')
                 . ' (' . $location . '; ' . self::text($item['resolution'] ?? 'UNRESOLVED') . ')'
                 . self::refs($item['fact_ids'] ?? []);
@@ -199,7 +204,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                     }
                     $category = is_string($scenario['category'] ?? null) ? $scenario['category'] : 'Other';
                     if ($category !== $lastCategory) {
-                        $lines[] = '### ' . self::text(str_replace('_', ' ', $category));
+                        $lines[] = '### ' . self::displayLabel($category);
                         $lines[] = '';
                         $lastCategory = $category;
                     }
@@ -241,7 +246,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             '- The report does not reconstruct complete business logic.',
             '- Markdown rendering is not a general-purpose secret scanner.', ''];
 
-        return implode("\n", $lines);
+        return self::escapeStrikethroughDelimiters(implode("\n", $lines));
     }
 
     /** @var array<string, array<string, mixed>> */
@@ -377,7 +382,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         } elseif ($kind === 'route_imports') {
             $text = 'Route import declares resource ' . self::code($item['resource'] ?? 'unknown') . ' (' . self::text($item['type'] ?? 'unspecified') . ').';
         } elseif ($kind === 'subscribers') {
-            $text = 'Subscriber ' . self::code($item['class'] ?? 'unknown') . ' declares ';
+            $text = 'Subscriber ' . self::code($item['class'] ?? 'unknown');
             $subs = [];
             foreach (($item['subscriptions'] ?? []) as $subscription) {
                 $entry = self::code($subscription['event'] ?? 'dynamic event') . ' → ' . self::code($subscription['handler'] ?? 'unknown handler');
@@ -389,7 +394,9 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                     $factIds[] = $subscription['fact_id'];
                 }
             }
-            $text .= implode('; ', $subs) . '. Registration evidence is static and does not establish runtime registration.';
+            $text .= ($subs === []
+                ? ' has no event mapping that could be statically resolved.'
+                : ' declares ' . implode('; ', $subs) . '.') . ' Registration evidence is static and does not establish runtime registration.';
             foreach (($item['registration_declarations'] ?? []) as $reg) {
                 if (is_string($reg['fact_id'] ?? null)) {
                     $factIds[] = $reg['fact_id'];
@@ -551,7 +558,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             . ', relationships=' . self::text((string) ($coverage['relationships'] ?? 0))
             . ', limit reached=' . $this->triState($coverage['limit_reached'] ?? null) . '.';
         if (is_array($coverage['limitations'] ?? null) && $coverage['limitations'] !== []) {
-            $lines[] = '- **Semantic limitations:** ' . self::text(implode('; ', array_filter($coverage['limitations'], 'is_string'))) . '.';
+            $lines[] = '- **Semantic limitations:** ' . self::sentence(implode('; ', array_filter($coverage['limitations'], 'is_string')));
         }
     }
 
@@ -605,11 +612,11 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         }
         $contextLimitations = $context['limitations'] ?? [];
         if (is_array($contextLimitations) && $contextLimitations !== []) {
-            $lines[] = '- **Context limitations:** ' . self::text(implode('; ', array_filter($contextLimitations, 'is_string'))) . '.';
+            $lines[] = '- **Context limitations:** ' . self::sentence(implode('; ', array_filter($contextLimitations, 'is_string')));
         }
         $limitations = $ai['limitations'] ?? [];
         if (is_array($limitations) && $limitations !== []) {
-            $lines[] = '- **AI limitations:** ' . self::text(implode('; ', array_filter($limitations, 'is_string'))) . '.';
+            $lines[] = '- **AI limitations:** ' . self::sentence(implode('; ', array_filter($limitations, 'is_string')));
         }
         $lines[] = '';
 
@@ -922,7 +929,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     }
 
     /** @param list<string> $lines */
-    private function pair(array &$lines, string $label, mixed $value): void
+    private function pair(array &$lines, string $label, mixed $value, bool $inlineCode = false): void
     {
         if ($value === null || $value === '' || $value === []) {
             return;
@@ -930,7 +937,8 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         if (is_array($value)) {
             $value = json_encode($value, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         }
-        $lines[] = '- **' . self::text($label) . ':** ' . self::text((string) $value);
+        $rendered = $inlineCode ? self::code((string) $value) : self::text((string) $value);
+        $lines[] = '- **' . self::text($label) . ':** ' . $rendered;
     }
 
     private function location(mixed $path, mixed $line, mixed $end): string
@@ -990,7 +998,13 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     /** @param list<mixed> $values */
     private static function limitations(array $values): string
     {
-        return $values === [] ? '' : ' Limitations: ' . self::text(implode('; ', array_filter($values, 'is_string'))) . '.';
+        return $values === [] ? '' : ' Limitations: ' . self::sentence(implode('; ', array_filter($values, 'is_string')));
+    }
+
+    private static function sentence(string $value): string
+    {
+        $rendered = self::text($value);
+        return (preg_replace('/[.!?]+$/u', '', $rendered) ?? $rendered) . '.';
     }
 
     private static function code(mixed $value): string
@@ -1014,7 +1028,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     private static function text(string $value): string
     {
         $value = self::plain($value);
-        preg_match_all('~(?:https?://[^\\s<>]+|www\\.[^\\s<>]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,})~iu', $value, $matches, PREG_OFFSET_CAPTURE);
+        preg_match_all('~(?:https?://[^\\s<>]+|www\\.[^\\s<>]+|[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}|(?<![\\pL\\pN_\\\\])(?:[A-Z_][A-Z0-9_]*\\\\)+[A-Z_][A-Z0-9_]*(?:::[A-Z_][A-Z0-9_]*(?:\\(\\))?)?|(?<![\\pL\\pN_\\\\])(?:[A-Za-z_][A-Za-z0-9_]*\\\\)+[A-Za-z_][A-Za-z0-9_]*(?:::[A-Za-z_][A-Za-z0-9_]*(?:\\(\\))?)?)~iu', $value, $matches, PREG_OFFSET_CAPTURE);
         if ($matches[0] === []) {
             return self::escapeTextSegment($value);
         }
@@ -1030,12 +1044,62 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
 
     private static function escapeTextSegment(string $value): string
     {
-        $value = htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        return strtr($value, [
-            '\\' => '\\\\', '`' => '\\`', '*' => '\\*', '_' => '\\_', '{' => '\\{', '}' => '\\}',
-            '[' => '\\[', ']' => '\\]', '(' => '\\(', ')' => '\\)', '#' => '\\#', '+' => '\\+',
-            '-' => '\\-', '.' => '\\.', '!' => '\\!', '|' => '\\|', '>' => '\\>', '~' => '\\~',
-        ]);
+        $value = htmlspecialchars($value, ENT_NOQUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $value = strtr($value, ['\\' => '\\\\', '`' => '\\`', '*' => '\\*', '[' => '\\[', ']' => '\\]', '|' => '\\|']);
+        // Underscores are harmless in identifiers; escape only forms that can delimit emphasis.
+        $value = preg_replace('/(?<![\\pL\\pN])_(?=\\S)|(?<=\\S)_(?![\\pL\\pN])/u', '\\\\_', $value) ?? $value;
+        return $value;
+    }
+
+    /**
+     * Keeps GFM strike delimiters literal even when an automatically created inline code span sits between them.
+     *
+     * @param string $markdown Fully assembled presentation output
+     */
+    private static function escapeStrikethroughDelimiters(string $markdown): string
+    {
+        $lines = [];
+        foreach (explode("\n", $markdown) as $line) {
+            $codeSpans = [];
+            $line = preg_replace_callback('/(?<!\\\\)(`+).*?\\1(?!`)/u', static function (array $match) use (&$codeSpans): string {
+                $token = "\0ELCODE" . count($codeSpans) . "\0";
+                $codeSpans[$token] = $match[0];
+
+                return $token;
+            }, $line) ?? $line;
+            $line = preg_replace_callback(
+                '/(?<![\\\\~])(~{1,2})(?=\\S)(.*?\\S)(?<!\\\\)\\1(?!~)/u',
+                static fn (array $match): string => str_replace('~', '\\~', $match[1]) . $match[2] . str_replace('~', '\\~', $match[1]),
+                $line,
+            ) ?? $line;
+            $lines[] = $codeSpans === [] ? $line : strtr($line, $codeSpans);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    private static function displayLabel(mixed $value): string
+    {
+        $label = is_string($value) && $value !== '' ? $value : 'Unspecified';
+        $known = [
+            'EVENT_DRIVEN_INTEGRATION' => 'Event-driven integration', 'HTTP_ENTRY_POINT' => 'HTTP entry point',
+            'CLI_COMMAND' => 'CLI command', 'SCHEDULED_PROCESSING' => 'Scheduled processing',
+            'CONFIGURATION_ACCESS' => 'Configuration access', 'DATABASE_MIGRATION' => 'Database migration',
+            'DAL_INTEGRATION' => 'Data abstraction layer integration', 'PLUGIN_LIFECYCLE' => 'Plugin lifecycle',
+            'SERVICE_DECORATION' => 'Service decoration', 'UNRESOLVED_DECLARATION' => 'Unresolved declaration',
+            'HTTP_ROUTE' => 'HTTP route', 'EVENT_SUBSCRIBER' => 'Event subscriber', 'CONSOLE_COMMAND' => 'Console command',
+            'SCHEDULED_TASK' => 'Scheduled task', 'CONFIGURATION' => 'Configuration', 'SERVICE_DECLARATION' => 'Service declaration',
+            'COMMAND_METHOD' => 'Command method', 'CONTROLLER_ROUTE' => 'Controller route',
+            'DAL_EXTENSION_DEFINITION' => 'Data abstraction layer extension to definition',
+            'REPOSITORY_OPERATION' => 'Repository operation', 'SCHEDULED_TASK_HANDLER' => 'Scheduled task handler',
+            'SUBSCRIBER_HANDLER' => 'Subscriber handler',
+            'AMBIGUOUS_FUNCTION_NAME' => 'Ambiguous function name',
+            'DYNAMIC_DAL_ENTITY_NAME' => 'Dynamic DAL entity name',
+            'DYNAMIC_SUBSCRIBED_EVENT' => 'Dynamic event subscription',
+            'UNSUPPORTED_MIGRATION_DATABASE_OPERATION' => 'Unsupported migration database operation',
+            'UNSUPPORTED_XML_SERVICE_CONSTRUCTION' => 'Unsupported XML service construction',
+        ];
+        return self::text($known[$label] ?? ucfirst(strtolower(str_replace('_', ' ', $label))));
     }
 
     private static function plain(string $value): string

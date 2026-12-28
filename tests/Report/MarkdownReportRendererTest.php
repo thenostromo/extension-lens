@@ -9,6 +9,84 @@ use PHPUnit\Framework\TestCase;
 
 final class MarkdownReportRendererTest extends TestCase
 {
+    public function testOrdinaryPunctuationAndPhpNamespacesRemainReadable(): void
+    {
+        $report = $this->report();
+        $report['platform']['plugin_metadata'] = [
+            'declared_version' => '5.5.0', 'plugin_class' => 'Werkl\\OpenBlogware\\WerklOpenBlogware',
+            'compatibility' => ['shopware/core' => '~6.7.0'],
+        ];
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('**Declared version:** 5.5.0', $markdown);
+        self::assertStringContainsString('**Plugin class:** `Werkl\\OpenBlogware\\WerklOpenBlogware`', $markdown);
+        self::assertStringContainsString('**Declared compatibility:** `shopware/core: ~6.7.0`', $markdown);
+        self::assertStringNotContainsString('5\\.5\\.0', $markdown);
+        self::assertStringNotContainsString('\\~6', $markdown);
+    }
+
+    public function testEmptySubscriberMappingAndInternalLabelsAreReadable(): void
+    {
+        $report = $this->report();
+        $report['platform']['subscribers'] = [['class' => 'Fixture\\Subscriber', 'subscriptions' => []]];
+        $report['schema_version'] = '5.0.1';
+        $report['semantic'] = [
+            'coverage' => ['status' => 'COMPLETE'],
+            'capabilities' => [[
+                'id' => 'cap-dal', 'category' => 'DAL_INTEGRATION', 'title' => 'Data integration',
+                'description' => 'A supported declaration.', 'supporting_fact_ids' => [], 'limitations' => ['This is incomplete at runtime.'],
+            ]],
+            'relationships' => [],
+        ];
+        $report['unresolved'] = [['kind' => 'UNRESOLVED_DECLARATION', 'explanation' => 'A dynamic mapping.', 'path' => 'src/Subscriber.php']];
+
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+        self::assertStringContainsString('has no event mapping that could be statically resolved.', $markdown);
+        self::assertStringNotContainsString('declares .', $markdown);
+        self::assertStringContainsString('Data abstraction layer integration', $markdown);
+        self::assertStringContainsString('Unresolved declaration', $markdown);
+        self::assertStringContainsString('Limitations: This is incomplete at runtime.', $markdown);
+        self::assertStringNotContainsString('runtime..', $markdown);
+    }
+
+    public function testSemanticNamespacesAreRenderedAsLiteralInlineCodeWithoutDuplicatedCategoryTitle(): void
+    {
+        $report = $this->report();
+        $report['schema_version'] = '5.0.1';
+        $report['semantic'] = [
+            'coverage' => ['status' => 'COMPLETE'],
+            'capabilities' => [[
+                'id' => 'cap-http', 'category' => 'HTTP_ENTRY_POINT', 'title' => 'HTTP entry point',
+                'description' => 'Route is declared on Werkl\\OpenBlogware\\Controller\\BlogController::detailAction.',
+                'supporting_fact_ids' => [], 'limitations' => [],
+            ]],
+            'relationships' => [],
+        ];
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('**HTTP entry point** — Route is declared on `Werkl\\OpenBlogware\\Controller\\BlogController::detailAction`.', $markdown);
+        self::assertStringNotContainsString('HTTP entry point: HTTP entry point', $markdown);
+    }
+
+    public function testContextAwareEscapingBlocksMarkdownHtmlAndControlInjection(): void
+    {
+        $report = $this->report();
+        $report['target'] = "ordinary_value-name.v1 ~ test ~struck~ ~~gone~~ ~~prefix Werkl\\OpenBlogware suffix~~ ~prefix Werkl\\OpenBlogware suffix~ <img src=x> [click](https://bad.invalid) `tick`\n# heading\x1B";
+        $markdown = (new MarkdownReportRenderer())->renderReport($report);
+
+        self::assertStringContainsString('ordinary_value-name.v1 ~ test', $markdown);
+        self::assertStringContainsString('\\~struck\\~', $markdown);
+        self::assertStringContainsString('\\~\\~gone\\~\\~', $markdown);
+        self::assertStringContainsString('\\~\\~prefix `Werkl\\OpenBlogware` suffix\\~\\~', $markdown);
+        self::assertStringContainsString('\\~prefix `Werkl\\OpenBlogware` suffix\\~', $markdown);
+        self::assertStringContainsString('&lt;img src=x&gt;', $markdown);
+        self::assertStringNotContainsString('](https://bad.invalid)', $markdown);
+        self::assertStringNotContainsString('~~gone~~', $markdown);
+        self::assertStringNotContainsString("\x1B", $markdown);
+        self::assertStringNotContainsString("\n# heading", $markdown);
+        self::assertSame(0, preg_match('/(?<!\\\\)(?<!~)~{1,2}\\S[^~\\n]*?\\S~{1,2}(?!~)/u', $markdown));
+    }
+
     public function testUntrustedContentCannotAddMarkdownStructureOrControlCharacters(): void
     {
         $report = $this->report();
@@ -145,7 +223,7 @@ final class MarkdownReportRendererTest extends TestCase
             $markdown = (new MarkdownReportRenderer())->renderReport($report);
 
             self::assertStringContainsString('Preserved upstream capability', $markdown, $status);
-            self::assertStringContainsString('COMMAND\\_METHOD', $markdown, $status);
+            self::assertStringContainsString('Command method', $markdown, $status);
         }
     }
 
@@ -244,7 +322,7 @@ final class MarkdownReportRendererTest extends TestCase
         $failedMarkdown = (new MarkdownReportRenderer())->renderReport($report);
         self::assertStringContainsString('AI interpretation status:** FAILED', $failedMarkdown);
         self::assertStringContainsString('Upstream analysis status:** COMPLETE', $failedMarkdown);
-        self::assertStringContainsString('AI error code:** SAFE\_FAILURE', $failedMarkdown);
+        self::assertStringContainsString('AI error code:** SAFE_FAILURE', $failedMarkdown);
         self::assertStringNotContainsString('completed without validated observations', $failedMarkdown);
 
         $report = $this->aiReport();
@@ -258,7 +336,7 @@ final class MarkdownReportRendererTest extends TestCase
         self::assertStringNotContainsString('<script>', $safe);
         self::assertStringNotContainsString("\x1B", $safe);
         self::assertStringNotContainsString('](https://bad.invalid)', $safe);
-        self::assertStringContainsString('\\# Heading', $safe);
+        self::assertStringContainsString('# Heading', $safe);
 
         $report = $this->aiReport();
         $report['analysis']['status'] = 'NOT_ANALYZED';
@@ -373,7 +451,7 @@ final class MarkdownReportRendererTest extends TestCase
         $markdown = (new MarkdownReportRenderer())->renderReport($report);
 
         self::assertStringContainsString('Declared compatibility:', $markdown);
-        self::assertStringContainsString('shopware/core: ^6\\.6 \\|\\| ^6\\.7', $markdown);
+        self::assertStringContainsString('`shopware/core: ^6.6 || ^6.7`', $markdown);
         self::assertStringContainsString('Example extension', $markdown);
         self::assertStringContainsString('Enabled label', $markdown);
         self::assertStringNotContainsString('hidden-synthetic-default', $markdown);
@@ -401,7 +479,7 @@ final class MarkdownReportRendererTest extends TestCase
         $report['facts'][0]['evidence_id'] = 'evidence-class-route';
         $report['evidence'][] = ['id' => 'evidence-class-route', 'path' => 'src/Controller.php', 'start_line' => 3, 'end_line' => 3];
         $classMarkdown = (new MarkdownReportRenderer())->renderReport($report);
-        self::assertStringContainsString('Class-level route declaration on `Fixture\\Controller` named `xml.route` with path `/xml/path`, HTTP methods POST, scope store\\-api', $classMarkdown);
+        self::assertStringContainsString('Class-level route declaration on `Fixture\\Controller` named `xml.route` with path `/xml/path`, HTTP methods POST, scope store-api', $classMarkdown);
         self::assertStringContainsString('class-level route declarations are not standalone endpoints', $classMarkdown);
     }
 

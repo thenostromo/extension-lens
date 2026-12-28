@@ -502,7 +502,7 @@ final class QaScenarioGeneratorTest extends TestCase
         $markdown = (new MarkdownReportRenderer())->renderReport($wrapped);
         self::assertStringNotContainsString('<script>', $markdown);
         self::assertStringNotContainsString('](https://bad.invalid)', $markdown);
-        self::assertStringContainsString('\\# Route', $markdown);
+        self::assertStringContainsString('# Route', $markdown);
 
         $scenario = new QaScenario(
             'qa-' . str_repeat('a', 32),
