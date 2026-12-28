@@ -1,6 +1,6 @@
 # ADR 0018: Deterministic balanced QA scenario selection
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-28
 
 ## Context

@@ -1,6 +1,14 @@
 {
   "name": "thenostromo/extension-lens",
-  "description": "A platform-independent CLI foundation for exploring extension functionality.",
+  "description": "Evidence-backed static analysis and QA recommendations for Shopware extensions.",
+  "keywords": [
+    "shopware",
+    "static-analysis",
+    "extension-analysis",
+    "cli",
+    "quality-assurance"
+  ],
+  "homepage": "https://github.com/thenostromo/extension-lens",
   "type": "library",
   "license": "MIT",
   "require": {
