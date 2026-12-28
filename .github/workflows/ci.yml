@@ -27,6 +27,8 @@ jobs:
           key: composer-${{ runner.os }}-${{ matrix.php }}-${{ hashFiles('composer.lock') }}
           restore-keys: composer-${{ runner.os }}-${{ matrix.php }}-
       - run: composer install --no-interaction --prefer-dist
+      - name: Install offline schema meta-validator
+        run: python3 -m pip install --disable-pip-version-check jsonschema==4.23.0
       - run: composer validate --strict
       - run: composer audit --locked
       - name: PHP syntax check

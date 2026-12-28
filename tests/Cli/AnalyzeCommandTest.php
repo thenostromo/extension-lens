@@ -73,7 +73,7 @@ final class AnalyzeCommandTest extends TestCase
         $exitCode = $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--qa' => 'static']);
         $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame(0, $exitCode);
-        self::assertSame('7.0.0', $report['schema_version']);
+        self::assertSame('7.0.1', $report['schema_version']);
         self::assertSame('4.0.0', $report['upstream_report']['schema_version']);
         self::assertArrayHasKey('facts', $report['upstream_report']);
         self::assertNotEmpty($report['qa']['scenarios']);
@@ -145,7 +145,7 @@ PHP);
                 $arguments = ['command' => 'analyze', 'target' => $target, ...$options];
                 self::assertSame(0, $tester->run($arguments), 'v' . $version . ' CLI report should be produced successfully.');
                 $report = json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR);
-                self::assertSame($version . '.0.0', $report->schema_version);
+                self::assertSame([4 => '4.0.0', 5 => '5.0.1', 6 => '6.0.0', 7 => '7.0.1'][$version], $report->schema_version);
                 $this->assertValidReportSchema($report, $version);
                 self::assertStringContainsString('fixture_dal_cli', $tester->getDisplay());
             }
@@ -184,7 +184,7 @@ PHP);
                 '--semantic' => 'ai', '--ai-provider' => 'openai', '--ai-model' => 'fixture', '--ai-preview' => true,
             ]));
             $previewReport = json_decode($preview->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
-            self::assertSame('7.0.0', $previewReport['schema_version']);
+            self::assertSame('7.0.1', $previewReport['schema_version']);
             self::assertSame('PREVIEW', $previewReport['analysis']['ai_status']);
             self::assertNotEmpty($previewReport['qa']['scenarios']);
             $this->assertValidV7(json_decode($preview->getDisplay(), flags: JSON_THROW_ON_ERROR));
@@ -323,7 +323,8 @@ PHP);
             $resolver->registerRaw($schema);
         }
         $validator->setResolver($resolver);
-        $schema = json_decode(file_get_contents($root . '/docs/schemas/report-v7.schema.json'), flags: JSON_THROW_ON_ERROR);
+        $resolver->registerRaw(json_decode(file_get_contents($root . '/docs/schemas/report-v5.0.1.schema.json'), flags: JSON_THROW_ON_ERROR));
+        $schema = json_decode(file_get_contents($root . '/docs/schemas/report-v7.0.1.schema.json'), flags: JSON_THROW_ON_ERROR);
         $result = $validator->validate($report, $schema);
         $error = $result->error();
         $summary = $error === null ? '' : $this->describeSchemaError($error);
@@ -338,7 +339,8 @@ PHP);
 
             return;
         }
-        $schema = json_decode(file_get_contents($root . '/docs/schemas/report-v' . $version . '.schema.json'), flags: JSON_THROW_ON_ERROR);
+        $schemaFile = $version === 5 ? 'report-v5.0.1.schema.json' : 'report-v' . $version . '.schema.json';
+        $schema = json_decode(file_get_contents($root . '/docs/schemas/' . $schemaFile), flags: JSON_THROW_ON_ERROR);
         try {
             $result = (new Validator())->validate($report, $schema);
         } catch (\Throwable $error) {
@@ -526,7 +528,7 @@ PHP);
         self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static']));
         $display = $tester->getDisplay();
         $report = json_decode($display, true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame('5.0.0', $report['schema_version']);
+        self::assertSame('5.0.1', $report['schema_version']);
         self::assertSame('SEMANTIC_ANALYSIS', $report['analysis']['stage']);
         self::assertNotEmpty($report['semantic']['capabilities']);
         self::assertNotEmpty($report['semantic']['relationships']);
@@ -543,7 +545,7 @@ PHP);
         $tester = new ApplicationTester((new ApplicationFactory())->create());
         self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--platform' => 'none', '--semantic' => 'static']));
         $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame('5.0.0', $report['schema_version']);
+        self::assertSame('5.0.1', $report['schema_version']);
         self::assertSame('NOT_ANALYZED', $report['semantic']['coverage']['status']);
         self::assertSame([], $report['semantic']['capabilities']);
         self::assertSame([], $report['semantic']['relationships']);

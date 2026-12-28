@@ -1,39 +1,45 @@
 {
-    "name": "thenostromo/extension-lens",
-    "description": "A platform-independent CLI foundation for exploring extension functionality.",
-    "type": "library",
-    "license": "MIT",
-    "require": {
-        "php": ">=8.4",
-        "ext-dom": "*",
-        "composer-runtime-api": "^2.2",
-        "nikic/php-parser": "^5.0",
-        "symfony/console": "^7.4",
-        "symfony/yaml": "^7.4"
-    },
-    "require-dev": {
-        "friendsofphp/php-cs-fixer": "^3.90",
-        "opis/json-schema": "^2.5",
-        "phpstan/phpstan": "^2.1",
-        "phpunit/phpunit": "^11.5 || ^12.0"
-    },
-    "autoload": {
-        "psr-4": { "ExtensionLens\\": "src/" }
-    },
-    "autoload-dev": {
-        "psr-4": { "ExtensionLens\\Tests\\": "tests/" }
-    },
-    "bin": ["bin/extension-lens"],
-    "scripts": {
-        "test": "phpunit",
-        "analyse": "phpstan analyse --no-progress",
-        "style": "php-cs-fixer fix --dry-run --diff --sequential",
-        "validate-schema": "php tools/validate-report-schema.php"
-    },
-    "config": {
-        "sort-packages": true,
-        "allow-plugins": {}
-    },
-    "minimum-stability": "stable",
-    "prefer-stable": true
+  "name": "thenostromo/extension-lens",
+  "description": "A platform-independent CLI foundation for exploring extension functionality.",
+  "type": "library",
+  "license": "MIT",
+  "require": {
+    "php": ">=8.4",
+    "ext-dom": "*",
+    "composer-runtime-api": "^2.2",
+    "nikic/php-parser": "^5.0",
+    "symfony/console": "^7.4",
+    "symfony/yaml": "^7.4"
+  },
+  "require-dev": {
+    "friendsofphp/php-cs-fixer": "^3.90",
+    "opis/json-schema": "^2.5",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^11.5 || ^12.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "ExtensionLens\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "ExtensionLens\\Tests\\": "tests/"
+    }
+  },
+  "bin": [
+    "bin/extension-lens"
+  ],
+  "scripts": {
+    "test": "phpunit",
+    "analyse": "phpstan analyse --no-progress",
+    "style": "php-cs-fixer fix --dry-run --diff --sequential",
+    "validate-schema": "python3 tools/validate-json-schema-documents.py && php tools/validate-report-schema.php"
+  },
+  "config": {
+    "sort-packages": true,
+    "allow-plugins": {}
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
 }

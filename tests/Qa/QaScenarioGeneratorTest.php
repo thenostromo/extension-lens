@@ -49,7 +49,7 @@ final class QaScenarioGeneratorTest extends TestCase
         self::assertContains('Route: fixture.synthetic.item', $httpTitles);
         $eventScenario = array_values(array_filter($v7['qa']['scenarios'], static fn (array $scenario): bool => $scenario['category'] === 'EVENT_SUBSCRIBER'))[0];
         self::assertStringContainsString('Review the declared handler and its side effects before dispatching the event.', implode(' ', $eventScenario['steps']));
-        self::assertSame('5.0.0', $v7['upstream_report']['schema_version']);
+        self::assertSame('5.0.1', $v7['upstream_report']['schema_version']);
         self::assertCount($result->candidateCount, $result->scenarios);
         foreach ($result->scenarios as $scenario) {
             self::assertMatchesRegularExpression('/^qa-[a-f0-9]{32}$/', $scenario->id);
@@ -200,7 +200,7 @@ final class QaScenarioGeneratorTest extends TestCase
             self::assertLessThanOrEqual(300, preg_match_all('/./us', $scenario->title));
             self::assertSame(1, preg_match('//u', $scenario->title));
         }
-        self::assertSame('7.0.0', $wrapped['schema_version']);
+        self::assertSame('7.0.1', $wrapped['schema_version']);
     }
 
     public function testScenarioWithMoreThanOneHundredNestedFactReferencesIsOmittedWithExactCoverage(): void
@@ -374,9 +374,10 @@ final class QaScenarioGeneratorTest extends TestCase
             $schema = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v' . $version . '.schema.json'), flags: JSON_THROW_ON_ERROR);
             $resolver->registerRaw($schema);
         }
+        $resolver->registerRaw(json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v5.0.1.schema.json'), flags: JSON_THROW_ON_ERROR));
         $validator = new Validator();
         $validator->setResolver($resolver);
-        $schema = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v7.schema.json'), flags: JSON_THROW_ON_ERROR);
+        $schema = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v7.0.1.schema.json'), flags: JSON_THROW_ON_ERROR);
         $serialized = json_decode(json_encode($report, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
         self::assertTrue($validator->validate($serialized, $schema)->isValid());
     }
