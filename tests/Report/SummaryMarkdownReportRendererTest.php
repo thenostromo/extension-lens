@@ -33,6 +33,9 @@ final class SummaryMarkdownReportRendererTest extends TestCase
         self::assertStringContainsString('QA generation status', $summary);
         self::assertStringContainsString('Presentation coverage', $summary);
         self::assertStringContainsString('decorates `Fixture\\SyntheticIntegration\\CommandFixture`', $summary);
+        $overview = substr($summary, 0, (int) strpos($summary, '## Functional summary'));
+        self::assertStringContainsString('A service declaration says', $overview);
+        self::assertStringContainsString('[F005]', $overview);
         self::assertStringContainsString('Shared verification steps:', $summary);
         self::assertStringContainsString('Do not invoke unreviewed commands in production.', $summary);
 
@@ -49,6 +52,7 @@ final class SummaryMarkdownReportRendererTest extends TestCase
         preg_match('/Migration1700000000[^\n]*\[(F[0-9]{3})\]/', $summary, $migrationReference);
         self::assertNotEmpty($migrationReference[1] ?? null);
         self::assertStringContainsString('[' . $migrationReference[1] . ']', $appendix);
+        self::assertStringContainsString('src/Migration/Migration1700000000.php', $appendix);
         foreach (explode("\n", $appendix) as $line) {
             self::assertLessThan(700, strlen($line), 'Appendix lines should remain scannable while preserving original identifiers.');
         }
