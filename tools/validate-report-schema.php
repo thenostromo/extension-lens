@@ -25,9 +25,8 @@ $root = dirname(__DIR__);
 $renderer = new JsonReportRenderer();
 $validator = new Validator();
 $schemaResolver = new SchemaResolver();
-foreach (range(1, 6) as $version) {
-    $upstreamSchema = json_decode(file_get_contents($root . '/docs/schemas/report-v' . $version . '.schema.json'), flags: JSON_THROW_ON_ERROR);
-    $schemaResolver->registerRaw($upstreamSchema);
+foreach (['report-v4.schema.json', 'report-v5.0.1.schema.json', 'report-v6.schema.json'] as $activeSchemaFile) {
+    $schemaResolver->registerRaw(json_decode(file_get_contents($root . '/docs/schemas/' . $activeSchemaFile), flags: JSON_THROW_ON_ERROR));
 }
 $schemaResolver->registerRaw(json_decode(file_get_contents($root . '/docs/schemas/report-v5.0.1.schema.json'), flags: JSON_THROW_ON_ERROR));
 $validator->setResolver($schemaResolver);
@@ -55,9 +54,13 @@ $historicalSemanticSchema = json_decode(file_get_contents($root . '/docs/schemas
 $semanticInput = (new ShopwareSemanticInputFactory())->create($semanticAnalysis, $semanticPlatform, $semanticV4['analysis']['status']);
 $semanticReport = json_decode($renderer->render(new SemanticReport('fixtures/shopware/SyntheticIntegration', $semanticAnalysis, $semanticPlatform, (new SemanticAnalyzer())->analyze($semanticInput))), flags: JSON_THROW_ON_ERROR);
 $semanticResult = $validator->validate($semanticReport, $semanticSchema);
-$completeSemanticReport = json_decode(json_encode($semanticReport, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
-$completeSemanticReport->analysis->status = 'COMPLETE';
-$completeSemanticReport->semantic->coverage->status = 'COMPLETE';
+$completeSemanticProcess = proc_open([PHP_BINARY, $root . '/bin/extension-lens', 'analyze', 'fixtures/shopware/SyntheticComplete', '--platform=shopware', '--semantic=static'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $completeSemanticPipes, $root);
+if (!is_resource($completeSemanticProcess)) { fwrite(STDERR, "Unable to generate scanner-backed COMPLETE v5.0.1 report.\n"); exit(1); }
+$completeSemanticOutput = stream_get_contents($completeSemanticPipes[1]);
+$completeSemanticError = stream_get_contents($completeSemanticPipes[2]);
+fclose($completeSemanticPipes[1]); fclose($completeSemanticPipes[2]);
+$completeSemanticExitCode = proc_close($completeSemanticProcess);
+$completeSemanticReport = json_decode($completeSemanticOutput, flags: JSON_THROW_ON_ERROR);
 $completeSemanticResult = $validator->validate($completeSemanticReport, $semanticSchema);
 $invalidCompleteSemanticReport = json_decode(json_encode($completeSemanticReport, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
 $invalidCompleteSemanticReport->analysis->status = 'PARTIAL';
@@ -179,7 +182,7 @@ if ($mockExitCode !== 0 || $mockError !== '' || $mockOutput !== $aiExampleConten
     exit(1);
 }
 
-if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid() || !$advancedResult->isValid() || !$semanticResult->isValid() || !$completeSemanticResult->isValid() || $invalidCompleteSemanticResult->isValid() || !$exampleResult->isValid() || !$activeSemanticExampleResult->isValid() || !$emptySemanticResult->isValid() || !$emptyQaResult->isValid() || $emptyQaExitCode !== 3 || $emptyQaError !== '' || !$aiExampleResult->isValid() || !$qaResult->isValid() || !$semanticQaResult->isValid() || $semanticQaExitCode !== 0 || $semanticQaError !== '' || !$qaExampleResult->isValid() || !$mockQaExampleResult->isValid()) {
+if (!$legacyResult->isValid() || !$result->isValid() || !$platformResult->isValid() || !$advancedResult->isValid() || !$semanticResult->isValid() || !$completeSemanticResult->isValid() || $completeSemanticExitCode !== 0 || $completeSemanticError !== '' || $completeSemanticReport->analysis->status !== 'COMPLETE' || $completeSemanticReport->semantic->coverage->status !== 'COMPLETE' || $completeSemanticReport->unresolved !== [] || $invalidCompleteSemanticResult->isValid() || !$exampleResult->isValid() || !$activeSemanticExampleResult->isValid() || !$emptySemanticResult->isValid() || !$emptyQaResult->isValid() || $emptyQaExitCode !== 3 || $emptyQaError !== '' || !$aiExampleResult->isValid() || !$qaResult->isValid() || !$semanticQaResult->isValid() || $semanticQaExitCode !== 0 || $semanticQaError !== '' || !$qaExampleResult->isValid() || !$mockQaExampleResult->isValid()) {
     fwrite(STDERR, "A generated report does not satisfy its Draft 2020-12 schema.\n");
     exit(1);
 }

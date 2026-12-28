@@ -267,13 +267,8 @@ PHP);
         $validator = new Validator();
         if ($version >= 6) {
             $resolver = new SchemaResolver();
-            foreach (range(1, $version - 1) as $referenceVersion) {
-                $referenceFile = $referenceVersion === 5 ? 'report-v5.0.1.schema.json' : 'report-v' . $referenceVersion . '.schema.json';
-                $reference = json_decode(file_get_contents($root . '/docs/schemas/' . $referenceFile), flags: JSON_THROW_ON_ERROR);
-                $resolver->registerRaw($reference);
-                if ($referenceVersion === 4) {
-                    $resolver->registerRaw(json_decode(file_get_contents($root . '/docs/schemas/report-v5.0.1.schema.json'), flags: JSON_THROW_ON_ERROR));
-                }
+            foreach (['report-v4.schema.json', 'report-v5.0.1.schema.json', 'report-v6.schema.json'] as $activeSchemaFile) {
+                $resolver->registerRaw(json_decode(file_get_contents($root . '/docs/schemas/' . $activeSchemaFile), flags: JSON_THROW_ON_ERROR));
             }
             $validator->setResolver($resolver);
         }

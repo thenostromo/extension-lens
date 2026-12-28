@@ -5,7 +5,7 @@
 
 ## Context
 
-The frozen v5.0.0 schema has an invalid conditional schema structure. In `allOf[5].then.properties.analysis.properties`, it places `required: ["status"]` alongside the `status` property schema. `required` is a keyword of an object schema, not a property name schema, so the intended conditional requirement is ignored. In particular, a PARTIAL report can pass an instance check even though the COMPLETE semantic branch was not correctly expressed. Frozen v7.0.0 references that v5.0.0 schema through `upstream_report.oneOf`.
+The frozen v5.0.0 schema has an invalid conditional schema structure. In `allOf[5].then.properties.analysis.properties`, it places `required: ["status"]` alongside the `status` property schema. The array value is invalid where each `properties` value must itself be a schema; the frozen document fails Draft 2020-12 meta-schema validation. The intended conditional requirement is therefore not correctly expressed, and an instance-only PARTIAL check does not establish that the COMPLETE semantic branch is valid. Frozen v7.0.0 references that v5.0.0 schema through `upstream_report.oneOf`.
 
 Accepted schemas are immutable. Rewriting v5.0.0 or v7.0.0 would make already-published schema identities change meaning and would invalidate historical verification.
 

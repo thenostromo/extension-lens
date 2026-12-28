@@ -318,12 +318,10 @@ PHP);
         $root = dirname(__DIR__, 2);
         $validator = new Validator();
         $resolver = new SchemaResolver();
-        foreach (range(1, 6) as $version) {
-            $schema = json_decode(file_get_contents($root . '/docs/schemas/report-v' . $version . '.schema.json'), flags: JSON_THROW_ON_ERROR);
-            $resolver->registerRaw($schema);
+        foreach (['report-v4.schema.json', 'report-v5.0.1.schema.json', 'report-v6.schema.json'] as $activeSchemaFile) {
+            $resolver->registerRaw(json_decode(file_get_contents($root . '/docs/schemas/' . $activeSchemaFile), flags: JSON_THROW_ON_ERROR));
         }
         $validator->setResolver($resolver);
-        $resolver->registerRaw(json_decode(file_get_contents($root . '/docs/schemas/report-v5.0.1.schema.json'), flags: JSON_THROW_ON_ERROR));
         $schema = json_decode(file_get_contents($root . '/docs/schemas/report-v7.0.1.schema.json'), flags: JSON_THROW_ON_ERROR);
         $result = $validator->validate($report, $schema);
         $error = $result->error();

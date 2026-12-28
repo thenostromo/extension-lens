@@ -20,7 +20,7 @@
 - Bound intermediate platform records as well as facts and unresolved records. Validate every nested and cross-record service-tag fact against the declaration that provides it.
 - The v3 serializer must reject results that contain advanced v4-only records. Contract 4.0.0 is accepted and frozen; later changes require a new contract version.
 - Static semantic observations are derived records and must reference direct fact IDs. Never append semantic observations to the direct `facts` collection or infer runtime behavior, business outcomes, security, or compatibility.
-- Historical contract/schema 5.0.0 and 7.0.0 remain byte-for-byte frozen. Active patch revisions 5.0.1 and 7.0.1 use distinct files and schema IDs; never edit an accepted historical file to repair it.
+- Contracts and schemas 5.0.1 and 7.0.1 are accepted and frozen in distinct files with unique schema IDs. Historical 5.0.0 and 7.0.0 remain byte-for-byte frozen; never edit an accepted contract/schema file to repair it.
 - Shopware analysis is split into platform detection, Composer metadata, XML services, event subscribers, plugin configuration, and SystemConfigService access analyzers. The orchestrator must not retain ASTs for all PHP files.
 - Platform facts and unresolved records use the remaining source-analysis limits. Any platform output cap must make the report `PARTIAL` and increment `coverage.platform_limit_issues`.
 - Reject XML DTD/entity declarations before parsing, including UTF-16/32 encodings. Keep libxml network access disabled and do not expose configuration default values.

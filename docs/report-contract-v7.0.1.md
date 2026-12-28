@@ -1,5 +1,7 @@
 # ExtensionLens report contract 7.0.1
 
+**Status: accepted and frozen.**
+
 Contract 7.0.1 is the active opt-in QA wrapper emitted by `--qa=static`. It preserves the complete upstream v4.0.0, v5.0.1, or v6.0.0 report under `upstream_report` and adds the deterministic `qa` section. Its schema is `docs/schemas/report-v7.0.1.schema.json` with the unique ID `https://extension-lens.dev/schemas/report-v7.0.1.schema.json`.
 
 The wrapper's `oneOf` references resolve locally to `report-v4.schema.json`, `report-v5.0.1.schema.json`, and `report-v6.schema.json`. It deliberately does not reference the defective historical `report-v5.schema.json` (contract 5.0.0). Contract 6.0.0 and its schema remain unchanged.

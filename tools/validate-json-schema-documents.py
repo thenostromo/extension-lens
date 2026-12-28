@@ -91,11 +91,7 @@ def main() -> None:
             target_name, fragment = urldefrag(ref)
             target = documents.get(target_name)
             if target is None:
-                candidate = SCHEMA_DIR / target_name
-                if not target_name or not candidate.is_file():
-                    raise ValueError(f"Unresolved local schema reference: {filename}: {ref}")
-                target = json.loads(candidate.read_text(encoding="utf-8"))
-                validator_for(target).check_schema(target)
+                raise ValueError(f"Reference escapes the registered active local schema graph: {filename}: {ref}")
             if fragment:
                 pointer(target, fragment, f"{filename}: {ref}")
 

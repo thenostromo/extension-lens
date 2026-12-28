@@ -370,11 +370,9 @@ final class QaScenarioGeneratorTest extends TestCase
     private function assertV7SchemaValid(array $report): void
     {
         $resolver = new SchemaResolver();
-        foreach (range(1, 6) as $version) {
-            $schema = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v' . $version . '.schema.json'), flags: JSON_THROW_ON_ERROR);
-            $resolver->registerRaw($schema);
+        foreach (['report-v4.schema.json', 'report-v5.0.1.schema.json', 'report-v6.schema.json'] as $activeSchemaFile) {
+            $resolver->registerRaw(json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/' . $activeSchemaFile), flags: JSON_THROW_ON_ERROR));
         }
-        $resolver->registerRaw(json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v5.0.1.schema.json'), flags: JSON_THROW_ON_ERROR));
         $validator = new Validator();
         $validator->setResolver($resolver);
         $schema = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v7.0.1.schema.json'), flags: JSON_THROW_ON_ERROR);

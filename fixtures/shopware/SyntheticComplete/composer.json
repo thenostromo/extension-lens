@@ -1,0 +1,10 @@
+{
+  "name": "fixture/complete-shopware-plugin",
+  "type": "shopware-platform-plugin",
+  "require": {
+    "shopware/core": "^6.7"
+  },
+  "extra": {
+    "shopware-plugin-class": "Fixture\\CompletePlugin"
+  }
+}

@@ -22,18 +22,26 @@ use Symfony\Component\Console\Tester\ApplicationTester;
 
 final class SchemaRevisionTest extends TestCase
 {
-    public function testCorrectedV5SchemaAcceptsCompleteAndRejectsPartialSemanticBranch(): void
+    public function testScannerGeneratedCompleteV501SemanticReportValidatesConditionalBranch(): void
     {
-        $report = $this->syntheticSemanticReport();
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        $target = dirname(__DIR__, 2) . '/fixtures/shopware/SyntheticComplete';
+        self::assertSame(0, $tester->run([
+            'command' => 'analyze', 'target' => $target, '--semantic' => 'static', '--platform' => 'shopware',
+        ]));
+        $report = json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR);
+        self::assertSame('5.0.1', $report->schema_version);
+        self::assertSame('COMPLETE', $report->analysis->status);
+        self::assertSame('COMPLETE', $report->semantic->coverage->status);
+        self::assertSame([], $report->unresolved);
         $schema = $this->schema('report-v5.0.1.schema.json');
-        $report->analysis->status = 'COMPLETE';
-        $report->semantic->coverage->status = 'COMPLETE';
         $validator = new Validator();
 
         self::assertTrue($validator->validate($report, $schema)->isValid());
 
-        $report->analysis->status = 'PARTIAL';
-        self::assertFalse($validator->validate($report, $schema)->isValid());
+        $invalid = json_decode(json_encode($report, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
+        $invalid->analysis->status = 'PARTIAL';
+        self::assertFalse($validator->validate($invalid, $schema)->isValid());
     }
 
     public function testScannerGeneratedCompleteSourceOnlyQaReportValidatesAgainstV701(): void
