@@ -6,6 +6,7 @@ namespace ExtensionLens\Tests\Report;
 
 use ExtensionLens\Analysis\PhpAstAnalyzer;
 use ExtensionLens\Analysis\SourceAnalysisService;
+use ExtensionLens\Application\ApplicationFactory;
 use ExtensionLens\Evidence\EvidenceValidator;
 use ExtensionLens\Platform\PlatformSelection;
 use ExtensionLens\Platform\Shopware\ShopwareAnalyzer;
@@ -17,6 +18,7 @@ use ExtensionLens\Source\SourceScanner;
 use Opis\JsonSchema\Resolvers\SchemaResolver;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Tester\ApplicationTester;
 
 final class SchemaRevisionTest extends TestCase
 {
@@ -32,6 +34,35 @@ final class SchemaRevisionTest extends TestCase
 
         $report->analysis->status = 'PARTIAL';
         self::assertFalse($validator->validate($report, $schema)->isValid());
+    }
+
+    public function testScannerGeneratedCompleteSourceOnlyQaReportValidatesAgainstV701(): void
+    {
+        $target = sys_get_temp_dir() . '/extension-lens-v701-complete-' . bin2hex(random_bytes(5));
+        self::assertTrue(mkdir($target));
+        file_put_contents($target . '/PlainFixture.php', "<?php\ndeclare(strict_types=1);\nfinal class PlainFixture {}\n");
+        try {
+            $tester = new ApplicationTester((new ApplicationFactory())->create());
+            self::assertSame(0, $tester->run([
+                'command' => 'analyze', 'target' => $target, '--platform' => 'none', '--qa' => 'static',
+            ]));
+            $report = json_decode($tester->getDisplay(), flags: JSON_THROW_ON_ERROR);
+            self::assertSame('7.0.1', $report->schema_version);
+            self::assertSame('COMPLETE', $report->analysis->status);
+            self::assertSame('COMPLETE', $report->qa->status);
+            self::assertSame('COMPLETE', $report->upstream_report->analysis->status);
+
+            $resolver = new SchemaResolver();
+            foreach (['report-v4.schema.json', 'report-v5.0.1.schema.json', 'report-v6.schema.json'] as $filename) {
+                $resolver->registerRaw($this->schema($filename));
+            }
+            $validator = new Validator();
+            $validator->setResolver($resolver);
+            self::assertTrue($validator->validate($report, $this->schema('report-v7.0.1.schema.json'))->isValid());
+        } finally {
+            @unlink($target . '/PlainFixture.php');
+            @rmdir($target);
+        }
     }
 
     public function testPatchSchemasHaveDistinctIdsAndQaUsesOnlyActiveUpstreamRevisions(): void
