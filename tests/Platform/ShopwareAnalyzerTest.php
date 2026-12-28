@@ -1042,6 +1042,48 @@ PHP);
         }
     }
 
+    public function testDalEntityConstantsUseCaseSensitiveNamesForDeclarationsAndReferences(): void
+    {
+        $directory = $this->temporaryDirectory();
+        file_put_contents($directory . '/entity-names.php', <<<'PHP'
+<?php
+namespace Fixture\Dal;
+
+final class ExactEntityDefinition extends \Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition
+{
+    public const ENTITY_NAME = 'exact_entity';
+    public function getEntityName(): string { return self::ENTITY_NAME; }
+    protected function defineFields(): \Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection { return new \Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection([]); }
+}
+
+final class DifferentlyCasedDeclarationDefinition extends \Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition
+{
+    public const entity_name = 'must_not_resolve';
+    public function getEntityName(): string { return self::ENTITY_NAME; }
+    protected function defineFields(): \Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection { return new \Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection([]); }
+}
+
+final class DifferentlyCasedReferenceDefinition extends \Shopware\Core\Framework\DataAbstractionLayer\EntityDefinition
+{
+    public const ENTITY_NAME = 'must_not_resolve';
+    public function getEntityName(): string { return self::entity_name; }
+    protected function defineFields(): \Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection { return new \Shopware\Core\Framework\DataAbstractionLayer\Field\FieldCollection([]); }
+}
+PHP);
+        try {
+            $result = $this->analyze($directory, PlatformSelection::Shopware);
+            $definitions = array_values(array_filter($result->dal, static fn (array $record): bool => $record['kind'] === 'ENTITY_DEFINITION'));
+            $entityNames = array_column($definitions, 'entity_name', 'class');
+
+            self::assertSame('exact_entity', $entityNames['Fixture\\Dal\\ExactEntityDefinition']);
+            self::assertNull($entityNames['Fixture\\Dal\\DifferentlyCasedDeclarationDefinition']);
+            self::assertNull($entityNames['Fixture\\Dal\\DifferentlyCasedReferenceDefinition']);
+            self::assertSame(2, count(array_filter($result->unresolved, static fn ($item): bool => $item->kind === 'DYNAMIC_DAL_ENTITY_NAME')));
+        } finally {
+            $this->removeTree($directory);
+        }
+    }
+
     public function testCommittedSyntheticIntegrationFixtureCoversAllStaticFamilies(): void
     {
         $fixture = dirname(__DIR__, 2) . '/fixtures/shopware/SyntheticIntegration';

@@ -23,10 +23,12 @@ The fingerprints and scope are unchanged from the earlier validation. Commands b
 
 The six machine-readable outputs (v4, v5, and v7 for both targets) validated against their accepted schemas. Each invocation was repeated and the corresponding output was byte-identical. v5 and v7 Markdown outputs were also repeated byte-for-byte. The report files used for this comparison were kept outside the repository in `/tmp/extension-lens-el007-fix001/`.
 
-| Target | CLI status | Facts / evidence | DAL records / field records | v4 | v5 | v7 | v7 QA scenarios |
-|---|---|---:|---:|---|---|---|---:|
-| OpenBlogware | PARTIAL | 2,424 / 2,424 | 21 / 32 | valid | valid | valid | 100 generated, 98 omitted |
-| FroshPlatformTemplateMail | PARTIAL | 479 / 479 | 6 / 1 | valid | valid | valid | 35 generated, 0 omitted |
+Snapshot size and indexed size are different measures. Frosh's declared scope contains 32 files / 54,875 bytes; the scanner indexes 31 files / 53,799 bytes after configured exclusions. OpenBlogware's scope has 277 files / 574,804 bytes; the scanner indexes 276 files / 573,696 bytes. The one-file and byte differences must not be read as analysis failure or as identical scope and scanner counts.
+
+| Target | CLI status | Indexed files / bytes | Facts / evidence | DAL records / field records | v4 | v5 | v7 | v7 QA scenarios |
+|---|---|---:|---:|---:|---|---|---|---:|
+| OpenBlogware | PARTIAL | 276 / 573,696 | 2,424 / 2,424 | 21 / 32 | valid | valid | valid | 100 generated, 98 omitted |
+| FroshPlatformTemplateMail | PARTIAL | 31 / 53,799 | 479 / 479 | 6 / 1 | valid | valid | valid | 35 generated, 0 omitted |
 
 OpenBlogware's v7 QA candidate count is now 198, with 100 generated and 98 omitted. The earlier report had 214 candidates and 114 omissions. The difference follows from corrected DAL declarations no longer presenting malformed association fields as unsupported field records; QA output remains bounded and partial.
 

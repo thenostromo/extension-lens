@@ -4,6 +4,7 @@
 
 - Resolve DAL field constructor arguments with field-specific Shopware 6.6/6.7 signatures, keep unknown required property names unresolved, and resolve only directly declared literal `self::ENTITY_NAME` constants.
 - Preserve frozen report schemas 1.0.0–7.0.0; add a separate real-extension follow-up validation for OpenBlogware and FroshPlatformTemplateMail.
+- Final acceptance correction: resolve DAL entity constant names case-sensitively and distinguish scoped snapshot counts from scanner-indexed counts.
 
 ## EL-006C — in progress
 

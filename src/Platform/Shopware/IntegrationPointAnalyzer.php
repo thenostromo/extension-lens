@@ -679,7 +679,7 @@ final class IntegrationPointAnalyzer
             || !$expression->class instanceof Node\Name
             || strcasecmp($expression->class->toString(), 'self') !== 0
             || !$expression->name instanceof Node\Identifier
-            || strtoupper($expression->name->toString()) !== 'ENTITY_NAME') {
+            || $expression->name->toString() !== 'ENTITY_NAME') {
             $known = false;
             $value = $this->exprValue($expression, $known);
             return $known && is_string($value) && trim($value) !== '' ? $value : null;
@@ -690,7 +690,7 @@ final class IntegrationPointAnalyzer
                 continue;
             }
             foreach ($statement->consts as $constant) {
-                if (strtoupper($constant->name->toString()) !== 'ENTITY_NAME') {
+                if ($constant->name->toString() !== 'ENTITY_NAME') {
                     continue;
                 }
                 $known = false;
