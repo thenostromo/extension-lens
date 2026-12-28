@@ -8,7 +8,8 @@ ExtensionLens helps developers and QA teams understand an unfamiliar extension t
 php bin/extension-lens analyze /path/to/plugin \
   --semantic=static \
   --qa=static \
-  --format=markdown
+  --format=markdown \
+  --view=summary
 ```
 
 This command runs locally and offline. It needs neither an AI provider nor a running Shopware installation. It does not execute the analyzed extension.
@@ -78,8 +79,14 @@ Then run `composer install`. Composer exposes the executable as `vendor/bin/exte
 ## Quick Start
 
 ```sh
-./bin/extension-lens analyze /path/to/plugin --semantic=static --qa=static --format=markdown
+./bin/extension-lens analyze /path/to/plugin \
+  --semantic=static \
+  --qa=static \
+  --format=markdown \
+  --view=summary
 ```
+
+This is the recommended starting report: it groups the most relevant evidence-backed declarations and manual QA checks while retaining references to their source facts. Use detailed Markdown or JSON when you need the full supported record inventory.
 
 JSON is the default output. Useful alternatives:
 
@@ -93,7 +100,7 @@ JSON is the default output. Useful alternatives:
 # QA wrapper, contract 7.0.1
 ./bin/extension-lens analyze /path/to/plugin --qa=static
 
-# Compact human-readable summary (requires Markdown output)
+# Compact human-readable summary (recommended; requires Markdown output)
 ./bin/extension-lens analyze /path/to/plugin --semantic=static --qa=static --format=markdown --view=summary
 
 # Source-only analysis with no platform adapter

@@ -8,6 +8,15 @@ use PHPUnit\Framework\TestCase;
 
 final class ExecutableCliTest extends TestCase
 {
+    public function testReleaseCandidateVersionIsReportedByTheExecutable(): void
+    {
+        $result = $this->runCli(['--version']);
+
+        self::assertSame(0, $result['exitCode']);
+        self::assertStringContainsString('ExtensionLens 0.2.0', $result['stdout']);
+        self::assertSame('', $result['stderr']);
+    }
+
     public function testMissingTargetReturnsTwoAndWritesDiagnosticToStderr(): void
     {
         $result = $this->runCli(['analyze']);

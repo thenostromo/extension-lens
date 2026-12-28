@@ -25,7 +25,7 @@ composer install --working-dir "$temp_project" --no-interaction --no-progress --
 mkdir "$temp_project/target"
 
 version_output="$("$temp_project/custom_vendor/bin/extension-lens" --version)"
-if [[ "$version_output" != 'ExtensionLens 0.1.0' ]]; then
+if [[ "$version_output" != 'ExtensionLens 0.2.0' ]]; then
     echo "Unexpected installed binary version output." >&2
     exit 1
 fi
@@ -68,6 +68,10 @@ static_output_file="$temp_project/static.json"
 semantic_output_file="$temp_project/semantic.json"
 qa_fixture_output_file="$temp_project/qa.json"
 fixture_markdown_file="$temp_project/qa.md"
+fixture_summary_file="$temp_project/summary.md"
+platform_none_file="$temp_project/platform-none.md"
+ai_preview_file="$temp_project/ai-preview.json"
+ai_context_preview_file="$temp_project/ai-context-preview.json"
 set +e
 "$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" >"$static_output_file"
 static_exit=$?
@@ -77,9 +81,17 @@ semantic_exit=$?
 qa_fixture_exit=$?
 "$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --semantic=static --qa=static --format=markdown >"$fixture_markdown_file"
 fixture_markdown_exit=$?
+"$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --semantic=static --qa=static --format=markdown --view=summary >"$fixture_summary_file"
+fixture_summary_exit=$?
+"$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --platform=none --format=markdown >"$platform_none_file"
+platform_none_exit=$?
+"$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --semantic=ai --ai-provider=openai --ai-model=fixture-model --ai-preview >"$ai_preview_file"
+ai_preview_exit=$?
+"$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --semantic=ai --ai-provider=openai --ai-model=fixture-model --ai-preview --ai-preview-context >"$ai_context_preview_file"
+ai_context_preview_exit=$?
 set -e
 
-if [[ "$static_exit" -ne 0 || "$semantic_exit" -ne 0 || "$qa_fixture_exit" -ne 0 || "$fixture_markdown_exit" -ne 0 ]]; then
+if [[ "$static_exit" -ne 0 || "$semantic_exit" -ne 0 || "$qa_fixture_exit" -ne 0 || "$fixture_markdown_exit" -ne 0 || "$fixture_summary_exit" -ne 0 || "$platform_none_exit" -ne 0 || "$ai_preview_exit" -ne 0 || "$ai_context_preview_exit" -ne 0 ]]; then
     echo "Installed binary failed a useful synthetic fixture report mode." >&2
     exit 1
 fi
@@ -90,5 +102,11 @@ if ! grep -q '^## Recommended QA checks$' "$fixture_markdown_file"; then
     echo "Installed binary did not render static semantic plus QA Markdown." >&2
     exit 1
 fi
+if ! grep -q '^# ExtensionLens functional summary$' "$fixture_summary_file"; then
+    echo "Installed binary did not render the summary view." >&2
+    exit 1
+fi
+php -r '$v=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if ($v["schema_version"]!=="6.0.0" || $v["ai"]["status"]!=="PREVIEW" || $v["ai"]["transmission"]["attempted"]!==false) exit(1);' "$ai_preview_file"
+php -r '$v=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (!isset($v["ai"]["preview_context"]["context_json"]) || $v["ai"]["transmission"]["attempted"]!==false) exit(1);' "$ai_context_preview_file"
 
 echo "Installed Composer binary test passed."
