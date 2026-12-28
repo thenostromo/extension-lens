@@ -1,6 +1,6 @@
 # EL-008 Release Readiness — v0.1.0
 
-**Assessment: PREPARED FOR REVIEW; PUBLICATION NOT AUTHORIZED.** This report distinguishes checks completed in this repository from checks that can only be completed after a separately approved publication.
+**Assessment: PUBLISHED AND VERIFIED.** ExtensionLens v0.1.0 is published from the approved immutable commit. Packagist registration remains out of scope.
 
 ## Completed or locally verifiable
 
@@ -10,7 +10,7 @@
 - The accepted QA selection policy is recorded in [ADR 0018](../adr/0018-balanced-qa-scenario-selection.md). Historical unresolved totals and stress-test processing order are clarified in the EL-007-FIX-004 follow-up; prior validation reports remain unchanged.
 - CLI reports version `0.1.0`; its `analyze --help` exposes JSON/Markdown, platform, semantic, AI, and QA modes.
 - Product documentation, security boundaries, release notes, report links, and installation instructions are prepared in this branch.
-- Contract and schema files 1.0.0–7.0.0 and patch revisions 5.0.1/7.0.1 are intended to remain byte-for-byte unchanged; final integrity checks are recorded with the pull request quality results.
+- The accepted contract and schema files remain byte-for-byte unchanged in the approved release commit; the final CI pipeline verified frozen-file integrity.
 
 ## Installation matrix
 
@@ -31,19 +31,15 @@ No Composer registry installation is claimed. Packagist availability has not bee
 
 Local checks completed: PHPUnit passed (189 tests, 7,686 assertions); PHPStan passed; PHP-CS-Fixer passed; `composer validate --strict` passed; PHP syntax checks passed; active schema meta-validation and report validation passed; CLI smoke tests passed; committed Markdown examples matched fresh output byte-for-byte; and Composer archive contents/exclusions passed. The schema check separately reported the known frozen v5.0.0 defect and v7.0.0 transitive dependency on it; active 5.0.1/7.0.1 references resolve locally.
 
-GitHub Actions run 143 passed the full quality matrix on PHP 8.4 and 8.5, including production source archive installation, `composer audit --locked`, CLI smoke tests, example comparisons, and installed-binary consumer tests: [run 143](https://github.com/thenostromo/extension-lens/actions/runs/52260503417). The final PR revision reruns the same pipeline; the [EL-008 branch Actions page](https://github.com/thenostromo/extension-lens/actions/workflows/ci.yml?query=branch%3Atask%2FEL-008) is the live final reference. Local `composer audit --locked` and direct clean archive install were blocked by container DNS failures for `repo.packagist.org` / `api.github.com`; CI completed these checks in its network-enabled environment. All 18 accepted contract/schema files were SHA-verified byte-for-byte against the EL-008 base commit `1b414704a58cd1e8a342bbf39612b621a83b164c`; no frozen file changed.
+GitHub Actions passed on PHP 8.4 and 8.5 for the final PR revision in [run 149](https://github.com/thenostromo/extension-lens/actions/runs/52262929558) and [run 150](https://github.com/thenostromo/extension-lens/actions/runs/52262935701), then passed again after merge in [run 151](https://github.com/thenostromo/extension-lens/actions/runs/52263174214). These runs include strict Composer validation and audit, PHP syntax, PHPUnit, PHPStan, PHP-CS-Fixer, schema checks, CLI smoke tests, deterministic example comparisons, installed Composer binary checks, and production archive verification. The local container had DNS limitations for some Composer checks earlier; the full network-enabled CI matrix passed. Frozen contract/schema integrity is verified for the release commit.
 
-## Final publication checklist — not yet authorized
+## Publication and post-release verification
 
-No step below has been performed. The reviewed candidate is the current [PR #15 HEAD](https://github.com/thenostromo/extension-lens/pull/15); the approved release commit must be recorded only after the owner accepts and merges the PR.
-
-1. **Approve release commit:** record the exact post-merge commit SHA selected for v0.1.0 and confirm its CI checks.
-2. **Create annotated tag:** after separate owner approval, create `git tag -a v0.1.0 <approved-commit-sha> -m "ExtensionLens v0.1.0"`, verify the tag target, then push that tag. Do not tag this release-candidate PR before acceptance.
-3. **Publish GitHub Release:** create the release from the approved annotated tag using [the prepared release notes](../releases/v0.1.0.md). Upload only reviewed artifacts.
-4. **Verify source archive and checksums:** download each GitHub Release artifact, calculate SHA-256 checksums, publish those checksums with the release, and inspect archive contents for required runtime files and absence of credentials, `.env`, private reports, temporary files, or local paths.
-5. **Verify exact-version Composer installation:** in a clean consumer, install the exact published version using `composer require thenostromo/extension-lens:0.1.0` followed by `composer install --no-dev --prefer-dist`. Verify the resolved source reference, custom `vendor-dir` binary, version/help, and static JSON/Markdown/QA output against a synthetic fixture.
-6. **Optional Packagist registration:** decide separately whether to register the package. Only after registration, verify that the exact version resolves from Packagist; do not imply availability before that check.
-7. **Repository metadata:** proposed description: “Understand Shopware extensions through static source analysis, evidence-backed insights, optional AI interpretation, and actionable QA recommendations.” Proposed topics: `shopware`, `static-analysis`, `php`, `cli`, `extension-analysis`, `quality-assurance`.
-8. **Record completion:** update this readiness report with the approved commit, tag and release URLs, artifact hashes, exact Composer resolution, installation results, and optional registry status.
-
-Detailed post-publication steps are in [the release notes](../releases/v0.1.0.md#after-publication). Until those checks are completed, v0.1.0 is a release candidate prepared for review, not a published release.
+- Approved release commit: `dee96744958e2d816e40212463ab1bd358ff6e52`; this commit was not modified after tagging.
+- Annotated tag: [v0.1.0](https://github.com/thenostromo/extension-lens/releases/tag/v0.1.0). Tag object: `a9155065598a1f98d1f31cf9d0b8efe2b9625726`; its target is the approved release commit. The tag is annotated and unsigned.
+- Public GitHub Release: [ExtensionLens v0.1.0 — First Public Release](https://github.com/thenostromo/extension-lens/releases/tag/v0.1.0), published 2026-12-28.
+- Uploaded source archive: [extension-lens-v0.1.0-source.zip](https://github.com/thenostromo/extension-lens/releases/download/v0.1.0/extension-lens-v0.1.0-source.zip). SHA-256: `78756f229a20c0739ae721128230ddb12171d3c7569c6527d3752c3a5ad2ca95`. The accompanying `SHA256SUMS` asset was downloaded and verified against the archive.
+- Downloaded archive inspection passed: Composer metadata, lock file, LICENSE, executable and runtime PHP files are present; development files, fixtures, local environment files, and private validation/evaluation paths are absent.
+- Exact-version Composer installation passed in a clean temporary project with an explicit HTTPS VCS repository. Composer resolved `thenostromo/extension-lens:0.1.0` to source reference `dee96744958e2d816e40212463ab1bd358ff6e52`; production installation used `--no-dev --prefer-dist`.
+- The Composer-installed binary reported `ExtensionLens 0.1.0`, displayed help, and generated v4.0.0 JSON, v5.0.1 semantic JSON, v7.0.1 QA JSON, and QA Markdown from an external synthetic fixture. Valid input returned 0, invalid input 2, and an empty target 3. No target code or AI provider was executed.
+- Repository description and the six requested topics are set. Packagist registration was not performed and availability is not claimed.
