@@ -6,6 +6,8 @@ Thanks for contributing to ExtensionLens. Discuss substantial scope changes befo
 
 Use PHP 8.4+ and Composer, then run `composer install`.
 
+For distribution-sensitive changes, also verify a clean production-only installation (`composer install --no-dev --prefer-dist`), the Composer-installed executable, and the package archive contents. Never include local `.env` files, credentials, caches, or temporary validation material in a commit or distribution artifact.
+
 ## Changes
 
 - Follow PSR-12 and the configured PHP-CS-Fixer rules.
@@ -23,6 +25,7 @@ Use PHP 8.4+ and Composer, then run `composer install`.
 - QA recommendations are deterministic manual review suggestions, not executed tests or verified behavior. Validate every direct fact/evidence reference and unresolved-record locator; preserve the complete upstream report and keep AI interpretation separate.
 - Use Conventional Commit messages, such as `feat(cli): add report command`.
 - Run `composer test`, `composer analyse`, and `composer style` before opening a pull request.
+- Keep public release preparation separate from publication. Do not create a release tag, upload release artifacts, or claim registry availability without explicit owner approval and verification.
 
 Do not add AI processing that transmits source without a clear, explicit user authorization design.
 
