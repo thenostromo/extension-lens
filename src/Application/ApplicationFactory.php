@@ -27,7 +27,7 @@ final class ApplicationFactory
 
     public function create(): ExtensionLensApplication
     {
-        $application = new ExtensionLensApplication('ExtensionLens', '0.1.0');
+        $application = new ExtensionLensApplication('ExtensionLens', '0.2.0');
         $application->setAutoExit(false);
         $limits = $this->scanLimits ?? new ScanLimits();
         $analysisService = new SourceAnalysisService(new SourceScanner($limits), new PhpAstAnalyzer($limits), new EvidenceValidator());

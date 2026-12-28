@@ -16,6 +16,9 @@ if [[ -z "$archive_file" ]]; then
     echo "Composer did not create a source archive." >&2
     exit 1
 fi
+archive_checksum_file="$temp_dir/archive/SHA256SUMS"
+(cd "$temp_dir/archive" && sha256sum "$(basename "$archive_file")" > "$archive_checksum_file" && sha256sum -c "$archive_checksum_file")
+archive_checksum="$(awk '{print $1}' "$archive_checksum_file")"
 
 archive_paths="$temp_dir/archive-paths.txt"
 unzip -Z1 "$archive_file" >"$archive_paths"
@@ -68,7 +71,7 @@ foreach ($installed["packages"] ?? [] as $package) {
 
 cli="$temp_dir/package/bin/extension-lens"
 version_output="$(php "$cli" --version)"
-if [[ "$version_output" != 'ExtensionLens 0.1.0' ]]; then
+if [[ "$version_output" != 'ExtensionLens 0.2.0' ]]; then
     echo "Unexpected production archive CLI version output." >&2
     exit 1
 fi
@@ -89,7 +92,11 @@ run_cli() {
 run_cli "$temp_dir/v4.json" 0 "$fixture_dir"
 run_cli "$temp_dir/v5.json" 0 "$fixture_dir" --semantic=static
 run_cli "$temp_dir/v7.json" 0 "$fixture_dir" --qa=static
+run_cli "$temp_dir/v6-preview.json" 0 "$fixture_dir" --semantic=ai --ai-provider=openai --ai-model=fixture-model --ai-preview
+run_cli "$temp_dir/v6-detailed-preview.json" 0 "$fixture_dir" --semantic=ai --ai-provider=openai --ai-model=fixture-model --ai-preview --ai-preview-context
 run_cli "$temp_dir/qa.md" 0 "$fixture_dir" --semantic=static --qa=static --format=markdown
+run_cli "$temp_dir/summary.md" 0 "$fixture_dir" --semantic=static --qa=static --format=markdown --view=summary
+run_cli "$temp_dir/platform-none.md" 0 "$fixture_dir" --platform=none --format=markdown
 run_cli "$temp_dir/invalid.json" 2 "$temp_dir/does-not-exist"
 mkdir "$temp_dir/empty-target"
 run_cli "$temp_dir/empty.json" 3 "$temp_dir/empty-target"
@@ -104,8 +111,18 @@ foreach ($expected as $file => $version) {
     }
 }
 ' "$temp_dir"
+php -r '$report=json_decode((string)file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (($report["schema_version"]??null)!=="6.0.0" || ($report["ai"]["status"]??null)!=="PREVIEW" || ($report["ai"]["transmission"]["attempted"]??true)!==false) exit(1);' "$temp_dir/v6-preview.json"
+php -r '$report=json_decode((string)file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if (!isset($report["ai"]["preview_context"]["context_json"]) || ($report["ai"]["transmission"]["attempted"]??true)!==false) exit(1);' "$temp_dir/v6-detailed-preview.json"
 if ! grep -q '^## Recommended QA checks$' "$temp_dir/qa.md"; then
     echo "The production archive did not render the expected QA Markdown section." >&2
+    exit 1
+fi
+if ! grep -q '^# ExtensionLens functional summary$' "$temp_dir/summary.md"; then
+    echo "The production archive did not render the summary view." >&2
+    exit 1
+fi
+if ! grep -q 'Disabled by --platform=none' "$temp_dir/platform-none.md"; then
+    echo "The production archive did not honor --platform=none." >&2
     exit 1
 fi
 if [[ ! -s "$temp_dir/v4.json" || ! -s "$temp_dir/v5.json" || ! -s "$temp_dir/v7.json" ]]; then
@@ -113,4 +130,4 @@ if [[ ! -s "$temp_dir/v4.json" || ! -s "$temp_dir/v5.json" || ! -s "$temp_dir/v7
     exit 1
 fi
 
-echo "Production source archive verification passed."
+echo "Production source archive verification passed; SHA-256: $archive_checksum"
