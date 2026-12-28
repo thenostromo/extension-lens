@@ -64,14 +64,18 @@ if [[ "$markdown_exit_code" -ne 3 ]] || ! grep -q '^# ExtensionLens report$' <<<
 fi
 
 fixture="$root_dir/fixtures/shopware/SyntheticIntegration"
+static_output_file="$temp_project/static.json"
+semantic_output_file="$temp_project/semantic.json"
+qa_fixture_output_file="$temp_project/qa.json"
+fixture_markdown_file="$temp_project/qa.md"
 set +e
-static_output="$("$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture")"
+"$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" >"$static_output_file"
 static_exit=$?
-semantic_output="$("$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --semantic=static)"
+"$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --semantic=static >"$semantic_output_file"
 semantic_exit=$?
-qa_fixture_output="$("$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --qa=static)"
+"$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --qa=static >"$qa_fixture_output_file"
 qa_fixture_exit=$?
-fixture_markdown="$("$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --semantic=static --qa=static --format=markdown)"
+"$temp_project/custom_vendor/bin/extension-lens" analyze "$fixture" --semantic=static --qa=static --format=markdown >"$fixture_markdown_file"
 fixture_markdown_exit=$?
 set -e
 
@@ -79,10 +83,10 @@ if [[ "$static_exit" -ne 0 || "$semantic_exit" -ne 0 || "$qa_fixture_exit" -ne 0
     echo "Installed binary failed a useful synthetic fixture report mode." >&2
     exit 1
 fi
-php -r '$v=json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR); if ($v["schema_version"]!=="4.0.0" || $v["facts"]===[]) exit(1);' "$static_output"
-php -r '$v=json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR); if ($v["schema_version"]!=="5.0.1" || $v["semantic"]["capabilities"]===[]) exit(1);' "$semantic_output"
-php -r '$v=json_decode($argv[1],true,flags:JSON_THROW_ON_ERROR); if ($v["schema_version"]!=="7.0.1" || $v["qa"]["scenarios"]===[]) exit(1);' "$qa_fixture_output"
-if ! grep -q '^## Recommended QA checks$' <<<"$fixture_markdown"; then
+php -r '$v=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if ($v["schema_version"]!=="4.0.0" || $v["facts"]===[]) exit(1);' "$static_output_file"
+php -r '$v=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if ($v["schema_version"]!=="5.0.1" || $v["semantic"]["capabilities"]===[]) exit(1);' "$semantic_output_file"
+php -r '$v=json_decode(file_get_contents($argv[1]),true,flags:JSON_THROW_ON_ERROR); if ($v["schema_version"]!=="7.0.1" || $v["qa"]["scenarios"]===[]) exit(1);' "$qa_fixture_output_file"
+if ! grep -q '^## Recommended QA checks$' "$fixture_markdown_file"; then
     echo "Installed binary did not render static semantic plus QA Markdown." >&2
     exit 1
 fi
