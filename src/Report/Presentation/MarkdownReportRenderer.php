@@ -382,7 +382,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         } elseif ($kind === 'route_imports') {
             $text = 'Route import declares resource ' . self::code($item['resource'] ?? 'unknown') . ' (' . self::text($item['type'] ?? 'unspecified') . ').';
         } elseif ($kind === 'subscribers') {
-            $text = 'Subscriber ' . self::code($item['class'] ?? 'unknown') . ' declares ';
+            $text = 'Subscriber ' . self::code($item['class'] ?? 'unknown');
             $subs = [];
             foreach (($item['subscriptions'] ?? []) as $subscription) {
                 $entry = self::code($subscription['event'] ?? 'dynamic event') . ' → ' . self::code($subscription['handler'] ?? 'unknown handler');
@@ -395,8 +395,8 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
                 }
             }
             $text .= ($subs === []
-                ? 'No event mapping could be statically resolved.'
-                : implode('; ', $subs) . '.') . ' Registration evidence is static and does not establish runtime registration.';
+                ? ' has no event mapping that could be statically resolved.'
+                : ' declares ' . implode('; ', $subs) . '.') . ' Registration evidence is static and does not establish runtime registration.';
             foreach (($item['registration_declarations'] ?? []) as $reg) {
                 if (is_string($reg['fact_id'] ?? null)) {
                     $factIds[] = $reg['fact_id'];
@@ -1048,8 +1048,12 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $value = strtr($value, ['\\' => '\\\\', '`' => '\\`', '*' => '\\*', '[' => '\\[', ']' => '\\]', '|' => '\\|']);
         // Underscores are harmless in identifiers; escape only forms that can delimit emphasis.
         $value = preg_replace('/(?<![\\pL\\pN])_(?=\\S)|(?<=\\S)_(?![\\pL\\pN])/u', '\\\\_', $value) ?? $value;
-        // Paired tildes can create GFM strikethrough even when embedded in prose.
-        return preg_replace('/~~/', '\\\\~\\\\~', $value) ?? $value;
+        // Single- and double-tilde pairs are GFM strikethrough delimiters.
+        return preg_replace_callback(
+            '/(?<!~)(~{1,2})(?=\\S)([^~\\n]*?\\S)\\1(?!~)/u',
+            static fn (array $match): string => str_replace('~', '\\~', $match[0]),
+            $value,
+        ) ?? $value;
     }
 
     private static function displayLabel(mixed $value): string

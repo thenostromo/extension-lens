@@ -19,19 +19,21 @@ OpenBlogware 5.5.0 produces a valid, evidence-rich static report: 62 determinist
 
 The following is a compact proposed presentation of records from the actual generated v5 and v7 reports. It is an editorial example, not a new generated output or a claim that the declared behavior has been exercised.
 
+Provenance labels are deliberate: **[AUTO]** means the item and cited fact IDs came from ExtensionLens output; **[MANUAL SOURCE REVIEW]** means the cited source lines were inspected separately for this evaluation; **[PROPOSED QA]** means a suggested human check derived from those observations. A manually inspected code detail must not be presented as an ExtensionLens-detected fact.
+
 ### Extension overview
 
 `werkstattl/openblogware` 5.5.0 declares Shopware dependencies at `~6.7.0`. Platform detection is confirmed by the report. The dependency constraint is declared metadata, not a compatibility guarantee.
 
 ### Functional summary
 
-- Provides blog-facing Storefront and Store API declarations, including search, detail, and RSS routes. The report does not verify effective routes or handler execution. [v5 `F015`, `F065`, `F079`]
-- Declares a decorator for Shopware's product suggestion route. Source code visibly delegates to the original route and checks `enableSearchBox` before querying blog entries. Effective container wiring and runtime output remain unknown. [v5 `F037`, `F049`]
-- Declares event-driven SEO URL and cache integration, plus a sitemap URL provider service. Event execution and sitemap inclusion are not verified. [v5 `F047`, `F173`, `F174`]
+- **[AUTO]** The report identifies Storefront and Store API route declarations for search, detail, and RSS. It does not verify effective routes or handler execution. [v5 `F015`, `F065`, `F079`]
+- **[AUTO]** The report identifies a decoration of Shopware's product suggestion route and a literal `enableSearchBox` access. [v5 `F037`, `F049`] **[MANUAL SOURCE REVIEW]** `ProductSuggestDecorated::load()` calls the decorated route, checks that key, and then queries blog entries (`src/Content/SalesChannel/Suggest/ProductSuggestDecorated.php:41-55`). Effective container wiring and runtime output remain unknown.
+- **[AUTO]** The report identifies subscriber event facts and a sitemap URL provider service/tag. [v5 `F047`, `F048`, `F173`, `F174`] **[MANUAL SOURCE REVIEW]** The pinned source contains SEO updater and cache invalidation calls (`src/Subscriber/BlogCacheInvalidSubscriber.php:52-70,84-130`) and a sitemap service tagged at `src/Resources/config/services.xml:180-186`. Event execution and sitemap inclusion are not verified.
 
 ### Affected Shopware areas
 
-| Area | Declared integration | What remains to check |
+| Area | [AUTO] Report finding | What remains to check |
 | --- | --- | --- |
 | Storefront | Blog detail, search, widget/pagelet and RSS route declarations | Effective paths, route scope, registration, access rules, and rendered behavior |
 | Store API | `/store-api/blog` declaration and a repository search in its handler | Effective registration, permissions, filters and response behavior |
@@ -47,10 +49,10 @@ DAL records identify blog entry, author, and category entities, plus repository 
 
 ### Recommended manual checks
 
-- **Blog Storefront and Store API:** first inspect the effective route registry in an isolated installation, then verify only registered methods and paths. Review handler side effects before sending requests. Include the search/pagelet, RSS and Store API declarations in the evidence list. [v5 `F015`, `F065`, `F079`]
-- **Product suggestion integration:** review the decorator and its side effects; in an isolated test installation compare the effective suggestion path with `enableSearchBox` configured both ways. Treat these as proposed cases, not expected outcomes. [v5 `F037`, `F049`]
-- **SEO, cache and sitemap:** review the service tag and handler code before dispatching any event; inspect effective service registration, sitemap inclusion, generated SEO URLs, and cache invalidation independently. [v5 `F047`; source evidence `src/Resources/config/services.xml:180-190`, `src/Subscriber/BlogCacheInvalidSubscriber.php:52-70,84-130`]
-- **Lifecycle and migrations:** use a disposable test environment with synthetic data; review every migration and uninstall side effect before any lifecycle action. Never run destructive checks against production. [v5 `F018`, `F020`, `F038`, `F046`, `F061`]
+- **[PROPOSED QA] Blog Storefront and Store API:** first inspect the effective route registry in an isolated installation, then verify only registered methods and paths. Review handler side effects before sending requests. Include the search/pagelet, RSS and Store API declarations in the evidence list. [AUTO refs: v5 `F015`, `F065`, `F079`]
+- **[PROPOSED QA] Product suggestion integration:** review the decorator and its side effects; in an isolated test installation compare the effective suggestion path with `enableSearchBox` configured both ways. Treat these as proposed cases, not expected outcomes. [AUTO refs: v5 `F037`, `F049`; manually reviewed source: `src/Content/SalesChannel/Suggest/ProductSuggestDecorated.php:41-55`]
+- **[PROPOSED QA] SEO, cache and sitemap:** review the service tag and handler code before dispatching any event; inspect effective service registration, sitemap inclusion, generated SEO URLs, and cache invalidation independently. [AUTO refs: v5 `F047`, `F048`, `F173`, `F174`; manually reviewed source: `src/Resources/config/services.xml:180-190`, `src/Subscriber/BlogCacheInvalidSubscriber.php:52-70,84-130`]
+- **[PROPOSED QA] Lifecycle and migrations:** use a disposable test environment with synthetic data; review every migration and uninstall side effect before any lifecycle action. Never run destructive checks against production. [AUTO refs: v5 `F018`, `F020`, `F038`, `F046`, `F061`]
 
 Each group must link to the exact child QA scenarios and facts it summarizes. Grouping should change only the presentation. If some scenario records do not fit, report omitted items; never discard their evidence silently.
 
@@ -60,13 +62,13 @@ The source analysis and deterministic semantic result are `PARTIAL`. There are 8
 
 ### Technical evidence appendix (sample)
 
-| Presentation item | Existing report references | Source location |
-| --- | --- | --- |
-| Product suggestion decoration | v5 `F037`; v5 `F049` | `src/Resources/config/services.xml:169-173`; `src/Content/SalesChannel/Suggest/ProductSuggestDecorated.php:41-55` |
-| Search route declaration | v5 `F015` | `src/Controller/BlogSearchController.php:52-63` |
-| Blog search route declaration | v5 `F065` | `src/Controller/BlogSearchController.php:32-46` |
-| RSS route declaration | v5 `F079` | `src/Controller/BlogRssController.php:41-66` |
-| Event subscription and handler | v5 `F047`, `F048` | `src/Subscriber/BlogCacheInvalidSubscriber.php:52-70,108-111` |
-| Declared compatibility | v4 metadata evidence | `composer.json:20-24` |
+| Presentation item | Origin | Existing report references | Source location reviewed |
+| --- | --- | --- | --- |
+| Product suggestion decoration | [AUTO] fact; source independently reviewed | v5 `F037`; v5 `F049` | `src/Resources/config/services.xml:169-173`; `src/Content/SalesChannel/Suggest/ProductSuggestDecorated.php:41-55` |
+| Search route declaration | [AUTO] fact | v5 `F015` | `src/Controller/BlogSearchController.php:52-63` |
+| Blog search route declaration | [AUTO] fact | v5 `F065` | `src/Controller/BlogSearchController.php:32-46` |
+| RSS route declaration | [AUTO] fact | v5 `F079` | `src/Controller/BlogRssController.php:41-66` |
+| Event subscription and handler | [AUTO] fact; source independently reviewed | v5 `F047`, `F048` | `src/Subscriber/BlogCacheInvalidSubscriber.php:52-70,108-111` |
+| Declared compatibility | [AUTO] metadata | v4 metadata evidence | `composer.json:20-24` |
 
 The exact generated files remain available as [v5 Markdown](../examples/openblogware-semantic-v5.md), [v7 QA Markdown](../examples/openblogware-qa-v7.md), and [v4 JSON](../examples/openblogware-static-v4.json). The proposal does not copy an inspectable AI context or source excerpt body into repository documentation.

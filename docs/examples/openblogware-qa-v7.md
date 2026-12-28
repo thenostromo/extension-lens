@@ -114,8 +114,8 @@ These are deterministic semantic observations derived from direct facts; they ar
 ### Event subscribers
 
 - Subscriber `Werkl\OpenBlogware\Content\Blog\BlogSeoUrlListener` declares `werkl_blog_entry.written` → `onBlogUpdated`. Registration evidence is static and does not establish runtime registration. [F117] [F094] [F095]
-- Subscriber `Werkl\OpenBlogware\Content\Blog\Subscriber\BlogSubscriber` declares No event mapping could be statically resolved. Registration evidence is static and does not establish runtime registration. [F118] [F119]
-- Subscriber `Werkl\OpenBlogware\Content\Cms\DataResolver\CmsSlotsDataResolverExtension` declares No event mapping could be statically resolved. Registration evidence is static and does not establish runtime registration. [F120] [F121]
+- Subscriber `Werkl\OpenBlogware\Content\Blog\Subscriber\BlogSubscriber` has no event mapping that could be statically resolved. Registration evidence is static and does not establish runtime registration. [F118] [F119]
+- Subscriber `Werkl\OpenBlogware\Content\Cms\DataResolver\CmsSlotsDataResolverExtension` has no event mapping that could be statically resolved. Registration evidence is static and does not establish runtime registration. [F120] [F121]
 - Subscriber `Werkl\OpenBlogware\Storefront\Framework\Seo\SeoUrlRoute\SeoUrlUpdateListener` declares `Werkl\OpenBlogware\Content\Blog\Events\BlogIndexerEvent` → `updateBlogUrls`. Registration evidence is static and does not establish runtime registration. [F106] [F107] [F122]
 - Subscriber `Werkl\OpenBlogware\Subscriber\BlogCacheInvalidSubscriber` declares `werkl_blog_entry.written` → `onUpdateSeoUrl` (priority 10); `werkl_blog_entry.written` → `onUpdateInvalidateCache` (priority 11); `werkl_blog_entry.deleted` → `onDeleteSeoUrl` (priority 10); `werkl_blog_entry.deleted` → `onDeleteInvalidateCache` (priority 11). Registration evidence is static and does not establish runtime registration. [F083] [F096] [F047] [F048] [F123] [F086]
 

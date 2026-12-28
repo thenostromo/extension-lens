@@ -41,7 +41,7 @@ final class MarkdownReportRendererTest extends TestCase
         $report['unresolved'] = [['kind' => 'UNRESOLVED_DECLARATION', 'explanation' => 'A dynamic mapping.', 'path' => 'src/Subscriber.php']];
 
         $markdown = (new MarkdownReportRenderer())->renderReport($report);
-        self::assertStringContainsString('No event mapping could be statically resolved.', $markdown);
+        self::assertStringContainsString('has no event mapping that could be statically resolved.', $markdown);
         self::assertStringNotContainsString('declares .', $markdown);
         self::assertStringContainsString('Data abstraction layer integration', $markdown);
         self::assertStringContainsString('Unresolved declaration', $markdown);
@@ -71,15 +71,18 @@ final class MarkdownReportRendererTest extends TestCase
     public function testContextAwareEscapingBlocksMarkdownHtmlAndControlInjection(): void
     {
         $report = $this->report();
-        $report['target'] = "ordinary_value-name.v1 ~ test <img src=x> [click](https://bad.invalid) ~~gone~~ `tick`\n# heading\x1B";
+        $report['target'] = "ordinary_value-name.v1 ~ test ~struck~ ~~gone~~ <img src=x> [click](https://bad.invalid) `tick`\n# heading\x1B";
         $markdown = (new MarkdownReportRenderer())->renderReport($report);
 
         self::assertStringContainsString('ordinary_value-name.v1 ~ test', $markdown);
+        self::assertStringContainsString('\\~struck\\~', $markdown);
+        self::assertStringContainsString('\\~\\~gone\\~\\~', $markdown);
         self::assertStringContainsString('&lt;img src=x&gt;', $markdown);
         self::assertStringNotContainsString('](https://bad.invalid)', $markdown);
         self::assertStringNotContainsString('~~gone~~', $markdown);
         self::assertStringNotContainsString("\x1B", $markdown);
         self::assertStringNotContainsString("\n# heading", $markdown);
+        self::assertSame(0, preg_match('/(?<!\\\\)(?<!~)~{1,2}\\S[^~\\n]*?\\S~{1,2}(?!~)/u', $markdown));
     }
 
     public function testUntrustedContentCannotAddMarkdownStructureOrControlCharacters(): void
