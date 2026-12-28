@@ -129,7 +129,18 @@ final class SourceScanner
             return;
         }
 
-        sort($names, SORT_STRING);
+        usort($names, static function (string $left, string $right) use ($relativeDirectory): int {
+            if ($relativeDirectory === '') {
+                if ($left === 'composer.json') {
+                    return $right === 'composer.json' ? 0 : -1;
+                }
+                if ($right === 'composer.json') {
+                    return 1;
+                }
+            }
+
+            return strcmp($left, $right);
+        });
         foreach ($names as $name) {
             if ($name === '.' || $name === '..') {
                 continue;

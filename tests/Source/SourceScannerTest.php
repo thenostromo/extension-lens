@@ -141,6 +141,18 @@ final class SourceScannerTest extends TestCase
         self::assertContains(ScanIssueKind::DirectoryDepthLimit, array_map(static fn ($issue) => $issue->kind, $depth->issues));
     }
 
+    public function testRootComposerManifestIsIndexedBeforeOtherRootFilesAtTheFileLimit(): void
+    {
+        $this->write('A.php', '<?php class FirstAlphabetically {}');
+        $this->write('composer.json', '{"name":"fixture/shopware","type":"shopware-platform-plugin"}');
+
+        $index = (new SourceScanner(new ScanLimits(maxIndexedFiles: 1)))->scan($this->root);
+
+        self::assertCount(1, $index->files);
+        self::assertSame('composer.json', $index->files[0]->path);
+        self::assertContains(ScanIssueKind::IndexedFilesLimit, array_map(static fn ($issue) => $issue->kind, $index->issues));
+    }
+
     public function testDirectoryOverflowIsBoundedExplicitAndDeterministic(): void
     {
         for ($index = 0; $index < 20; ++$index) {

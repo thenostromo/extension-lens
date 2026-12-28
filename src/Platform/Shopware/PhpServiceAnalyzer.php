@@ -59,7 +59,7 @@ final class PhpServiceAnalyzer
                 }
             }
             if ($closures === []) {
-                $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_CONFIGURATION', $file, 1, 'Expected a returned closure with a ContainerConfigurator parameter.');
+                $context->addServiceUnresolved('UNSUPPORTED_PHP_SERVICE_CONFIGURATION', $file, 1, 'Expected a returned closure with a ContainerConfigurator parameter.');
                 $this->setInventoryStatus($inventory, count($inventory) - 1, $file->path, 'UNSUPPORTED_DECLARATIONS');
                 continue;
             }
@@ -67,7 +67,7 @@ final class PhpServiceAnalyzer
                 $this->bindings = [];
                 $this->defaults = ['autowire' => null, 'autoconfigure' => null, 'tags' => []];
                 if (count($closure->params) !== 1) {
-                    $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_CONFIGURATION', $file, max(1, $closure->getStartLine()), 'Configurator closure must have exactly one parameter.');
+                    $context->addServiceUnresolved('UNSUPPORTED_PHP_SERVICE_CONFIGURATION', $file, max(1, $closure->getStartLine()), 'Configurator closure must have exactly one parameter.');
                     continue;
                 }
                 $parameter = $closure->params[0]->var;
@@ -77,7 +77,7 @@ final class PhpServiceAnalyzer
                 $this->bindings[$parameter->name] = ['kind' => 'container'];
                 foreach ($closure->stmts ?? [] as $statement) {
                     if ($statement instanceof Stmt\If_ || $statement instanceof Stmt\Switch_ || $statement instanceof Stmt\Foreach_ || $statement instanceof Stmt\For_ || $statement instanceof Stmt\While_ || $statement instanceof Stmt\Do_ || $statement instanceof Stmt\TryCatch) {
-                        $context->addUnresolved('DYNAMIC_PHP_SERVICE_CONTROL_FLOW', $file, max(1, $statement->getStartLine()), 'Conditional or repeated service configuration is not evaluated.');
+                        $context->addServiceUnresolved('DYNAMIC_PHP_SERVICE_CONTROL_FLOW', $file, max(1, $statement->getStartLine()), 'Conditional or repeated service configuration is not evaluated.');
                         $this->bindings = [];
                         continue;
                     }
@@ -86,7 +86,7 @@ final class PhpServiceAnalyzer
                     } elseif ($statement instanceof Stmt\Return_ && $statement->expr !== null) {
                         $this->evaluate($statement->expr, $file, $context);
                     } else {
-                        $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_STATEMENT', $file, max(1, $statement->getStartLine()), 'Only direct configurator assignments and fluent declarations are analyzed.');
+                        $context->addServiceUnresolved('UNSUPPORTED_PHP_SERVICE_STATEMENT', $file, max(1, $statement->getStartLine()), 'Only direct configurator assignments and fluent declarations are analyzed.');
                     }
                 }
             }
@@ -139,7 +139,7 @@ final class PhpServiceAnalyzer
     private function evaluate(Expr $expression, IndexedFile $file, PlatformAnalysisContext $context): ?array
     {
         if ($expression instanceof Expr\MethodCall && $expression->isFirstClassCallable()) {
-            $context->addUnresolved('FIRST_CLASS_SERVICE_CALLABLE', $file, max(1, $expression->getStartLine()), 'A first-class callable is not treated as a configurator invocation.');
+            $context->addServiceUnresolved('FIRST_CLASS_SERVICE_CALLABLE', $file, max(1, $expression->getStartLine()), 'A first-class callable is not treated as a configurator invocation.');
             return null;
         }
         if ($expression instanceof Expr\Assign && $expression->var instanceof Expr\Variable && is_string($expression->var->name)) {
@@ -148,7 +148,7 @@ final class PhpServiceAnalyzer
                 $this->bindings[$expression->var->name] = $descriptor;
             } else {
                 unset($this->bindings[$expression->var->name]);
-                $context->addUnresolved('AMBIGUOUS_PHP_SERVICE_BINDING', $file, max(1, $expression->getStartLine()), 'Variable binding was invalidated by an unsupported or dynamic assignment.');
+                $context->addServiceUnresolved('AMBIGUOUS_PHP_SERVICE_BINDING', $file, max(1, $expression->getStartLine()), 'Variable binding was invalidated by an unsupported or dynamic assignment.');
             }
             return $descriptor;
         }
@@ -169,14 +169,14 @@ final class PhpServiceAnalyzer
         $name = strtolower($expression->name->toString());
         if ($receiver['kind'] === 'container' && $name === 'services') {
             if ($expression->args !== []) {
-                $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'services() does not support arguments in the analyzed subset.');
+                $context->addServiceUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'services() does not support arguments in the analyzed subset.');
                 return null;
             }
             return ['kind' => 'collection'];
         }
         if ($receiver['kind'] === 'collection' && $name === 'defaults') {
             if ($expression->args !== []) {
-                $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'defaults() does not support arguments in the analyzed subset.');
+                $context->addServiceUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'defaults() does not support arguments in the analyzed subset.');
                 return null;
             }
             return ['kind' => 'defaults'];
@@ -189,16 +189,16 @@ final class PhpServiceAnalyzer
             $classExpression = $classResolution['status'] === 'RESOLVED' ? $classResolution['expression'] : null;
             $class = $this->staticName($classExpression);
             if ($idResolution['status'] !== 'RESOLVED' || $id === null) {
-                $context->addUnresolved('DYNAMIC_PHP_SERVICE_ID', $file, max(1, $expression->getStartLine()), 'ContainerConfigurator service ID is not a literal or class constant.');
+                $context->addServiceUnresolved('DYNAMIC_PHP_SERVICE_ID', $file, max(1, $expression->getStartLine()), 'ContainerConfigurator service ID is not a literal or class constant.');
                 return null;
             }
             $classIsDynamic = $unsupportedShape || $classResolution['status'] === 'AMBIGUOUS'
                 || ($classResolution['status'] === 'RESOLVED' && $class === null);
             if ($unsupportedShape) {
-                $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'Service set() contains arguments outside its supported ID and class parameters.');
+                $context->addServiceUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'Service set() contains arguments outside its supported ID and class parameters.');
             }
             if ($classIsDynamic || ($classResolution['status'] === 'OMITTED' && $class === null && !$this->isFqcn($id))) {
-                $context->addUnresolved('DYNAMIC_PHP_SERVICE_CLASS', $file, max(1, $expression->getStartLine()), 'Service class is not a literal class name.');
+                $context->addServiceUnresolved('DYNAMIC_PHP_SERVICE_CLASS', $file, max(1, $expression->getStartLine()), 'Service class is not a literal class name.');
             }
             if (!$context->reserveIntermediate($file, max(1, $expression->getStartLine()))) {
                 return null;
@@ -215,13 +215,13 @@ final class PhpServiceAnalyzer
         }
         if (in_array($receiver['kind'], ['collection', 'defaults'], true) && $name === 'alias') {
             if ($this->hasUnsupportedArguments($expression->args, ['id', 'referencedId'], 1)) {
-                $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'Service alias contains arguments outside its supported ID parameters.');
+                $context->addServiceUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $expression->getStartLine()), 'Service alias contains arguments outside its supported ID parameters.');
                 return null;
             }
             $id = $this->staticName($this->argument($expression->args, 'id', 0));
             $target = $this->staticName($this->argument($expression->args, 'referencedId', 1));
             if ($id === null || $target === null) {
-                $context->addUnresolved('DYNAMIC_PHP_SERVICE_ALIAS', $file, max(1, $expression->getStartLine()), 'ContainerConfigurator alias identifiers must be literal names.');
+                $context->addServiceUnresolved('DYNAMIC_PHP_SERVICE_ALIAS', $file, max(1, $expression->getStartLine()), 'ContainerConfigurator alias identifiers must be literal names.');
                 return null;
             }
             if (!$context->reserveIntermediate($file, max(1, $expression->getStartLine()))) {
@@ -275,19 +275,19 @@ final class PhpServiceAnalyzer
                 $this->definitions[$serviceIndex]['abstract'] = null;
                 $this->definitions[$serviceIndex]['safe_registration'] = false;
             }
-            $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $call->getStartLine()), 'Configurator method ' . $method . ' has an unsupported or ambiguous argument shape.');
+            $context->addServiceUnresolved('UNSUPPORTED_PHP_SERVICE_ARGUMENTS', $file, max(1, $call->getStartLine()), 'Configurator method ' . $method . ' has an unsupported or ambiguous argument shape.');
             return;
         }
         if (in_array($method, ['factory', 'abstract'], true) && $receiver['kind'] === 'service' && $serviceIndex !== null && isset($this->definitions[$serviceIndex])) {
             $this->definitions[$serviceIndex]['safe_registration'] = false;
             if ($method === 'factory') {
                 $this->definitions[$serviceIndex]['factory'] = true;
-                $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_FACTORY', $file, max(1, $call->getStartLine()), 'PHP service factories are not resolved in this static subset.');
+                $context->addServiceUnresolved('UNSUPPORTED_PHP_SERVICE_FACTORY', $file, max(1, $call->getStartLine()), 'PHP service factories are not resolved in this static subset.');
             } else {
                 $abstract = $call->args === [] ? true : $this->booleanArgument($this->argument($call->args, 'abstract', 0));
                 $this->definitions[$serviceIndex]['abstract'] = $abstract;
                 if ($abstract !== false) {
-                    $context->addUnresolved('UNSUPPORTED_PHP_ABSTRACT_SERVICE', $file, max(1, $call->getStartLine()), 'Abstract service configuration is not used as subscriber registration evidence.');
+                    $context->addServiceUnresolved('UNSUPPORTED_PHP_ABSTRACT_SERVICE', $file, max(1, $call->getStartLine()), 'Abstract service configuration is not used as subscriber registration evidence.');
                 }
             }
             return;
@@ -303,7 +303,7 @@ final class PhpServiceAnalyzer
                 } elseif ($serviceIndex !== null && isset($this->definitions[$serviceIndex])) {
                     $this->definitions[$serviceIndex][$method] = null;
                 }
-                $context->addUnresolved('DYNAMIC_PHP_SERVICE_OPTION', $file, max(1, $call->getStartLine()), $method . ' setting is not a literal boolean.');
+                $context->addServiceUnresolved('DYNAMIC_PHP_SERVICE_OPTION', $file, max(1, $call->getStartLine()), $method . ' setting is not a literal boolean.');
                 return;
             }
             if ($receiver['kind'] === 'defaults') {
@@ -331,7 +331,7 @@ final class PhpServiceAnalyzer
                     $this->definitions[$serviceIndex] = $definition;
                 }
             } else {
-                $context->addUnresolved('DYNAMIC_PHP_DECORATION', $file, max(1, $call->getStartLine()), 'Decorated service ID or priority is dynamic or unsupported.');
+                $context->addServiceUnresolved('DYNAMIC_PHP_DECORATION', $file, max(1, $call->getStartLine()), 'Decorated service ID or priority is dynamic or unsupported.');
             }
             return;
         }
@@ -366,12 +366,12 @@ final class PhpServiceAnalyzer
                         break;
                     }
                     if ($item->unpack || ($item->key !== null && !$item->key instanceof Scalar\String_ && !$item->key instanceof Scalar\LNumber)) {
-                        $context->addUnresolved('DYNAMIC_PHP_SERVICE_ARGUMENT', $file, max(1, $item->getStartLine()), 'Unpacked arguments and computed argument keys are not interpreted.');
+                        $context->addServiceUnresolved('DYNAMIC_PHP_SERVICE_ARGUMENT', $file, max(1, $item->getStartLine()), 'Unpacked arguments and computed argument keys are not interpreted.');
                         continue;
                     }
                     $value = $this->argumentValue($item->value);
                     if ($value === null) {
-                        $context->addUnresolved('DYNAMIC_PHP_SERVICE_ARGUMENT', $file, max(1, $item->getStartLine()), 'Service argument is not a scalar literal or static service reference.');
+                        $context->addServiceUnresolved('DYNAMIC_PHP_SERVICE_ARGUMENT', $file, max(1, $item->getStartLine()), 'Service argument is not a scalar literal or static service reference.');
                         continue;
                     }
                     $key = $item->key instanceof Scalar\String_ ? $item->key->value : ($item->key instanceof Scalar\LNumber ? $item->key->value : null);
@@ -380,7 +380,7 @@ final class PhpServiceAnalyzer
                 return;
             }
         }
-        $context->addUnresolved('UNSUPPORTED_PHP_SERVICE_METHOD', $file, max(1, $call->getStartLine()), 'Configurator method ' . $method . ' is not in the supported static subset.');
+        $context->addServiceUnresolved('UNSUPPORTED_PHP_SERVICE_METHOD', $file, max(1, $call->getStartLine()), 'Configurator method ' . $method . ' is not in the supported static subset.');
     }
 
     /** @param array{kind: string, index?: int, id?: string} $receiver
@@ -389,7 +389,7 @@ final class PhpServiceAnalyzer
     private function appendTag(array $receiver, string $name, ?array $attributes, Expr\MethodCall $call, IndexedFile $file, PlatformAnalysisContext $context): void
     {
         if ($attributes === null) {
-            $context->addUnresolved('DYNAMIC_PHP_SERVICE_TAG', $file, max(1, $call->getStartLine()), 'Tag attributes are not a literal scalar map.');
+            $context->addServiceUnresolved('DYNAMIC_PHP_SERVICE_TAG', $file, max(1, $call->getStartLine()), 'Tag attributes are not a literal scalar map.');
             return;
         }
         if (!$context->reserveIntermediate($file, max(1, $call->getStartLine()))) {

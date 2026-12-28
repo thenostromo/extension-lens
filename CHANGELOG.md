@@ -1,5 +1,12 @@
 # Changelog
 
+## EL-007-FIX-002 — in progress
+
+- Reserve bounded fact and unresolved-record capacity for requested or potentially applicable platform analysis without changing global scanner ceilings; `--platform=none` retains the full generic-output budget.
+- Protect metadata/detection records within platform capacity, cap service declarations, prioritize root Composer metadata at the bounded scanner file limit, and document trade-offs in ADR 0016.
+- Revalidate the original immutable EL-007 snapshots and record the SwagMigrationAssistant improvement, retained OpenBlogware/Frosh DAL findings, deterministic output, and remaining coverage/QA limits in a separate follow-up report.
+- Final acceptance: classify XML, YAML, and PHP service unresolved records explicitly under a shared service-specific cap; preserve unrelated integration diagnostics after service saturation and mark capped platform analysis partial. ADR 0016 is accepted.
+
 ## EL-007-FIX-001 — in progress
 
 - Resolve DAL field constructor arguments with field-specific Shopware 6.6/6.7 signatures, keep unknown required property names unresolved, and resolve only directly declared literal `self::ENTITY_NAME` constants.

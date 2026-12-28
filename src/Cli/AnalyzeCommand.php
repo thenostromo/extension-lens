@@ -158,7 +158,7 @@ final class AnalyzeCommand extends Command
         }
 
         try {
-            $result = $this->analysisService->analyze($target);
+            $result = $this->analysisService->analyze($target, $selection !== PlatformSelection::None);
         } catch (InvalidArgumentException $exception) {
             $this->writeDiagnostic($output, $exception->getMessage());
 

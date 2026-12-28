@@ -8,6 +8,7 @@ use ExtensionLens\Evidence\EvidenceValidator;
 use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Source\FileProcessingState;
 use ExtensionLens\Source\ScanIssueKind;
+use ExtensionLens\Source\ScanLimits;
 use ExtensionLens\Source\SourceFileType;
 use ExtensionLens\Source\SourceScanner;
 
@@ -25,14 +26,27 @@ final readonly class SourceAnalysisService
      * Analyze a local directory within the configured scanner limits.
      *
      * The target is treated as source data only. It is never executed, and scanner or parser
-     * limitations are reflected in the returned status and coverage.
+     * limitations are reflected in the returned status and coverage. When a specialized platform
+     * stage may run, generic syntax output receives only its policy allocation; the returned result
+     * still carries the original global limits so the platform stage can use the reserved capacity.
      *
      * @throws \InvalidArgumentException If the target is not an allowed existing local directory.
      * @throws \LogicException If generated evidence violates an integrity invariant.
      */
-    public function analyze(string $target): SourceAnalysisResult
+    public function analyze(string $target, bool $reservePlatformCapacity = false): SourceAnalysisResult
     {
-        $ast = $this->phpAstAnalyzer->analyze($this->scanner->scan($target), $this->scanner->limits());
+        $globalLimits = $this->scanner->limits();
+        $allocation = AnalysisBudgetAllocation::forLimits($globalLimits, $reservePlatformCapacity);
+        $sourceLimits = new ScanLimits(
+            $globalLimits->maxVisitedEntries,
+            $globalLimits->maxIndexedFiles,
+            $globalLimits->maxFileBytes,
+            $globalLimits->maxTotalBytes,
+            $globalLimits->maxDirectoryDepth,
+            $allocation->sourceFacts,
+            $allocation->sourceUnresolved,
+        );
+        $ast = $this->phpAstAnalyzer->analyze($this->scanner->scan($target), $sourceLimits);
         $this->evidenceValidator->validate($ast->sourceIndex, $ast->evidence, $ast->facts, $ast->unresolved);
 
         $phpFiles = 0;
@@ -109,6 +123,6 @@ final readonly class SourceAnalysisService
             'limit_issues' => $limitIssues,
             'facts' => count($ast->facts),
             'unresolved_references' => count($ast->unresolved),
-        ], $this->scanner->limits());
+        ], $globalLimits);
     }
 }
