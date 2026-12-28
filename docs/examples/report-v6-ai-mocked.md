@@ -2,13 +2,13 @@
 
 ## Extension overview
 
-- **Package:** fixture/synthetic\-integration
+- **Package:** fixture/synthetic-integration
 - **Target:** fixtures/shopware/SyntheticIntegration
-- **Plugin class:** Fixture\\SyntheticIntegration\\SyntheticIntegration
+- **Plugin class:** `Fixture\SyntheticIntegration\SyntheticIntegration`
 - **Platform detection:** CONFIRMED
-- **Detection indicators:** COMPOSER\_PLUGIN\_TYPE, COMPOSER\_PLUGIN\_CLASS, SHOPWARE\_CORE\_DEPENDENCY, SHOPWARE\_PLUGIN\_INHERITANCE
-- **Dependencies:** shopware/core: ^6\.6 \|\| ^6\.7
-- **Declared compatibility:** shopware/core: ^6\.6 \|\| ^6\.7
+- **Detection indicators:** COMPOSER_PLUGIN_TYPE, COMPOSER_PLUGIN_CLASS, SHOPWARE_CORE_DEPENDENCY, SHOPWARE_PLUGIN_INHERITANCE
+- **Dependencies:** `shopware/core: ^6.6 || ^6.7`
+- **Declared compatibility:** `shopware/core: ^6.6 || ^6.7`
 - Metadata evidence: [F001] [F002] [F003] [F004]
 - Detection evidence: [F005] [F006] [F007] [F008]
 - Declared compatibility is not a verified compatibility guarantee.
@@ -16,39 +16,39 @@
 ## Analysis summary
 
 - **Status:** PARTIAL
-- **Stage:** AI\_SEMANTIC\_ANALYSIS
+- **Stage:** AI_SEMANTIC_ANALYSIS
 - **Indexed files:** 13
 - **Parsed PHP files:** 10
-- **Coverage:** visited\_entries=21, indexed\_files=13, indexed\_bytes=6609, php\_files=10, parsed\_php\_files=10, parse\_error\_php\_files=0, excluded\_entries=0, limit\_issues=0, facts=110, unresolved\_references=1, platform\_facts=38, platform\_unresolved=1, configuration\_files=1, platform\_limit\_issues=0
+- **Coverage:** visited_entries=21, indexed_files=13, indexed_bytes=6609, php_files=10, parsed_php_files=10, parse_error_php_files=0, excluded_entries=0, limit_issues=0, facts=110, unresolved_references=1, platform_facts=38, platform_unresolved=1, configuration_files=1, platform_limit_issues=0
 - **Unresolved declarations:** 1
-- **Analysis message:** AI context or upstream analysis was partial; validated upstream findings are preserved\.
-- **Platform analysis:** Auto detection selected the Shopware analyzer\.
+- **Analysis message:** AI context or upstream analysis was partial; validated upstream findings are preserved.
+- **Platform analysis:** Auto detection selected the Shopware analyzer.
 
 ## Functional capabilities
 
 These are deterministic semantic observations derived from direct facts; they are not direct source facts.
 
 - **Semantic coverage:** PARTIAL; capabilities=11, relationships=7, limit reached=no.
-- **Semantic limitations:** The v4 source or platform report is PARTIAL because of incomplete or unsupported analysis input\..
-- **DATABASE\_MIGRATION: Database migration** — Migration Fixture\\SyntheticIntegration\\Migration\\Migration1700000000 declares update\(\) and updateDestructive\(\)\. [F009]
-- **SERVICE\_DECORATION: Service decoration** — Service Fixture\\SyntheticIntegration\\CommandDecorator decorates service Fixture\\SyntheticIntegration\\CommandFixture\. [F010]
-- **HTTP\_ENTRY\_POINT: HTTP entry point** — Route on Fixture\\SyntheticIntegration\\Controller::show declares name fixture\.synthetic\.item and path /item with HTTP methods GET\. [F011]
-- **DAL\_INTEGRATION: Data abstraction layer integration** — Entity definition Fixture\\SyntheticIntegration\\Data\\RecordDefinition declares entity fixture\_synthetic\_record\. [F012] [F013]
-- **DAL\_INTEGRATION: Data abstraction layer integration** — Entity extension Fixture\\SyntheticIntegration\\Data\\RecordExtension declares a relationship to definition Fixture\\SyntheticIntegration\\Data\\RecordDefinition\. [F014]
-- **EVENT\_DRIVEN\_INTEGRATION: Event\-driven integration** — Declares event fixture\.synthetic\.event handled by Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent\. [F015] [F016]
-- **SCHEDULED\_PROCESSING: Scheduled processing** — Declares scheduled task fixture\.synthetic\.rebuild; default interval 600 seconds\. [F017] [F018] Limitations: A declaration does not establish that the task is scheduled or dispatched at runtime\..
-- **PLUGIN\_LIFECYCLE: Plugin lifecycle hook** — Shopware plugin class Fixture\\SyntheticIntegration\\SyntheticIntegration declares lifecycle method install\(\)\. Directly visible calls: activate\. [F019]
-- **HTTP\_ENTRY\_POINT: HTTP entry point** — Route on Fixture\\SyntheticIntegration\\Controller::show declares name fixture\.synthetic\.xml and path /fixture/synthetic with HTTP methods GET\. [F020]
-- **CLI\_COMMAND: CLI command** — Declares CLI command fixture:inspect on Fixture\\SyntheticIntegration\\CommandFixture; declared execution method Fixture\\SyntheticIntegration\\CommandFixture::execute; description: Inspect the synthetic fixture\. [F021] [F022]
-- **CONFIGURATION\_ACCESS: Configuration access** — SystemConfigService::get\(\) accesses the literal key FixtureSyntheticIntegration\.config\.enabled\. [F023]
+- **Semantic limitations:** The v4 source or platform report is PARTIAL because of incomplete or unsupported analysis input.
+- **Database migration** — Migration `Fixture\SyntheticIntegration\Migration\Migration1700000000` declares update() and updateDestructive(). [F009]
+- **Service decoration** — Service `Fixture\SyntheticIntegration\CommandDecorator` decorates service `Fixture\SyntheticIntegration\CommandFixture`. [F010]
+- **HTTP entry point** — Route on `Fixture\SyntheticIntegration\Controller::show` declares name fixture.synthetic.item and path /item with HTTP methods GET. [F011]
+- **Data abstraction layer integration** — Entity definition `Fixture\SyntheticIntegration\Data\RecordDefinition` declares entity fixture_synthetic_record. [F012] [F013]
+- **Data abstraction layer integration** — Entity extension `Fixture\SyntheticIntegration\Data\RecordExtension` declares a relationship to definition `Fixture\SyntheticIntegration\Data\RecordDefinition`. [F014]
+- **Event-driven integration** — Declares event fixture.synthetic.event handled by `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber::onFixtureEvent`. [F015] [F016]
+- **Scheduled processing** — Declares scheduled task fixture.synthetic.rebuild; default interval 600 seconds. [F017] [F018] Limitations: A declaration does not establish that the task is scheduled or dispatched at runtime.
+- **Plugin lifecycle: Plugin lifecycle hook** — Shopware plugin class `Fixture\SyntheticIntegration\SyntheticIntegration` declares lifecycle method install(). Directly visible calls: activate. [F019]
+- **HTTP entry point** — Route on `Fixture\SyntheticIntegration\Controller::show` declares name fixture.synthetic.xml and path /fixture/synthetic with HTTP methods GET. [F020]
+- **CLI command** — Declares CLI command fixture:inspect on `Fixture\SyntheticIntegration\CommandFixture`; declared execution method `Fixture\SyntheticIntegration\CommandFixture::execute`; description: Inspect the synthetic fixture. [F021] [F022]
+- **Configuration access** — SystemConfigService::get() accesses the literal key FixtureSyntheticIntegration.config.enabled. [F023]
 
 ## Integration points
 
 ### HTTP routes and imports
 
-- Route declaration `fixture.synthetic.item` at `/item` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store\-api. [F011]
-- Route declaration `fixture.synthetic.xml` at `/fixture/synthetic` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store\-api. [F020]
-- Class-level route declaration on `Fixture\SyntheticIntegration\Controller` with path `/fixture`, scope store\-api; class-level route declarations are not standalone endpoints. [F024]
+- Route declaration `fixture.synthetic.item` at `/item` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store-api. [F011]
+- Route declaration `fixture.synthetic.xml` at `/fixture/synthetic` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store-api. [F020]
+- Class-level route declaration on `Fixture\SyntheticIntegration\Controller` with path `/fixture`, scope store-api; class-level route declarations are not standalone endpoints. [F024]
 - Route import declares resource `../Controller/*.php` (attribute). [F025]
 
 ### Event subscribers
@@ -61,25 +61,25 @@ These are deterministic semantic observations derived from direct facts; they ar
 
 ### Scheduled tasks and handlers
 
-- Task `fixture.synthetic.rebuild` declares an interval of 600 seconds; declared handlers: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler. [F017] [F018] [F027]
+- Task `fixture.synthetic.rebuild` declares an interval of 600 seconds; declared handlers: `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler`. [F017] [F018] [F027]
 - Handler relationship: `Fixture\SyntheticIntegration\Scheduled\RebuildTask` → `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler`::`run`. [F028] [F018]
 
 ### Services, aliases, factories and decoration
 
 - SERVICE `Fixture\SyntheticIntegration\CommandDecorator` class `Fixture\SyntheticIntegration\CommandDecorator` decorates `Fixture\SyntheticIntegration\CommandFixture`; decoration priority unknown; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F010]
-- SERVICE `Fixture\SyntheticIntegration\CommandFixture` class `Fixture\SyntheticIntegration\CommandFixture`; tags: console\.command; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F029] [F021]
+- SERVICE `Fixture\SyntheticIntegration\CommandFixture` class `Fixture\SyntheticIntegration\CommandFixture`; tags: console.command; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F029] [F021]
 - SERVICE `Fixture\SyntheticIntegration\Controller` class `Fixture\SyntheticIntegration\Controller`; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F030]
-- SERVICE `Fixture\SyntheticIntegration\Data\RecordDefinition` class `Fixture\SyntheticIntegration\Data\RecordDefinition`; tags: shopware\.entity\.definition; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F031] [F032]
-- SERVICE `Fixture\SyntheticIntegration\Data\RecordExtension` class `Fixture\SyntheticIntegration\Data\RecordExtension`; tags: shopware\.entity\.extension; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F033] [F034]
-- SERVICE `Fixture\SyntheticIntegration\Scheduled\RebuildTask` class `Fixture\SyntheticIntegration\Scheduled\RebuildTask`; tags: shopware\.scheduled\.task; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F035] [F027]
-- SERVICE `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler` class `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler`; tags: messenger\.message\_handler; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F036] [F028]
+- SERVICE `Fixture\SyntheticIntegration\Data\RecordDefinition` class `Fixture\SyntheticIntegration\Data\RecordDefinition`; tags: shopware.entity.definition; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F031] [F032]
+- SERVICE `Fixture\SyntheticIntegration\Data\RecordExtension` class `Fixture\SyntheticIntegration\Data\RecordExtension`; tags: shopware.entity.extension; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F033] [F034]
+- SERVICE `Fixture\SyntheticIntegration\Scheduled\RebuildTask` class `Fixture\SyntheticIntegration\Scheduled\RebuildTask`; tags: shopware.scheduled.task; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F035] [F027]
+- SERVICE `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler` class `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler`; tags: messenger.message_handler; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F036] [F028]
 - SERVICE `Fixture\SyntheticIntegration\Subscriber\ConfigurationReader` class `Fixture\SyntheticIntegration\Subscriber\ConfigurationReader`; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F037]
-- SERVICE `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber` class `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber`; tags: kernel\.event\_subscriber; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F026] [F038]
+- SERVICE `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber` class `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber`; tags: kernel.event_subscriber; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F026] [F038]
 
 ### Configuration declarations and access
 
 - System configuration `FixtureSyntheticIntegration.config.enabled` accessed with `get`. [F023]
-- Configuration file `src/Resources/config/services.xml` (XML) has inventory status SUPPORTED\_STATIC\_SUBSET.
+- Configuration file `src/Resources/config/services.xml` (XML) has inventory status SUPPORTED_STATIC_SUBSET.
 
 ### Migrations
 
@@ -87,8 +87,8 @@ These are deterministic semantic observations derived from direct facts; they ar
 
 ### Data Abstraction Layer
 
-- ENTITY\_DEFINITION `Fixture\SyntheticIntegration\Data\RecordDefinition` declares entity `fixture_synthetic_record`; field storage `label`, property `label` (StringField). [F012] [F031] [F013]
-- ENTITY\_EXTENSION `Fixture\SyntheticIntegration\Data\RecordExtension` related to `Fixture\SyntheticIntegration\Data\RecordDefinition`. [F014] [F034]
+- ENTITY_DEFINITION `Fixture\SyntheticIntegration\Data\RecordDefinition` declares entity `fixture_synthetic_record`; field storage `label`, property `label` (StringField). [F012] [F031] [F013]
+- ENTITY_EXTENSION `Fixture\SyntheticIntegration\Data\RecordExtension` related to `Fixture\SyntheticIntegration\Data\RecordDefinition`. [F014] [F034]
 
 ### Plugin lifecycle
 
@@ -97,38 +97,38 @@ These are deterministic semantic observations derived from direct facts; they ar
 
 ## Component relationships
 
-- DAL\_EXTENSION\_DEFINITION: `Fixture\SyntheticIntegration\Data\RecordExtension` → `Fixture\SyntheticIntegration\Data\RecordDefinition` — Entity extension declares its related definition\. [F014] Limitations: This records a static declaration and does not establish runtime execution\..
-- COMMAND\_METHOD: `Fixture\SyntheticIntegration\CommandFixture` → `Fixture\SyntheticIntegration\CommandFixture::execute` — Command fixture:inspect declares this execution method\. [F021] [F022] Limitations: This records a static declaration and does not establish runtime execution\..
-- SERVICE\_DECORATION: `Fixture\SyntheticIntegration\CommandDecorator` → `Fixture\SyntheticIntegration\CommandFixture` — Service declaration names the decorated service\. [F010] Limitations: This records a static declaration and does not establish runtime execution\..
-- CONTROLLER\_ROUTE: `Fixture\SyntheticIntegration\Controller::show` → `fixture.synthetic.item` — Controller method declares this route\. [F011] Limitations: This records a static declaration and does not establish runtime execution\..
-- SUBSCRIBER\_HANDLER: `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber` → `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber::onFixtureEvent` — Declares event fixture\.synthetic\.event on this handler method\. [F015] [F016] Limitations: This records a static declaration and does not establish runtime execution\..
-- SCHEDULED\_TASK\_HANDLER: `Fixture\SyntheticIntegration\Scheduled\RebuildTask` → `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler::run` — A static task\-to\-handler declaration identifies this handler method\. [F028] [F018] Limitations: This records a static declaration and does not establish runtime execution\..
-- CONTROLLER\_ROUTE: `Fixture\SyntheticIntegration\Controller::show` → `fixture.synthetic.xml` — Controller method declares this route\. [F020] Limitations: This records a static declaration and does not establish runtime execution\..
+- Data abstraction layer extension to definition: `Fixture\SyntheticIntegration\Data\RecordExtension` → `Fixture\SyntheticIntegration\Data\RecordDefinition` — Entity extension declares its related definition. [F014] Limitations: This records a static declaration and does not establish runtime execution.
+- Command method: `Fixture\SyntheticIntegration\CommandFixture` → `Fixture\SyntheticIntegration\CommandFixture::execute` — Command fixture:inspect declares this execution method. [F021] [F022] Limitations: This records a static declaration and does not establish runtime execution.
+- Service decoration: `Fixture\SyntheticIntegration\CommandDecorator` → `Fixture\SyntheticIntegration\CommandFixture` — Service declaration names the decorated service. [F010] Limitations: This records a static declaration and does not establish runtime execution.
+- Controller route: `Fixture\SyntheticIntegration\Controller::show` → `fixture.synthetic.item` — Controller method declares this route. [F011] Limitations: This records a static declaration and does not establish runtime execution.
+- Subscriber handler: `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber` → `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber::onFixtureEvent` — Declares event fixture.synthetic.event on this handler method. [F015] [F016] Limitations: This records a static declaration and does not establish runtime execution.
+- Scheduled task handler: `Fixture\SyntheticIntegration\Scheduled\RebuildTask` → `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler::run` — A static task-to-handler declaration identifies this handler method. [F028] [F018] Limitations: This records a static declaration and does not establish runtime execution.
+- Controller route: `Fixture\SyntheticIntegration\Controller::show` → `fixture.synthetic.xml` — Controller method declares this route. [F020] Limitations: This records a static declaration and does not establish runtime execution.
 
 ## Unresolved declarations
 
-- **DYNAMIC\_DAL\_ENTITY\_NAME** — DAL entity relationship is not a literal return value\. (`src/Data/RecordExtension.php`:9; DYNAMIC)
+- **Dynamic DAL entity name** — DAL entity relationship is not a literal return value. (`src/Data/RecordExtension.php`:9; DYNAMIC)
 
 ## AI interpretation
 
 ### AI analysis summary
 
 - **Provider:** mocked
-- **Model:** fixture\-mock\-v1
+- **Model:** fixture-mock-v1
 - This is mocked provider output generated for testing or documentation; it is not a real provider response.
 - **Overall analysis status:** PARTIAL
 - **Upstream analysis status:** PARTIAL
 - **AI interpretation status:** PARTIAL
 - **Transmission authorized:** yes
 - **Provider request attempted:** yes
-- **Context mode:** selected\-source
+- **Context mode:** selected-source
 - **Selected facts:** 11
 - **Selected source excerpts:** 4
 - **Context bytes:** 10020
-- **Context SHA\-256:** be7a054df15cf280b0e27f2f7ecae6a2facd17a5bb9d464ff1fa4abfe713875d
+- **Context SHA-256:** be7a054df15cf280b0e27f2f7ecae6a2facd17a5bb9d464ff1fa4abfe713875d
 - **Context truncated:** yes
-- **Context limitations:** Fact context was truncated by the configured total request size limit\.; Source excerpts were truncated by the configured total request size limit\..
-- **AI limitations:** Fact context was truncated by the configured total request size limit\.; Source excerpts were truncated by the configured total request size limit\..
+- **Context limitations:** Fact context was truncated by the configured total request size limit.; Source excerpts were truncated by the configured total request size limit.
+- **AI limitations:** Fact context was truncated by the configured total request size limit.; Source excerpts were truncated by the configured total request size limit.
 
 ### AI functional interpretation
 
@@ -136,39 +136,39 @@ Provider-generated interpretation of selected static evidence; it is distinct fr
 
 #### Business conditions
 
-- **Mocked synthetic business condition** — Mock interpretation: the fixture contains a statically visible business condition declaration; this describes fixture declarations only\. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome\..
+- **Mocked synthetic business condition** — Mock interpretation: the fixture contains a statically visible business condition declaration; this describes fixture declarations only. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome.
 
 #### Component interactions
 
-- **Mocked synthetic component interaction** — Mock interpretation: the fixture contains a statically visible component interaction declaration; this describes fixture declarations only\. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome\..
+- **Mocked synthetic component interaction** — Mock interpretation: the fixture contains a statically visible component interaction declaration; this describes fixture declarations only. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome.
 
 #### Configuration dependencies
 
-- **Mocked synthetic configuration dependency** — Mock interpretation: the fixture contains a statically visible configuration dependency declaration; this describes fixture declarations only\. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome\..
+- **Mocked synthetic configuration dependency** — Mock interpretation: the fixture contains a statically visible configuration dependency declaration; this describes fixture declarations only. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome.
 
 #### Data reads and writes
 
-- **Mocked synthetic data read write** — Mock interpretation: the fixture contains a statically visible data read write declaration; this describes fixture declarations only\. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome\..
+- **Mocked synthetic data read write** — Mock interpretation: the fixture contains a statically visible data read write declaration; this describes fixture declarations only. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome.
 
 #### External integrations
 
-- **Mocked synthetic external integration** — Mock interpretation: the fixture contains a statically visible external integration declaration; this describes fixture declarations only\. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome\..
+- **Mocked synthetic external integration** — Mock interpretation: the fixture contains a statically visible external integration declaration; this describes fixture declarations only. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome.
 
 #### Functional areas
 
-- **Mocked synthetic functional area** — Mock interpretation: the fixture contains a statically visible functional area declaration; this describes fixture declarations only\. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome\..
+- **Mocked synthetic functional area** — Mock interpretation: the fixture contains a statically visible functional area declaration; this describes fixture declarations only. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome.
 
 #### Purpose
 
-- **Mocked synthetic purpose** — Mock interpretation: the fixture contains a statically visible purpose declaration; this describes fixture declarations only\. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome\..
+- **Mocked synthetic purpose** — Mock interpretation: the fixture contains a statically visible purpose declaration; this describes fixture declarations only. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome.
 
 #### Workflows
 
-- **Mocked synthetic workflow** — Mock interpretation: the fixture contains a statically visible workflow declaration; this describes fixture declarations only\. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome\..
+- **Mocked synthetic workflow** — Mock interpretation: the fixture contains a statically visible workflow declaration; this describes fixture declarations only. [F039] [F040] [S001] Limitations: Mocked provider output; not a verified business outcome.
 
 ### AI unknowns
 
-- **Which declared handlers execute for a given installation?** — The fixture and static records do not establish runtime dispatch\. [F039] [F040] [S001]
+- **Which declared handlers execute for a given installation?** — The fixture and static records do not establish runtime dispatch. [F039] [F040] [S001]
 
 AI interpretations may be incomplete or incorrect. Valid references identify supplied material but do not independently establish correctness; truncation can omit relevant declarations. Runtime behavior, database state, effective configuration, and business outcomes are not verified.
 

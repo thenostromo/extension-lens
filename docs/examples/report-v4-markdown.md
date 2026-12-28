@@ -2,13 +2,13 @@
 
 ## Extension overview
 
-- **Package:** fixture/synthetic\-integration
+- **Package:** fixture/synthetic-integration
 - **Target:** fixtures/shopware/SyntheticIntegration
-- **Plugin class:** Fixture\\SyntheticIntegration\\SyntheticIntegration
+- **Plugin class:** `Fixture\SyntheticIntegration\SyntheticIntegration`
 - **Platform detection:** CONFIRMED
-- **Detection indicators:** COMPOSER\_PLUGIN\_TYPE, COMPOSER\_PLUGIN\_CLASS, SHOPWARE\_CORE\_DEPENDENCY, SHOPWARE\_PLUGIN\_INHERITANCE
-- **Dependencies:** shopware/core: ^6\.6 \|\| ^6\.7
-- **Declared compatibility:** shopware/core: ^6\.6 \|\| ^6\.7
+- **Detection indicators:** COMPOSER_PLUGIN_TYPE, COMPOSER_PLUGIN_CLASS, SHOPWARE_CORE_DEPENDENCY, SHOPWARE_PLUGIN_INHERITANCE
+- **Dependencies:** `shopware/core: ^6.6 || ^6.7`
+- **Declared compatibility:** `shopware/core: ^6.6 || ^6.7`
 - Metadata evidence: [F001] [F002] [F003] [F004]
 - Detection evidence: [F005] [F006] [F007] [F008]
 - Declared compatibility is not a verified compatibility guarantee.
@@ -16,21 +16,21 @@
 ## Analysis summary
 
 - **Status:** PARTIAL
-- **Stage:** SHOPWARE\_INTEGRATION\_ANALYSIS
+- **Stage:** SHOPWARE_INTEGRATION_ANALYSIS
 - **Indexed files:** 13
 - **Parsed PHP files:** 10
-- **Coverage:** visited\_entries=21, indexed\_files=13, indexed\_bytes=6609, php\_files=10, parsed\_php\_files=10, parse\_error\_php\_files=0, excluded\_entries=0, limit\_issues=0, facts=110, unresolved\_references=1, platform\_facts=38, platform\_unresolved=1, configuration\_files=1, platform\_limit\_issues=0
+- **Coverage:** visited_entries=21, indexed_files=13, indexed_bytes=6609, php_files=10, parsed_php_files=10, parse_error_php_files=0, excluded_entries=0, limit_issues=0, facts=110, unresolved_references=1, platform_facts=38, platform_unresolved=1, configuration_files=1, platform_limit_issues=0
 - **Unresolved declarations:** 1
-- **Analysis message:** Useful results were produced with parsing or static\-analysis limitations\.
-- **Platform analysis:** Auto detection selected the Shopware analyzer\.
+- **Analysis message:** Useful results were produced with parsing or static-analysis limitations.
+- **Platform analysis:** Auto detection selected the Shopware analyzer.
 
 ## Integration points
 
 ### HTTP routes and imports
 
-- Route declaration `fixture.synthetic.item` at `/item` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store\-api. [F009]
-- Route declaration `fixture.synthetic.xml` at `/fixture/synthetic` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store\-api. [F010]
-- Class-level route declaration on `Fixture\SyntheticIntegration\Controller` with path `/fixture`, scope store\-api; class-level route declarations are not standalone endpoints. [F011]
+- Route declaration `fixture.synthetic.item` at `/item` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store-api. [F009]
+- Route declaration `fixture.synthetic.xml` at `/fixture/synthetic` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store-api. [F010]
+- Class-level route declaration on `Fixture\SyntheticIntegration\Controller` with path `/fixture`, scope store-api; class-level route declarations are not standalone endpoints. [F011]
 - Route import declares resource `../Controller/*.php` (attribute). [F012]
 
 ### Event subscribers
@@ -43,25 +43,25 @@
 
 ### Scheduled tasks and handlers
 
-- Task `fixture.synthetic.rebuild` declares an interval of 600 seconds; declared handlers: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler. [F018] [F019] [F020]
+- Task `fixture.synthetic.rebuild` declares an interval of 600 seconds; declared handlers: `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler`. [F018] [F019] [F020]
 - Handler relationship: `Fixture\SyntheticIntegration\Scheduled\RebuildTask` → `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler`::`run`. [F021] [F019]
 
 ### Services, aliases, factories and decoration
 
 - SERVICE `Fixture\SyntheticIntegration\CommandDecorator` class `Fixture\SyntheticIntegration\CommandDecorator` decorates `Fixture\SyntheticIntegration\CommandFixture`; decoration priority unknown; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F022]
-- SERVICE `Fixture\SyntheticIntegration\CommandFixture` class `Fixture\SyntheticIntegration\CommandFixture`; tags: console\.command; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F023] [F016]
+- SERVICE `Fixture\SyntheticIntegration\CommandFixture` class `Fixture\SyntheticIntegration\CommandFixture`; tags: console.command; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F023] [F016]
 - SERVICE `Fixture\SyntheticIntegration\Controller` class `Fixture\SyntheticIntegration\Controller`; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F024]
-- SERVICE `Fixture\SyntheticIntegration\Data\RecordDefinition` class `Fixture\SyntheticIntegration\Data\RecordDefinition`; tags: shopware\.entity\.definition; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F025] [F026]
-- SERVICE `Fixture\SyntheticIntegration\Data\RecordExtension` class `Fixture\SyntheticIntegration\Data\RecordExtension`; tags: shopware\.entity\.extension; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F027] [F028]
-- SERVICE `Fixture\SyntheticIntegration\Scheduled\RebuildTask` class `Fixture\SyntheticIntegration\Scheduled\RebuildTask`; tags: shopware\.scheduled\.task; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F029] [F020]
-- SERVICE `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler` class `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler`; tags: messenger\.message\_handler; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F030] [F021]
+- SERVICE `Fixture\SyntheticIntegration\Data\RecordDefinition` class `Fixture\SyntheticIntegration\Data\RecordDefinition`; tags: shopware.entity.definition; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F025] [F026]
+- SERVICE `Fixture\SyntheticIntegration\Data\RecordExtension` class `Fixture\SyntheticIntegration\Data\RecordExtension`; tags: shopware.entity.extension; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F027] [F028]
+- SERVICE `Fixture\SyntheticIntegration\Scheduled\RebuildTask` class `Fixture\SyntheticIntegration\Scheduled\RebuildTask`; tags: shopware.scheduled.task; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F029] [F020]
+- SERVICE `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler` class `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler`; tags: messenger.message_handler; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F030] [F021]
 - SERVICE `Fixture\SyntheticIntegration\Subscriber\ConfigurationReader` class `Fixture\SyntheticIntegration\Subscriber\ConfigurationReader`; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F031]
-- SERVICE `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber` class `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber`; tags: kernel\.event\_subscriber; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F015] [F032]
+- SERVICE `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber` class `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber`; tags: kernel.event_subscriber; abstract=no, autowire=unknown, autoconfigure=unknown; source format XML. [F015] [F032]
 
 ### Configuration declarations and access
 
 - System configuration `FixtureSyntheticIntegration.config.enabled` accessed with `get`. [F033]
-- Configuration file `src/Resources/config/services.xml` (XML) has inventory status SUPPORTED\_STATIC\_SUBSET.
+- Configuration file `src/Resources/config/services.xml` (XML) has inventory status SUPPORTED_STATIC_SUBSET.
 
 ### Migrations
 
@@ -69,8 +69,8 @@
 
 ### Data Abstraction Layer
 
-- ENTITY\_DEFINITION `Fixture\SyntheticIntegration\Data\RecordDefinition` declares entity `fixture_synthetic_record`; field storage `label`, property `label` (StringField). [F035] [F025] [F036]
-- ENTITY\_EXTENSION `Fixture\SyntheticIntegration\Data\RecordExtension` related to `Fixture\SyntheticIntegration\Data\RecordDefinition`. [F037] [F028]
+- ENTITY_DEFINITION `Fixture\SyntheticIntegration\Data\RecordDefinition` declares entity `fixture_synthetic_record`; field storage `label`, property `label` (StringField). [F035] [F025] [F036]
+- ENTITY_EXTENSION `Fixture\SyntheticIntegration\Data\RecordExtension` related to `Fixture\SyntheticIntegration\Data\RecordDefinition`. [F037] [F028]
 
 ### Plugin lifecycle
 
@@ -79,7 +79,7 @@
 
 ## Unresolved declarations
 
-- **DYNAMIC\_DAL\_ENTITY\_NAME** — DAL entity relationship is not a literal return value\. (`src/Data/RecordExtension.php`:9; DYNAMIC)
+- **Dynamic DAL entity name** — DAL entity relationship is not a literal return value. (`src/Data/RecordExtension.php`:9; DYNAMIC)
 
 ## Evidence references
 
