@@ -2,7 +2,7 @@
 
 ## Status
 
-**AI evaluation status: NOT RUN.** The offline context was inspected, but no real provider request has been authorized or sent. No AI usefulness, hallucination, or evidence-accuracy verdict is available yet. The static and deterministic report results below are reproducible; preview coverage describes only the context that would be supplied under the named configuration.
+**Evaluation verdict: PARTIAL.** Static report and context preparation are complete. One owner-authorized provider request was attempted, but ExtensionLens returned `INCOMPLETE_RESPONSE` and no validated AI observations or unknowns. This is a provider-response completion failure, not an AI interpretation that can be scored. The selected context was also partial/truncated; that is a separate limitation and does not by itself explain the response failure.
 
 ## Target and safety boundary
 
@@ -14,9 +14,9 @@
 | Snapshot tag | `5.5.0` |
 | Source scope | Repository root; ExtensionLens scanner exclusions and configured limits apply |
 | Target execution / dependency installation | None |
-| Provider requests | None |
+| Provider requests | Exactly one authorized request attempt; no retry |
 
-The immutable checkout was analyzed locally. ExtensionLens did not install target dependencies or execute target code. The detailed preview contains sanitized source excerpts, so it remains a local inspection artifact and is not committed here. This document records its digest, limits, selected paths and ranges without reproducing excerpt bodies.
+The immutable checkout was analyzed locally. ExtensionLens did not install target dependencies or execute target code. The detailed preview contains sanitized source excerpts, so it remains a local inspection artifact and is not committed here. This document records its digest, limits, selected paths and ranges without reproducing excerpt bodies. The private v6 failure report and its Markdown rendering also remain outside the repository; the raw provider response and credential were not retained or published.
 
 ## Reproducible static reports
 
@@ -51,23 +51,25 @@ Examples: [v4 JSON](../examples/openblogware-static-v4.json), [v5 Markdown](../e
 
 ```bash
 php /path/to/extension-lens/bin/extension-lens analyze . \
-  --semantic=ai --ai-provider=openai --ai-model=preview-only \
+  --semantic=ai --ai-provider=openai --ai-model="$AI_MODEL" \
   --ai-context=selected-source --ai-preview
 ```
 
-Result: upstream `PARTIAL`, AI `PREVIEW`; 12 selected facts, 6 excerpts, 9,863 context bytes; digest `1a0a64356b9b5ee72828052beade6937e738d148cbea54abad2549d00b40560a`; context marked truncated. No credentials were required and no provider was contacted. The preview metadata says unresolved declarations were omitted to stay within the request-size limit.
+The initial metadata-only preview used a placeholder model. It returned upstream `PARTIAL`, AI `PREVIEW`; 12 selected facts, 6 excerpts, 9,863 context bytes; digest `1a0a64356b9b5ee72828052beade6937e738d148cbea54abad2549d00b40560a`; context marked truncated. No credentials were required and no provider was contacted. The preview metadata says unresolved declarations were omitted to stay within the request-size limit.
 
 ### Inspectable selected-source preview
 
 ```bash
 php /path/to/extension-lens/bin/extension-lens analyze . \
-  --semantic=ai --ai-provider=openai --ai-model=preview-only \
+  --semantic=ai --ai-provider=openai --ai-model="$AI_MODEL" \
   --ai-context=selected-source --ai-preview --ai-preview-context \
   --ai-max-request-bytes=524288 --ai-max-excerpts=100 \
   > /tmp/openblogware-ai-preview.json
 ```
 
 This command emits source excerpts and must be treated as potentially sensitive. Inspect the sanitized context locally before any authorization to transmit it. Reproduction on the same target and options matched the prepared detailed preview byte-for-byte.
+
+The final-model preview used the model read locally from `AI_MODEL` in `.env` (recorded in the private run report as `gpt-6.1-terra`). Its context digest matched the prepared baseline exactly. The request used the same selected-source context and limits shown below.
 
 | Preview property | Result |
 | --- | --- |
@@ -85,7 +87,7 @@ This command emits source excerpts and must be treated as potentially sensitive.
 
 The preview reports fact-context truncation, omission of an overlapping excerpt, per-excerpt truncation, and total request-size truncation. A zero redaction count is not evidence that the source contains no sensitive information; heuristic redaction is incomplete.
 
-The metadata-only and inspectable previews above used different effective context budgets and produced different digests. They are separate preview configurations, not two views of one identical payload.
+The metadata-only and inspectable previews above used different effective context budgets and produced different digests. They are separate preview configurations, not two views of one identical payload. A local heuristic scan found no private-key block, Authorization header with a credential, common provider-token prefix, or quoted credential-assignment candidate in the selected context. This is a limited pattern check; redaction count was zero and neither result guarantees that all sensitive material is absent.
 
 ## Selected-context coverage review
 
@@ -107,30 +109,53 @@ The table distinguishes source excerpts actually selected from declarations that
 
 The selected source set contains direct excerpts for controllers, search, Store API, CMS extension/resolver code, SEO listeners, cache handlers, the product-suggest conditional, services, and migrations. It does **not** contain the complete implementation context for all those areas. Selected fact IDs can retain declaration-level records even when their corresponding implementation body is omitted; those facts must not be presented as if the body was supplied to the model.
 
+## Single live request result
+
+| Item | Result |
+| --- | --- |
+| Model | `gpt-6.1-terra`, read from local `.env`; no model substitution |
+| Request count | One; no retry |
+| Context mode / digest | `selected-source` / `cd14b622208767321e1694d21878f75f1f6f9a039c8111393807a54080e8cdd5` |
+| Request limits | 524,288 bytes; 100 excerpts; 2,048 output tokens |
+| Temporary transport override | 180 seconds in local checkout only; restored after the attempt; no source change committed |
+| CLI exit code | 4 |
+| v6 overall / upstream / AI status | PARTIAL / PARTIAL / FAILED |
+| Safe error code | `INCOMPLETE_RESPONSE` |
+| Transmission attempted | Yes |
+| Whole CLI elapsed time | 36.707 seconds; a provider-only duration was not separately measured |
+| Token usage | 50,780 input; 2,048 output; 52,828 total, captured from the API usage object |
+| Validated observations / unknowns | 0 / 0 |
+| v6 JSON Schema | Valid |
+| Markdown | Rendered from the exact failed v6 JSON report; no second provider call |
+
+The CLI's adapter did not retain the raw response or completion details. The output-token usage reached the configured 2,048-token limit, which is consistent with a response cut at the output limit, but the available report does not prove that was the provider's exact completion reason. The failure must therefore be recorded as `INCOMPLETE_RESPONSE`, without converting it into a hallucination, evidence-attribution, or missing-source finding.
+
+The local run used a temporary 180-second setting in `OpenAiProvider` and raised `NativeHttpTransport`'s local maximum from 60 to 180 seconds. The PHP cURL extension was available, so the transport's total cURL timeout applied. Both source files were restored byte-for-byte; the override is not part of PR #17.
+
+Before that single transmitted request, a local configuration trial exited with code 4 / `TRANSPORT_CONFIGURATION` because only the provider timeout had been raised while the transport still rejected values above 60 seconds. Its report recorded `transmission.attempted=false`; it did not enter HTTP transport and is not counted as a provider request. The corrected temporary override was applied only after owner approval.
+
 ## Static-versus-AI evaluation matrix
 
 The static side is available from the generated reports. The AI column is deliberately unscored because no provider response exists.
 
 | Criterion | Static baseline | AI evaluation |
 | --- | --- | --- |
-| Functional understanding | Deterministic capabilities and declared integration records are present; report status is PARTIAL. | Not evaluated — no provider request. |
-| Business conditions | The literal `enableSearchBox` access is statically identified. Preview includes its condition line, not a complete surrounding implementation. | Not evaluated. |
-| Integration understanding | Facts and deterministic relationships cover selected routes, services, subscribers, configuration access, migrations, DAL and lifecycle declarations. | Not evaluated. |
-| Evidence accuracy | Direct facts are traceable through the reports' evidence registry. Preview records selected fact IDs and excerpt mappings. | Not evaluated; citation correctness requires reviewing every substantive model claim against the supplied excerpts and fact records. |
-| Additional value | Static reports provide declarations and deterministic groupings, not business-purpose reconstruction. | Not evaluated. |
-| QA usefulness | v7 contains 100 manual recommendations and reports 98 omissions. Recommendations are not executed tests. | Not evaluated. |
-| Hallucinations | Not applicable to static output; unsupported runtime claims remain outside the static contract. | Not evaluated. |
-| Coverage | Partial analysis and QA truncation are explicit. Selected AI context is also truncated. | Provider response and its omissions are unavailable. |
+| Functional understanding | Deterministic capabilities and declared integration records are present; report status is PARTIAL. | Not scorable: no validated AI observations. |
+| Business conditions | The literal `enableSearchBox` access is statically identified. Preview includes its condition line, not a complete surrounding implementation. | Not scorable: no validated AI observations. |
+| Integration understanding | Facts and deterministic relationships cover selected routes, services, subscribers, configuration access, migrations, DAL and lifecycle declarations. | Not scorable: response did not yield a validated interpretation. |
+| Evidence accuracy | Direct facts are traceable through the reports' evidence registry. Preview records selected fact IDs and excerpt mappings. | Not scorable: there are no AI claims to inspect or attribute. |
+| Additional value | Static reports provide declarations and deterministic groupings, not business-purpose reconstruction. | No additional value was produced by this failed response. |
+| QA usefulness | v7 contains 100 manual recommendations and reports 98 omissions. Recommendations are not executed tests. | Not scorable: no AI observations to assess for manual-check value. |
+| Hallucinations | Not applicable to static output; unsupported runtime claims remain outside the static contract. | No claims were emitted; hallucination rate is not measurable. |
+| Coverage | Partial analysis and QA truncation are explicit. Selected AI context is also truncated. | Context limitations are known, but interpretation coverage is unavailable because the response failed. |
 
-No AI interpretation quality verdict can be inferred from preview quality. A preview only establishes what context would be supplied.
+The response failure and source-context omissions are distinct. Context omissions were present in the preview; `INCOMPLETE_RESPONSE` came from the provider adapter's completion/shape check. The raw response details needed to attribute that failure more precisely were not retained. No automatic retry was made.
 
-## Procedure for the authorized live evaluation
+## Evidence review and next evaluation recommendation
 
-Before a future request, the owner must review the detailed sanitized context and explicitly authorize one request with a chosen model and limits. Credentials must be supplied locally through the environment and must not be pasted into chat or committed. The request must not be retried automatically.
+There were no substantive AI statements in this run, so there were no AI citations to verify and no source-versus-model claim matrix can be scored. The v6 failure report preserves all upstream static and deterministic semantic findings. The local Markdown was rendered from that same JSON.
 
-After authorization, record the exact model and configured limits, context digest, elapsed time, exit code, report statuses, and provider token usage only when independently returned. Generate the JSON report once, then render Markdown from that same report/response without another provider call. Validate the complete JSON report against the active v6 schema. Preserve any incomplete or failed response as the result; do not retry.
-
-For every substantive AI statement, compare the claim with its cited fact IDs and excerpt IDs/ranges. Classify it as supported, partially supported, missing, unsupported, or not supplied in context. Evaluate purpose, conditions, relationships, configuration dependence, observed operations, unknowns, and added value separately. Valid reference identifiers alone do not prove a claim is correct.
+The 2,048 output-token ceiling was reached. A future evaluation should consider a higher output limit within the supported API range and a separately authorized single request. This is a recommendation only; no retry or second request is authorized by this report. For any future successful response, inspect every claim against the cited fact IDs and excerpt IDs/ranges. Classify claims as supported, partially supported, missing, unsupported, or not supplied in context; evaluate purpose, conditions, relationships, configuration dependence, observed operations, unknowns, and added value separately. Valid identifiers alone do not prove correctness.
 
 ## Recommendations for a future summary report
 
@@ -142,7 +167,7 @@ The source-context truncations above make it especially important for a future s
 
 ## Limitations
 
-- This document records preparation only; it is not an AI evaluation result.
+- The one provider attempt failed before producing validated observations; the static MVP remains separately assessable.
 - Context selection is bounded and deterministic for the recorded configuration, but this run is explicitly truncated.
 - Heuristic redaction cannot guarantee removal of all sensitive material.
 - Static declarations do not establish runtime route registration, service instantiation, event dispatch, effective configuration, migration state, compatibility, or business outcome.
