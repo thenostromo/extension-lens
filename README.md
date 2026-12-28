@@ -93,9 +93,14 @@ JSON is the default output. Useful alternatives:
 # QA wrapper, contract 7.0.1
 ./bin/extension-lens analyze /path/to/plugin --qa=static
 
+# Compact human-readable summary (requires Markdown output)
+./bin/extension-lens analyze /path/to/plugin --semantic=static --qa=static --format=markdown --view=summary
+
 # Source-only analysis with no platform adapter
 ./bin/extension-lens analyze /path/to/plugin --platform=none --format=markdown
 ```
+
+`--view=detail` is the default for Markdown. `--view=summary` groups repeated findings and QA recommendations by their supported verification objective, shows presentation omissions, and retains short references to original facts, evidence, and QA scenarios. It does not change JSON output or report contracts.
 
 Run `./bin/extension-lens analyze --help` for all options. `--platform=auto` is the default; `--platform=shopware` requests the Shopware adapter and `--platform=none` disables platform analysis.
 
@@ -114,6 +119,13 @@ The synthetic integration fixture demonstrates plugin metadata, declared routes,
 - [Mocked AI plus QA example](docs/examples/report-v7.0.1-qa-ai-mocked.md)
 
 The examples are generated from synthetic project material. The AI example is explicitly mocked; it is not a real provider response. In these reports, direct source facts are linked to evidence, deterministic semantic observations group supported facts, mocked AI text is interpretation, and QA records are manual recommendations.
+
+The compact summaries below were generated from fixed, locally scanned EL-007 extension snapshots. They are static reports, not runtime verification:
+
+- [OpenBlogware 5.5.0 summary](docs/examples/report-summary-openblogware-5.5.0.md)
+- [FroshPlatformTemplateMail 4.0.0 summary](docs/examples/report-summary-frosh-platform-template-mail-4.0.0.md)
+- [SwagMigrationAssistant 20.0.0 summary](docs/examples/report-summary-swag-migration-assistant-20.0.0.md)
+- [Summary view validation and limitations](docs/validation/EL-012-functional-summary-validation.md)
 
 ### A short generated excerpt
 

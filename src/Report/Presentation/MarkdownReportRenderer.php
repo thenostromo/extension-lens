@@ -11,6 +11,24 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
     private const EVIDENCE_LIMIT = 300;
     private const EXCERPT_REFERENCE_LIMIT = 50;
 
+    /** Escapes untrusted prose with the literal handling used by detailed reports. */
+    public static function textForPresentation(string $value): string
+    {
+        return self::text($value);
+    }
+
+    /** Renders untrusted content as a safe literal inline code span. */
+    public static function codeForPresentation(mixed $value): string
+    {
+        return self::code($value);
+    }
+
+    /** Converts known report identifiers to readable labels and safely renders unknown labels. */
+    public static function labelForPresentation(mixed $value): string
+    {
+        return self::displayLabel($value);
+    }
+
     /** @param array<string, mixed> $report */
     public function renderReport(array $report): string
     {

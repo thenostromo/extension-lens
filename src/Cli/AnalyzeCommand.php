@@ -23,6 +23,7 @@ use ExtensionLens\Report\AnalysisStatus;
 use ExtensionLens\Report\JsonReportRenderer;
 use ExtensionLens\Report\Presentation\MarkdownReportRenderer;
 use ExtensionLens\Report\Presentation\ReportPresentationInterface;
+use ExtensionLens\Report\Presentation\SummaryMarkdownReportRenderer;
 use ExtensionLens\Report\QaReport;
 use ExtensionLens\Report\SemanticReport;
 use ExtensionLens\Semantic\SemanticAnalyzer;
@@ -59,6 +60,7 @@ final class AnalyzeCommand extends Command
     {
         $this->addArgument('target', InputArgument::REQUIRED, 'Path or identifier of the extension to report on.');
         $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'Output format: json or markdown.', 'json');
+        $this->addOption('view', null, InputOption::VALUE_REQUIRED, 'Markdown view: detail or summary.', 'detail');
         $this->addOption('platform', null, InputOption::VALUE_REQUIRED, 'Platform analysis mode: auto, shopware, or none.', 'auto');
         $this->addOption('semantic', null, InputOption::VALUE_REQUIRED, 'Semantic analysis mode: static, ai, or none.', 'none');
         $this->addOption('qa', null, InputOption::VALUE_REQUIRED, 'Manual QA recommendation mode: static or none.', 'none');
@@ -112,6 +114,15 @@ final class AnalyzeCommand extends Command
             $this->writeDiagnostic($output, 'The output format must be one of: json, markdown.');
             return ExitCode::InvalidInput->value;
         }
+        $view = strtolower((string) $input->getOption('view'));
+        if (!in_array($view, ['detail', 'summary'], true)) {
+            $this->writeDiagnostic($output, 'The Markdown view must be one of: detail, summary.');
+            return ExitCode::InvalidInput->value;
+        }
+        if ($view === 'summary' && $format !== 'markdown') {
+            $this->writeDiagnostic($output, '--view=summary requires --format=markdown.');
+            return ExitCode::InvalidInput->value;
+        }
         $aiPreview = (bool) $input->getOption('ai-preview');
         $aiPreviewContext = (bool) $input->getOption('ai-preview-context');
         $allowAiTransmission = (bool) $input->getOption('allow-ai-transmission');
@@ -130,6 +141,10 @@ final class AnalyzeCommand extends Command
         }
         if ($semanticMode !== 'ai' && ($aiPreview || $aiPreviewContext || $allowAiTransmission || $input->getOption('ai-provider') !== null || $input->getOption('ai-model') !== null)) {
             $this->writeDiagnostic($output, 'AI options require --semantic=ai.');
+            return ExitCode::InvalidInput->value;
+        }
+        if ($view === 'summary' && $semanticMode === 'ai') {
+            $this->writeDiagnostic($output, '--view=summary does not support AI mode. Use deterministic static analysis.');
             return ExitCode::InvalidInput->value;
         }
         $aiProviderName = strtolower((string) ($input->getOption('ai-provider') ?? ''));
@@ -201,7 +216,7 @@ final class AnalyzeCommand extends Command
                     if ($aiDiagnosticsRequested) {
                         $this->writeAiDiagnostics($output, (new AiDiagnosticsFormatter())->format($ai, $contextLimits, $timeoutSeconds));
                     }
-                    $output->writeln($this->render($report, $format, $qaMode === 'static'), OutputInterface::OUTPUT_RAW);
+                    $output->writeln($this->render($report, $format, $qaMode === 'static', $view), OutputInterface::OUTPUT_RAW);
                     return ExitCode::AnalysisFailed->value;
                 }
                 $apiKey = getenv('OPENAI_API_KEY');
@@ -221,7 +236,7 @@ final class AnalyzeCommand extends Command
             if ($aiDiagnosticsRequested) {
                 $this->writeAiDiagnostics($output, (new AiDiagnosticsFormatter())->format($ai, $contextLimits, $timeoutSeconds));
             }
-            $rendered = $this->render($report, $format, $qaMode === 'static');
+            $rendered = $this->render($report, $format, $qaMode === 'static', $view);
             $output->writeln($rendered, OutputInterface::OUTPUT_RAW);
             if ($ai->status === 'FAILED') {
                 return ExitCode::AiProviderFailed->value;
@@ -230,7 +245,7 @@ final class AnalyzeCommand extends Command
                 ? ExitCode::AnalysisFailed->value
                 : ExitCode::Success->value;
         }
-        $output->writeln($this->render($report, $format, $qaMode === 'static'), OutputInterface::OUTPUT_RAW);
+        $output->writeln($this->render($report, $format, $qaMode === 'static', $view), OutputInterface::OUTPUT_RAW);
 
         return $result->status === AnalysisStatus::NotAnalyzed
             ? ExitCode::AnalysisFailed->value
@@ -249,7 +264,7 @@ final class AnalyzeCommand extends Command
         $errorOutput->writeln($diagnostics, OutputInterface::OUTPUT_RAW);
     }
 
-    private function render(AdvancedPlatformReport|SemanticReport|AiReport $report, string $format, bool $qa = false): string
+    private function render(AdvancedPlatformReport|SemanticReport|AiReport $report, string $format, bool $qa = false, string $view = 'detail'): string
     {
         $data = $report->toArray();
         if ($qa) {
@@ -259,6 +274,9 @@ final class AnalyzeCommand extends Command
             $data = (new QaReport($data, $this->qaScenarioGenerator->generate($data)))->toArray();
         }
         if ($format === 'markdown') {
+            if ($view === 'summary') {
+                return (new SummaryMarkdownReportRenderer())->renderReport($data);
+            }
             return ($this->markdownRenderer ?? new MarkdownReportRenderer())->renderReport($data);
         }
 
