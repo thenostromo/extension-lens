@@ -1,10 +1,11 @@
 # Changelog
 
-## 0.2.0 — Unreleased
+## 0.2.0
 
 - Add an opt-in compact Markdown summary that groups evidence-backed Shopware declarations and manual QA recommendations while preserving references to the original records.
 - Surface important declared integrations in the functional overview and keep QA, upstream analysis, and presentation coverage statuses distinct.
 - Improve grouped QA wording, migration and DAL field evidence references, and appendix readability.
+- Add configurable AI request timeouts and opt-in stderr diagnostics for effective request settings, provider status, available token usage, elapsed time, and safe failure codes.
 - Verify production-only Composer archive installation and summary-mode execution in CI on PHP 8.4 and 8.5.
 
 ## 0.1.0 — 2026-12-28
