@@ -8,7 +8,9 @@ use ExtensionLens\Ai\AiAnalysisService;
 use ExtensionLens\Ai\AiContextBuilder;
 use ExtensionLens\Ai\AiContextLimits;
 use ExtensionLens\Ai\AiContextMode;
+use ExtensionLens\Ai\AiDiagnosticsFormatter;
 use ExtensionLens\Ai\AiProviderFactoryInterface;
+use ExtensionLens\Ai\AiRequest;
 use ExtensionLens\Ai\OpenAiProviderFactory;
 use ExtensionLens\Analysis\SourceAnalysisService;
 use ExtensionLens\Platform\PlatformSelection;
@@ -66,6 +68,8 @@ final class AnalyzeCommand extends Command
         $this->addOption('ai-max-excerpt-bytes', null, InputOption::VALUE_REQUIRED, 'Maximum bytes in each selected source excerpt.', '4096');
         $this->addOption('ai-max-excerpts', null, InputOption::VALUE_REQUIRED, 'Maximum selected source excerpts.', '24');
         $this->addOption('ai-max-request-bytes', null, InputOption::VALUE_REQUIRED, 'Maximum serialized provider request size.', '32768');
+        $this->addOption('ai-timeout-seconds', null, InputOption::VALUE_REQUIRED, 'Provider transport timeout in seconds (1–180).', (string) AiRequest::DEFAULT_TIMEOUT_SECONDS);
+        $this->addOption('ai-diagnostics', null, InputOption::VALUE_NONE, 'Write safe AI request diagnostics to stderr.');
         $this->addOption('allow-ai-transmission', null, InputOption::VALUE_NONE, 'Authorize sending the selected analysis context to the requested AI provider.');
         $this->addOption('ai-preview', null, InputOption::VALUE_NONE, 'Print an offline AI context preview without contacting a provider.');
         $this->addOption('ai-preview-context', null, InputOption::VALUE_NONE, 'Include the sanitized context payload in an offline preview for inspection.');
@@ -111,6 +115,11 @@ final class AnalyzeCommand extends Command
         $aiPreview = (bool) $input->getOption('ai-preview');
         $aiPreviewContext = (bool) $input->getOption('ai-preview-context');
         $allowAiTransmission = (bool) $input->getOption('allow-ai-transmission');
+        $aiDiagnosticsRequested = (bool) $input->getOption('ai-diagnostics');
+        if ($aiDiagnosticsRequested && $semanticMode !== 'ai') {
+            $this->writeDiagnostic($output, '--ai-diagnostics requires --semantic=ai.');
+            return ExitCode::InvalidInput->value;
+        }
         if ($format === 'markdown' && $semanticMode === 'ai' && $aiPreviewContext) {
             $this->writeDiagnostic($output, '--ai-preview-context is available only with JSON output.');
             return ExitCode::InvalidInput->value;
@@ -143,8 +152,8 @@ final class AnalyzeCommand extends Command
             $this->writeDiagnostic($output, '--ai-preview-context requires --ai-preview.');
             return ExitCode::InvalidInput->value;
         }
-        $limitValues = ['ai-max-excerpt-bytes' => 4096, 'ai-max-excerpts' => 24, 'ai-max-request-bytes' => 32768, 'ai-max-output-tokens' => 2048];
-        foreach (['ai-max-excerpt-bytes' => [1, 65536], 'ai-max-excerpts' => [0, 100], 'ai-max-request-bytes' => [4096, 1048576], 'ai-max-output-tokens' => [16, 16384]] as $option => [$minimum, $maximum]) {
+        $limitValues = ['ai-max-excerpt-bytes' => 4096, 'ai-max-excerpts' => 24, 'ai-max-request-bytes' => 32768, 'ai-max-output-tokens' => 2048, 'ai-timeout-seconds' => AiRequest::DEFAULT_TIMEOUT_SECONDS];
+        foreach (['ai-max-excerpt-bytes' => [1, 65536], 'ai-max-excerpts' => [0, 100], 'ai-max-request-bytes' => [4096, 1048576], 'ai-max-output-tokens' => [16, 16384], 'ai-timeout-seconds' => [1, AiRequest::MAX_TIMEOUT_SECONDS]] as $option => [$minimum, $maximum]) {
             $value = (string) $input->getOption($option);
             if (preg_match('/^(?:0|[1-9][0-9]*)$/', $value) !== 1 || (int) $value < $minimum || (int) $value > $maximum) {
                 $this->writeDiagnostic($output, 'AI context limits must be valid integers within their documented ranges.');
@@ -178,16 +187,20 @@ final class AnalyzeCommand extends Command
             $v5Report = $semanticReport->toArray();
             $maxRequestBytes = $limitValues['ai-max-request-bytes'];
             $contextLimits = new AiContextLimits($limitValues['ai-max-excerpt-bytes'], $limitValues['ai-max-excerpts'], max(256, intdiv($maxRequestBytes - 2048, 3)), 100, $maxRequestBytes, $limitValues['ai-max-output-tokens']);
+            $timeoutSeconds = $limitValues['ai-timeout-seconds'];
             $service = new AiAnalysisService(new AiContextBuilder($contextLimits));
             if ($aiPreview) {
                 $ai = $service->preview($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiProviderName, $aiModel, $maxRequestBytes, $aiPreviewContext);
             } elseif ($result->status === AnalysisStatus::NotAnalyzed) {
-                $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, null, true, $maxRequestBytes, $aiProviderName);
+                $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, null, true, $maxRequestBytes, $aiProviderName, $limitValues['ai-max-output-tokens'], $timeoutSeconds);
             } else {
                 $contextProbe = (new AiContextBuilder($contextLimits))->build($v5Report, $result->ast->sourceIndex, $aiContextMode);
                 if (!$contextProbe->hasUsefulContent()) {
-                    $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, null, true, $maxRequestBytes, $aiProviderName);
+                    $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, null, true, $maxRequestBytes, $aiProviderName, $limitValues['ai-max-output-tokens'], $timeoutSeconds);
                     $report = new AiReport($semanticReport, $ai);
+                    if ($aiDiagnosticsRequested) {
+                        $this->writeAiDiagnostics($output, (new AiDiagnosticsFormatter())->format($ai, $contextLimits, $timeoutSeconds));
+                    }
                     $output->writeln($this->render($report, $format, $qaMode === 'static'), OutputInterface::OUTPUT_RAW);
                     return ExitCode::AnalysisFailed->value;
                 }
@@ -202,9 +215,12 @@ final class AnalyzeCommand extends Command
                     $this->writeDiagnostic($output, 'OPENAI_API_KEY is not valid for this provider request.');
                     return ExitCode::InvalidInput->value;
                 }
-                $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, $provider, true, $maxRequestBytes, 'openai', $limitValues['ai-max-output-tokens']);
+                $ai = $service->analyze($v5Report, $result->ast->sourceIndex, $aiContextMode, $aiModel, $provider, true, $maxRequestBytes, 'openai', $limitValues['ai-max-output-tokens'], $timeoutSeconds);
             }
             $report = new AiReport($semanticReport, $ai);
+            if ($aiDiagnosticsRequested) {
+                $this->writeAiDiagnostics($output, (new AiDiagnosticsFormatter())->format($ai, $contextLimits, $timeoutSeconds));
+            }
             $rendered = $this->render($report, $format, $qaMode === 'static');
             $output->writeln($rendered, OutputInterface::OUTPUT_RAW);
             if ($ai->status === 'FAILED') {
@@ -225,6 +241,12 @@ final class AnalyzeCommand extends Command
     {
         $errorOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
         $errorOutput->writeln($message);
+    }
+
+    private function writeAiDiagnostics(OutputInterface $output, string $diagnostics): void
+    {
+        $errorOutput = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output;
+        $errorOutput->writeln($diagnostics, OutputInterface::OUTPUT_RAW);
     }
 
     private function render(AdvancedPlatformReport|SemanticReport|AiReport $report, string $format, bool $qa = false): string

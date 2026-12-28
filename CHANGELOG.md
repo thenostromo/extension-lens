@@ -4,6 +4,8 @@
 
 The first release candidate of ExtensionLens provides offline, evidence-backed static analysis for local extensions, with Shopware 6 as the first platform adapter.
 
+- Add configurable AI request timeouts and opt-in, stderr-only execution diagnostics without changing report contracts.
+
 - Index supported source files and extract a bounded PHP and Shopware static subset without executing target code.
 - Report plugin metadata, services, routes, subscribers, commands, scheduled tasks, configuration access, migrations, supported DAL declarations, and lifecycle methods with source evidence.
 - Add deterministic semantic capability observations and explicit component relationships.

@@ -11,7 +11,6 @@ final readonly class OpenAiProvider implements AiProviderInterface
 {
     private const ENDPOINT = 'https://api.openai.com/v1/responses';
     private const MAX_RESPONSE_BYTES = 1048576;
-    private const TIMEOUT_SECONDS = 30;
 
     public function __construct(private HttpTransportInterface $transport, private string $apiKey)
     {
@@ -27,11 +26,26 @@ final readonly class OpenAiProvider implements AiProviderInterface
 
     public function interpret(AiRequest $request): AiResponse
     {
+        $diagnostics = $request->diagnostics;
+        $startedAt = hrtime(true);
+        try {
+            return $this->interpretRequest($request);
+        } finally {
+            $diagnostics?->recordElapsedMilliseconds((int) ((hrtime(true) - $startedAt) / 1_000_000));
+        }
+    }
+
+    private function interpretRequest(AiRequest $request): AiResponse
+    {
+        $diagnostics = $request->diagnostics;
         if (trim($request->model) === '' || strlen($request->model) > 128 || preg_match('/[\x00-\x1F\x7F]/', $request->model) === 1) {
             throw new AiProviderException('INVALID_MODEL', false);
         }
         if ($request->maxOutputTokens < 16 || $request->maxOutputTokens > 16384) {
             throw new AiProviderException('INVALID_OUTPUT_LIMIT', false);
+        }
+        if ($request->timeoutSeconds < 1 || $request->timeoutSeconds > AiRequest::MAX_TIMEOUT_SECONDS) {
+            throw new AiProviderException('INVALID_TIMEOUT', false);
         }
         $payload = [
             'model' => $request->model,
@@ -52,7 +66,13 @@ final readonly class OpenAiProvider implements AiProviderInterface
         if (strlen($body) > $request->maxRequestBytes) {
             throw new AiProviderException('REQUEST_LIMIT', false);
         }
-        $response = $this->transport->post(self::ENDPOINT, ['Authorization' => 'Bearer ' . $this->apiKey, 'Content-Type' => 'application/json'], $body, self::TIMEOUT_SECONDS, self::MAX_RESPONSE_BYTES);
+        try {
+            $response = $this->transport->post(self::ENDPOINT, ['Authorization' => 'Bearer ' . $this->apiKey, 'Content-Type' => 'application/json'], $body, $request->timeoutSeconds, self::MAX_RESPONSE_BYTES);
+        } catch (AiProviderException $exception) {
+            $diagnostics?->recordTransportFailure($exception->requestAttempted);
+            throw $exception;
+        }
+        $diagnostics?->recordHttpResponse($response->statusCode, null, null, null);
         if (strlen($response->body) > self::MAX_RESPONSE_BYTES) {
             throw new AiProviderException('RESPONSE_LIMIT');
         }
@@ -63,6 +83,16 @@ final readonly class OpenAiProvider implements AiProviderInterface
             $decoded = json_decode($response->body, true, 64, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
             throw new AiProviderException('MALFORMED_RESPONSE');
+        }
+        if (is_array($decoded)) {
+            $details = is_array($decoded['incomplete_details'] ?? null) ? $decoded['incomplete_details'] : [];
+            $usage = is_array($decoded['usage'] ?? null) ? $decoded['usage'] : null;
+            $diagnostics?->recordHttpResponse(
+                $response->statusCode,
+                is_string($decoded['status'] ?? null) ? $decoded['status'] : null,
+                is_string($details['reason'] ?? null) ? $details['reason'] : null,
+                $usage,
+            );
         }
         if (!is_array($decoded) || ($decoded['status'] ?? null) !== 'completed' || !is_array($decoded['output'] ?? null)) {
             throw new AiProviderException('INCOMPLETE_RESPONSE');

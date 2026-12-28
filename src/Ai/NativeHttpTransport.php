@@ -9,7 +9,7 @@ final class NativeHttpTransport implements HttpTransportInterface
 {
     public function post(string $url, array $headers, string $body, int $timeoutSeconds, int $maxResponseBytes): HttpResponse
     {
-        if (!str_starts_with($url, 'https://api.openai.com/') || $timeoutSeconds < 1 || $timeoutSeconds > 60 || $maxResponseBytes < 1) {
+        if (!str_starts_with($url, 'https://api.openai.com/') || $timeoutSeconds < 1 || $timeoutSeconds > AiRequest::MAX_TIMEOUT_SECONDS || $maxResponseBytes < 1) {
             throw new AiProviderException('TRANSPORT_CONFIGURATION', false);
         }
 
