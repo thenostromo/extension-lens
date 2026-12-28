@@ -262,19 +262,19 @@ PHP);
     private function assertValidSchema(object $report, int $version): void
     {
         $root = dirname(__DIR__, 2);
-        $schema = json_decode(file_get_contents($root . '/docs/schemas/report-v' . $version . '.schema.json'), flags: JSON_THROW_ON_ERROR);
+        $schemaFile = $version === 5 ? 'report-v5.0.1.schema.json' : ($version === 7 ? 'report-v7.0.1.schema.json' : 'report-v' . $version . '.schema.json');
+        $schema = json_decode(file_get_contents($root . '/docs/schemas/' . $schemaFile), flags: JSON_THROW_ON_ERROR);
         $validator = new Validator();
         if ($version >= 6) {
             $resolver = new SchemaResolver();
-            foreach (range(1, $version - 1) as $referenceVersion) {
-                $reference = json_decode(file_get_contents($root . '/docs/schemas/report-v' . $referenceVersion . '.schema.json'), flags: JSON_THROW_ON_ERROR);
-                $resolver->registerRaw($reference);
+            foreach (['report-v4.schema.json', 'report-v5.0.1.schema.json', 'report-v6.schema.json'] as $activeSchemaFile) {
+                $resolver->registerRaw(json_decode(file_get_contents($root . '/docs/schemas/' . $activeSchemaFile), flags: JSON_THROW_ON_ERROR));
             }
             $validator->setResolver($resolver);
         }
         $result = $validator->validate($report, $schema);
         $error = $result->error();
-        self::assertTrue($result->isValid(), 'Generated v' . $version . ' report must validate against its frozen schema. ' . ($error === null ? '' : $this->describeError($error)));
+        self::assertTrue($result->isValid(), 'Generated v' . $version . ' report must validate against its active schema revision. ' . ($error === null ? '' : $this->describeError($error)));
     }
 
     private function describeError(\Opis\JsonSchema\Errors\ValidationError $error): string

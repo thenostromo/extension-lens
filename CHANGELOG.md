@@ -1,5 +1,13 @@
 # Changelog
 
+## EL-007-FIX-003 — in progress
+
+- Add active report/schema patch revisions 5.0.1 and 7.0.1 while preserving historical contracts and schemas 1.0.0–7.0.0 byte-for-byte.
+- Correct the v5.0.0 conditional-required placement in v5.0.1; point v7.0.1 to v4.0.0, v5.0.1, and v6.0.0.
+- Add offline Draft 2020-12 meta-schema validation and local active-reference checks, with historical schema defects reported separately.
+- Update active CLI and Markdown versions, patch contract docs, examples, and regression coverage.
+
+
 ## EL-007-FIX-002 — in progress
 
 - Reserve bounded fact and unresolved-record capacity for requested or potentially applicable platform analysis without changing global scanner ceilings; `--platform=none` retains the full generic-output budget.

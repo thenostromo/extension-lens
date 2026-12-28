@@ -43,7 +43,7 @@ final class AnalyzeCommandBehaviorTest extends TestCase
         $tester = new ApplicationTester((new ApplicationFactory())->create());
         self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static']));
         $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame('5.0.0', $report['schema_version']);
+        self::assertSame('5.0.1', $report['schema_version']);
         self::assertSame('SEMANTIC_ANALYSIS', $report['analysis']['stage']);
         self::assertNotEmpty($report['semantic']['capabilities']);
         self::assertNotEmpty($report['semantic']['relationships']);
@@ -60,7 +60,7 @@ final class AnalyzeCommandBehaviorTest extends TestCase
         $tester = new ApplicationTester((new ApplicationFactory())->create());
         self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--platform' => 'none', '--semantic' => 'static']));
         $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
-        self::assertSame('5.0.0', $report['schema_version']);
+        self::assertSame('5.0.1', $report['schema_version']);
         self::assertSame('NOT_ANALYZED', $report['semantic']['coverage']['status']);
         self::assertSame([], $report['semantic']['capabilities']);
         self::assertSame([], $report['semantic']['relationships']);
@@ -121,7 +121,7 @@ final class AnalyzeCommandBehaviorTest extends TestCase
     public function testTargetIsPreservedAsRawJsonWithAnsiEnabled(): void
     {
         $parent = sys_get_temp_dir() . '/extension-<error>risk & café<';
-        $target = $parent . '/error>-\u{001B}[31m-' . bin2hex(random_bytes(6));
+        $target = $parent . '/error>-' . "\u{001B}[31m" . '-' . bin2hex(random_bytes(6));
         self::assertTrue(mkdir($parent));
         self::assertTrue(mkdir($target));
         $tester = new ApplicationTester((new ApplicationFactory())->create());

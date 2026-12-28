@@ -26,7 +26,7 @@ final readonly class QaReport
         $overallUpstreamStatus = $analysis['status'] ?? 'NOT_ANALYZED';
         $aiStatus = $this->upstreamReport['ai']['status'] ?? null;
         return [
-            'schema_version' => '7.0.0',
+            'schema_version' => '7.0.1',
             'product' => 'ExtensionLens',
             'target' => $this->upstreamReport['target'] ?? '',
             'analysis' => [

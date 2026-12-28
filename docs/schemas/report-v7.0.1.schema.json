@@ -1,0 +1,666 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://extension-lens.dev/schemas/report-v7.0.1.schema.json",
+  "title": "ExtensionLens Report 7.0.1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "product",
+    "target",
+    "analysis",
+    "qa",
+    "upstream_report"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "7.0.1"
+    },
+    "product": {
+      "const": "ExtensionLens"
+    },
+    "target": {
+      "type": "string"
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "status",
+        "upstream_status",
+        "ai_status",
+        "message"
+      ],
+      "properties": {
+        "stage": {
+          "const": "QA_SCENARIO_GENERATION"
+        },
+        "status": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "NOT_ANALYZED"
+          ]
+        },
+        "upstream_status": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "NOT_ANALYZED"
+          ]
+        },
+        "ai_status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "FAILED",
+            "PREVIEW",
+            "NOT_ANALYZED",
+            null
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "qa": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "coverage",
+        "scenarios"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "NOT_ANALYZED"
+          ]
+        },
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "candidate_count",
+            "scenario_count",
+            "omitted_count",
+            "result_kind",
+            "limitations"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NOT_ANALYZED"
+              ]
+            },
+            "candidate_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "scenario_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "omitted_count": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            "result_kind": {
+              "enum": [
+                "SCENARIOS_GENERATED",
+                "SCENARIOS_OMITTED_BY_LIMIT",
+                "NO_SUPPORTED_FINDINGS",
+                "NO_SUPPORTED_RULES_FOR_AVAILABLE_FINDINGS",
+                "ANALYSIS_NOT_PERFORMED"
+              ]
+            },
+            "limitations": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "maxItems": 100
+            }
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/scenario"
+          }
+        }
+      }
+    },
+    "upstream_report": {
+      "oneOf": [
+        {
+          "$ref": "report-v4.schema.json"
+        },
+        {
+          "$ref": "report-v5.0.1.schema.json"
+        },
+        {
+          "$ref": "report-v6.schema.json"
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "upstream_status": {
+                "const": "NOT_ANALYZED"
+              }
+            },
+            "required": [
+              "upstream_status"
+            ]
+          }
+        },
+        "required": [
+          "analysis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "status": {
+                "const": "NOT_ANALYZED"
+              },
+              "scenarios": {
+                "maxItems": 0
+              },
+              "coverage": {
+                "properties": {
+                  "result_kind": {
+                    "const": "ANALYSIS_NOT_PERFORMED"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "status": {
+                "const": "NOT_ANALYZED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "qa"
+        ]
+      },
+      "then": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "upstream_status": {
+                "const": "NOT_ANALYZED"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "upstream_status": {
+                "const": "PARTIAL"
+              }
+            },
+            "required": [
+              "upstream_status"
+            ]
+          }
+        },
+        "required": [
+          "analysis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "status": {
+                "const": "PARTIAL"
+              }
+            }
+          },
+          "qa": {
+            "properties": {
+              "status": {
+                "const": "PARTIAL"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "status": {
+                "const": "PARTIAL"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "qa"
+        ]
+      },
+      "then": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "status": {
+                "const": "PARTIAL"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "status": {
+                "const": "COMPLETE"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "analysis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "upstream_status": {
+                "const": "COMPLETE"
+              }
+            }
+          },
+          "qa": {
+            "properties": {
+              "status": {
+                "const": "COMPLETE"
+              },
+              "coverage": {
+                "properties": {
+                  "omitted_count": {
+                    "const": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "status": {
+                "const": "COMPLETE"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "qa"
+        ]
+      },
+      "then": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "coverage": {
+                "properties": {
+                  "status": {
+                    "const": "COMPLETE"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "status": {
+                "const": "PARTIAL"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "qa"
+        ]
+      },
+      "then": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "coverage": {
+                "properties": {
+                  "status": {
+                    "const": "PARTIAL"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "status": {
+                "const": "NOT_ANALYZED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "qa"
+        ]
+      },
+      "then": {
+        "properties": {
+          "qa": {
+            "properties": {
+              "coverage": {
+                "properties": {
+                  "status": {
+                    "const": "NOT_ANALYZED"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "status": {
+                "const": "NOT_ANALYZED"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        },
+        "required": [
+          "analysis"
+        ]
+      },
+      "then": {
+        "properties": {
+          "analysis": {
+            "properties": {
+              "upstream_status": {
+                "const": "NOT_ANALYZED"
+              }
+            }
+          },
+          "qa": {
+            "properties": {
+              "status": {
+                "const": "NOT_ANALYZED"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_id",
+        "path",
+        "start_line",
+        "end_line"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "start_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "unresolvedReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "locator",
+        "kind",
+        "path",
+        "line"
+      ],
+      "properties": {
+        "locator": {
+          "type": "string",
+          "pattern": "^unresolved-[a-f0-9]{24}$"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "category",
+        "title",
+        "reason",
+        "prerequisites",
+        "steps",
+        "verification_question",
+        "limitations",
+        "fact_ids",
+        "evidence",
+        "unresolved_references"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^qa-[a-f0-9]{32}$"
+        },
+        "category": {
+          "enum": [
+            "HTTP_ROUTE",
+            "EVENT_SUBSCRIBER",
+            "CONSOLE_COMMAND",
+            "SCHEDULED_TASK",
+            "CONFIGURATION",
+            "DATABASE_MIGRATION",
+            "DAL_INTEGRATION",
+            "PLUGIN_LIFECYCLE",
+            "SERVICE_DECLARATION",
+            "UNRESOLVED_DECLARATION"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "maxItems": 20
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "maxItems": 20
+        },
+        "verification_question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "maxItems": 20
+        },
+        "fact_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "maxItems": 100
+        },
+        "evidence": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "maxItems": 100
+        },
+        "unresolved_references": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/unresolvedReference"
+          },
+          "maxItems": 20
+        }
+      },
+      "anyOf": [
+        {
+          "properties": {
+            "fact_ids": {
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "unresolved_references": {
+              "minItems": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}

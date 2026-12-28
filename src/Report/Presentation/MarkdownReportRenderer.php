@@ -19,7 +19,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         $qa = null;
         $qaAnalysis = null;
         $qaUpstreamVersion = null;
-        if ($version === '7.0.0') {
+        if (in_array($version, ['7.0.0', '7.0.1'], true)) {
             if (!is_array($report['upstream_report'] ?? null) || !is_array($report['qa'] ?? null)) {
                 throw new \InvalidArgumentException('QA Markdown presentation requires an upstream report and QA section.');
             }
@@ -29,8 +29,8 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             $report = $this->normalizeMap($report['upstream_report']);
             $version = $report['schema_version'] ?? null;
         }
-        if (!in_array($version, ['4.0.0', '5.0.0', '6.0.0'], true)) {
-            throw new \InvalidArgumentException('Markdown presentation supports report contracts 4.0.0 through 7.0.0.');
+        if (!in_array($version, ['4.0.0', '5.0.0', '5.0.1', '6.0.0'], true)) {
+            throw new \InvalidArgumentException('Markdown presentation supports report contracts 4.0.0 through 7.0.1.');
         }
 
         $this->facts = $this->indexRecords($report['facts'] ?? []);
@@ -101,7 +101,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
         };
         $this->pair($lines, 'Platform analysis', $platformState);
 
-        if (in_array($version, ['5.0.0', '6.0.0'], true) && is_array($report['semantic'] ?? null)) {
+        if (in_array($version, ['5.0.0', '5.0.1', '6.0.0'], true) && is_array($report['semantic'] ?? null)) {
             $lines = [...$lines, '', '## Functional capabilities', '', 'These are deterministic semantic observations derived from direct facts; they are not direct source facts.', ''];
             $capabilities = $report['semantic']['capabilities'] ?? [];
             $semanticCoverage = $report['semantic']['coverage'] ?? [];
@@ -133,7 +133,7 @@ final class MarkdownReportRenderer implements ReportPresentationInterface
             $this->integrationSections($lines, $platform);
         }
 
-        if (in_array($version, ['5.0.0', '6.0.0'], true) && is_array($report['semantic'] ?? null)) {
+        if (in_array($version, ['5.0.0', '5.0.1', '6.0.0'], true) && is_array($report['semantic'] ?? null)) {
             $lines = [...$lines, '', '## Component relationships', ''];
             $relationships = $report['semantic']['relationships'] ?? [];
             if ($relationships === [] && (($semanticCoverage['status'] ?? null) === 'NOT_ANALYZED')) {

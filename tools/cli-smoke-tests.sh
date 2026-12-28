@@ -28,7 +28,7 @@ if [[ "$exit_code" -ne 3 ]]; then
     echo "Expected empty QA analysis to exit with 3, got $exit_code." >&2
     exit 1
 fi
-php -r '$r = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR); if ($r["schema_version"] !== "7.0.0" || $r["analysis"]["status"] !== "NOT_ANALYZED" || $r["qa"]["status"] !== "NOT_ANALYZED" || $r["qa"]["scenarios"] !== []) { exit(1); }' "$output_file"
+php -r '$r = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR); if ($r["schema_version"] !== "7.0.1" || $r["analysis"]["status"] !== "NOT_ANALYZED" || $r["qa"]["status"] !== "NOT_ANALYZED" || $r["qa"]["scenarios"] !== []) { exit(1); }' "$output_file"
 
 set +e
 php "$root_dir/bin/extension-lens" analyze 'fixtures/shopware/SyntheticIntegration' --semantic=ai --ai-provider=openai --ai-model=fixture-model >"$output_file" 2>"$error_file"

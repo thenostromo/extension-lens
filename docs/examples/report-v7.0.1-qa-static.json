@@ -1,0 +1,3422 @@
+{
+    "schema_version": "7.0.1",
+    "product": "ExtensionLens",
+    "target": "fixtures/shopware/SyntheticIntegration",
+    "analysis": {
+        "stage": "QA_SCENARIO_GENERATION",
+        "status": "PARTIAL",
+        "upstream_status": "PARTIAL",
+        "ai_status": null,
+        "message": "QA records are deterministic manual recommendations; no scenario was executed."
+    },
+    "qa": {
+        "status": "PARTIAL",
+        "coverage": {
+            "status": "PARTIAL",
+            "candidate_count": 22,
+            "scenario_count": 22,
+            "omitted_count": 0,
+            "result_kind": "SCENARIOS_GENERATED",
+            "limitations": [
+                "Upstream analysis is PARTIAL; findings outside its supported coverage may be absent."
+            ]
+        },
+        "scenarios": [
+            {
+                "id": "qa-4badf6f2e11cc002c6f0ebfb79cbe861",
+                "category": "CONFIGURATION",
+                "title": "System configuration access: FixtureSyntheticIntegration.config.enabled",
+                "reason": "Source contains a statically identified get access for FixtureSyntheticIntegration.config.enabled. Statically reported details: path=src/Subscriber/ConfigurationReader.php; key=FixtureSyntheticIntegration.config.enabled; method=get.",
+                "prerequisites": [
+                    "Use staging and controlled non-sensitive synthetic values without assuming defaults."
+                ],
+                "steps": [
+                    "Inspect the access path and its callers before changing a setting.",
+                    "Compare observations under controlled values only when the relationship is established by separate source evidence."
+                ],
+                "verification_question": "What behavior is associated with this access path under controlled test values?",
+                "limitations": [
+                    "A literal access does not establish the stored value or a behavior outcome."
+                ],
+                "fact_ids": [
+                    "fact-d630f02d3cc91c515c29dc0054879837455a055f65753eb6ba656316db1703ee"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-200861b56c7f51781a4472bab06aa445896b5aa790344fc4de7d96aa71252918",
+                        "path": "src/Subscriber/ConfigurationReader.php",
+                        "start_line": 17,
+                        "end_line": 17
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-d85fc638b38da2c8836cee8f603db43a",
+                "category": "CONSOLE_COMMAND",
+                "title": "Console command: fixture:inspect",
+                "reason": "A console command declaration is present. Statically reported details: name=fixture:inspect; handler=execute.",
+                "prerequisites": [
+                    "Use a disposable or staging installation with synthetic data; inspect the command before invoking it.",
+                    "Do not invoke unreviewed commands in production."
+                ],
+                "steps": [
+                    "Inspect registration, declared name, and supported handler information.",
+                    "Only run the command in an isolated environment after reviewing all external and destructive effects."
+                ],
+                "verification_question": "Is the declared command registered with its stated name and supported handler?",
+                "limitations": [
+                    "The report does not execute the command or establish its runtime effects."
+                ],
+                "fact_ids": [
+                    "fact-d8bb80e79e162778fab8dc0225cc802e8c009f7e7ca9a228d912766925753f59",
+                    "fact-c65718144f3832249b0a12eb835d030921c770a948e9ff8885e1649b87bb8243"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-8d317eb1cd1ba1d812dce0f3d2f80198460e8bad7602d1c2aefedc984aecc62d",
+                        "path": "src/Command.php",
+                        "start_line": 12,
+                        "end_line": 19
+                    },
+                    {
+                        "evidence_id": "ev-abff9da6d0b37e438cb3800e7651b956d2a6db4518f98bce32232ca8c5dbec82",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 6,
+                        "end_line": 6
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-bdcf327c8c0a22e342be728a217a21f6",
+                "category": "DAL_INTEGRATION",
+                "title": "ENTITY_DEFINITION: fixture_synthetic_record",
+                "reason": "A ENTITY_DEFINITION declaration is present. Statically reported details: entity_name=fixture_synthetic_record; class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition; field(storage_name=label, property_name=label, type=StringField). Statically reported details: entity_name=fixture_synthetic_record; kind=ENTITY_DEFINITION.",
+                "prerequisites": [
+                    "Use an isolated disposable or staging installation with synthetic records; do not change production data."
+                ],
+                "steps": [
+                    "Inspect the declared entity definition and verify only its reported fields with synthetic records in an isolated installation."
+                ],
+                "verification_question": "Does the isolated installation expose the declared entity and reported fields as expected by its effective DAL definition?",
+                "limitations": [
+                    "Only the listed declarations and operations are represented; this is not a complete DAL schema or data-flow analysis."
+                ],
+                "fact_ids": [
+                    "fact-5475d40939ff902460b1542a761e777666311b65b705505cf28cc90de9e42681",
+                    "fact-6377af18cbebf55cfe1da70e1d022b28cb6b221c5c5e0fae29f38db4b71dd052",
+                    "fact-f8ca58573d259c247bdcea50021d3fd7206914d05f5af82b7cfde5fc0b0ff1ba"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-bdd91ac6274e296c319fdd460b51b2fb392e74c1d4b5b8e2f8ae76d4476f586e",
+                        "path": "src/Data/RecordDefinition.php",
+                        "start_line": 11,
+                        "end_line": 22
+                    },
+                    {
+                        "evidence_id": "ev-04a8c30e47c9e1ce3bec2d49bcb3e2847b0ea0c7cb106fdd4dac0bac9aef8bc1",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 15,
+                        "end_line": 15
+                    },
+                    {
+                        "evidence_id": "ev-b9820c81840c84011474730bc09fef4f8ebb36ef278484f73c19d2b6167f582a",
+                        "path": "src/Data/RecordDefinition.php",
+                        "start_line": 20,
+                        "end_line": 20
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-ba4a7df6ec43fe22daac310fb01e5e8e",
+                "category": "DAL_INTEGRATION",
+                "title": "ENTITY_EXTENSION: Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                "reason": "A ENTITY_EXTENSION declaration is present. Statically reported details: class=Fixture\\SyntheticIntegration\\Data\\RecordExtension; related_definition_class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition. Statically reported details: kind=ENTITY_EXTENSION.",
+                "prerequisites": [
+                    "Use an isolated disposable or staging installation with synthetic records; do not change production data."
+                ],
+                "steps": [
+                    "Inspect the declared extension-to-definition relationship, then verify the extension against that definition using synthetic records in isolation."
+                ],
+                "verification_question": "Does the effective DAL definition include the declared extension relationship?",
+                "limitations": [
+                    "Only the listed declarations and operations are represented; this is not a complete DAL schema or data-flow analysis."
+                ],
+                "fact_ids": [
+                    "fact-66d84a02a3c6fce42cc81bb72c73762593b7d6c9fe566053d437a897d0a040ad",
+                    "fact-eb8a33e1f317cd5bd0fe5721fcc3837e5d3e798e96f0fbd26f568af5650c33fb"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-5bccd373f54d6f9a47b1769d8b990a5f042347391f5b977fc403f6bd88177a1c",
+                        "path": "src/Data/RecordExtension.php",
+                        "start_line": 9,
+                        "end_line": 15
+                    },
+                    {
+                        "evidence_id": "ev-a6bef2aaaf682a064d5e5a95005173b0d319c3b6671a88dcc28a40cd021190f6",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 18,
+                        "end_line": 18
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-34b07ba91cca7750768448f1b80b3330",
+                "category": "DATABASE_MIGRATION",
+                "title": "Migration: Fixture\\SyntheticIntegration\\Migration\\Migration1700000000",
+                "reason": "A migration declaration is present. No supported database operation category was extracted. Statically reported details: creation_timestamp=1700000000.",
+                "prerequisites": [
+                    "Use a disposable database initialized with synthetic data; inspect migration state and review the implementation first.",
+                    "Never run destructive or unreviewed migration checks against production."
+                ],
+                "steps": [
+                    "Inspect the migration identifier and supported operation categories.",
+                    "In a disposable database, compare migration bookkeeping and resulting schema around a controlled test run performed by a reviewer."
+                ],
+                "verification_question": "What schema and migration-state changes, if any, occur in the disposable test database?",
+                "limitations": [
+                    "Static analysis does not execute SQL, inspect current database state, or establish that a migration has run."
+                ],
+                "fact_ids": [
+                    "fact-c7f64b4e0fb878c76135861d0a791627d400e2be434eb2557270d883a03827a1"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-20caadd95b58db1728cdfccb77f0f04108753709ccb929c83b01213061e16c41",
+                        "path": "src/Migration/Migration1700000000.php",
+                        "start_line": 10,
+                        "end_line": 29
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-b405702045b8fcdc8b4fef748b9aeae4",
+                "category": "EVENT_SUBSCRIBER",
+                "title": "Event subscription: fixture.synthetic.event",
+                "reason": "The declared subscriber Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent is associated with fixture.synthetic.event. Statically reported details: path=src/Subscriber/FixtureSubscriber.php; event=fixture.synthetic.event; handler=onFixtureEvent.",
+                "prerequisites": [
+                    "Use an isolated test installation with a controlled event and synthetic data."
+                ],
+                "steps": [
+                    "Review the declared handler and its side effects before dispatching the event.",
+                    "Dispatch only a controlled event after review and observe whether the declared handler boundary is reached."
+                ],
+                "verification_question": "Does the test installation dispatch this event to the declared handler?",
+                "limitations": [
+                    "The subscription declaration does not establish runtime registration, dispatch, order, or handler effects."
+                ],
+                "fact_ids": [
+                    "fact-1a99ecb35756d9f03f89642fb797be5c5a1cf7dbce91d9bd420daa0ebf3b640a",
+                    "fact-01a69febccd3feb4dd0ae35f45768fdff40e29567ef438e8571d1fba4ef5c938"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-c35386e66bdb7a940a8666fd37dc985f9f5ea170d938950c78bdb70e887c11e3",
+                        "path": "src/Subscriber/FixtureSubscriber.php",
+                        "start_line": 13,
+                        "end_line": 13
+                    },
+                    {
+                        "evidence_id": "ev-ea54aff47aa2a53f7edc73bc1e1e922d7a5b2c4a18ff1eab7665c0dce7af3428",
+                        "path": "src/Subscriber/FixtureSubscriber.php",
+                        "start_line": 9,
+                        "end_line": 19
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-9bac25683b35f5af8f2b6c2c1eb95e14",
+                "category": "HTTP_ROUTE",
+                "title": "Route import: ../Controller/*.php",
+                "reason": "A route import declaration references ../Controller/*.php.",
+                "prerequisites": [
+                    "Use an isolated test installation with synthetic data."
+                ],
+                "steps": [
+                    "Inspect whether the resource is loaded and inspect the effective route registry for its resolved entries.",
+                    "After reviewing each resolved handler and its side effects, send requests only to exact registry-confirmed paths and HTTP methods; do not derive request targets from the import declaration."
+                ],
+                "verification_question": "Does the effective route registry contain entries originating from this resource, and which paths and methods does it confirm?",
+                "limitations": [
+                    "Resource expansion and effective route registration are not established by this static declaration."
+                ],
+                "fact_ids": [
+                    "fact-25aaf21d93e6ac2f261b1a309b921ef88c2bafff55f840e7d8140d6d5eff741f"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-b89763425e55585af6e0727ed441b216e9aa2239d90a06f7d3f0c14ac1f50e84",
+                        "path": "src/Resources/config/routes.xml",
+                        "start_line": 1,
+                        "end_line": 8
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-28bc29e71d75eb81f78770cfa0b19aed",
+                "category": "HTTP_ROUTE",
+                "title": "Route: fixture.synthetic.item",
+                "reason": "A method-level or XML route declaration records path /item; methods GET. Statically reported details: path=/item; name=fixture.synthetic.item; methods=GET; scope=store-api; method=show.",
+                "prerequisites": [
+                    "Use an isolated test installation with synthetic requests; review handler side effects before sending any request."
+                ],
+                "steps": [
+                    "In an isolated test installation, inspect the effective route registry and compare its entries with this source declaration.",
+                    "After reviewing the handler and its side effects, send synthetic requests only to a path and HTTP method confirmed by the effective route registry; do not exercise the raw declared values as an effective endpoint."
+                ],
+                "verification_question": "Does the declared route resolve to Fixture\\SyntheticIntegration\\Controller::show with the recorded route metadata in the test installation?",
+                "limitations": [
+                    "A declaration does not establish effective route registration, accessibility, authentication, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-31d26bcd232662ddba79d3613622924a42bc0e2b49a97332cc8162c92a709fef"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-479e5b68b2c8c871a9dcef01a8600739394b0cc7edcd69e64ee5a2820b7beebe",
+                        "path": "src/Controller/Controller.php",
+                        "start_line": 12,
+                        "end_line": 12
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-6507198627ec866584b554a8285cd30b",
+                "category": "HTTP_ROUTE",
+                "title": "XML route: fixture.synthetic.xml",
+                "reason": "A method-level or XML route declaration records path /fixture/synthetic; methods GET. Statically reported details: path=/fixture/synthetic; name=fixture.synthetic.xml; methods=GET; scope=store-api; method=show.",
+                "prerequisites": [
+                    "Use an isolated test installation with synthetic requests; review handler side effects before sending any request."
+                ],
+                "steps": [
+                    "In an isolated test installation, inspect the effective route registry and compare its entries with this source declaration.",
+                    "After reviewing the handler and its side effects, send synthetic requests only to a path and HTTP method confirmed by the effective route registry; do not exercise the raw declared values as an effective endpoint."
+                ],
+                "verification_question": "Does the declared route resolve to Fixture\\SyntheticIntegration\\Controller::show with the recorded route metadata in the test installation?",
+                "limitations": [
+                    "A declaration does not establish effective route registration, accessibility, authentication, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-0c50763266ffc0ba8ffe2c9aac6fd3b819425d260bca90cd0150401f2cb59651"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-97c321c4094e9e8a9083425d8410d48393d0ed8e8e45603e3b42fc877a780fd3",
+                        "path": "src/Resources/config/routes.xml",
+                        "start_line": 1,
+                        "end_line": 8
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-95f2397cc12f654687fb4f36456a8367",
+                "category": "PLUGIN_LIFECYCLE",
+                "title": "Lifecycle method: install",
+                "reason": "A plugin lifecycle method install is declared. Statically reported details: method=install.",
+                "prerequisites": [
+                    "Use a disposable installation only; lifecycle operations can alter persistent state.",
+                    "Review all calls and external effects before triggering the lifecycle action."
+                ],
+                "steps": [
+                    "Inspect the method and its directly visible calls.",
+                    "In a disposable installation, observe the lifecycle transition only after a reviewer approves the action."
+                ],
+                "verification_question": "What state changes, if any, occur during this lifecycle transition in the disposable installation?",
+                "limitations": [
+                    "The declaration does not establish that the lifecycle action runs or what state it produces."
+                ],
+                "fact_ids": [
+                    "fact-3c8393738aca4bfda2f794aa960094d143fba15040b62bd96b4bd4b60898057d"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-217c1b68b4cf91e08399f09c8a23541bd5cf13bd088f246ae916de3412e3d8a5",
+                        "path": "src/SyntheticIntegration.php",
+                        "start_line": 12,
+                        "end_line": 15
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-26bc27348b63816e95caf9929a7cd804",
+                "category": "SCHEDULED_TASK",
+                "title": "Scheduled task handler: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler::run()",
+                "reason": "A handler declaration associates task Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask with Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler::run(). Statically reported details: method=run.",
+                "prerequisites": [
+                    "Use a disposable isolated test installation with a controlled scheduler and synthetic data; keep production scheduling disabled."
+                ],
+                "steps": [
+                    "Review the handler method and its side effects before any controlled dispatch.",
+                    "Inspect the declared task-to-handler wiring; do not treat static wiring as proof of runtime dispatch."
+                ],
+                "verification_question": "Does the isolated installation dispatch the declared task to Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler::run() after its effects have been reviewed?",
+                "limitations": [
+                    "The handler declaration does not establish runtime registration, scheduling, dispatch, or effects."
+                ],
+                "fact_ids": [
+                    "fact-802d23bc2cdd580b0442fe2825dccc716e98453a2fb26ed86ed529f5ad19a7bf",
+                    "fact-70604bd624b7564bb4fe348c1658fd1fd4a88ec76058fda81e18d2e5e7947f39"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-c927910d2901eb8d8b23a35b145b33c5637493e9c3527c167b5fd5b71b6348de",
+                        "path": "src/Scheduled/RebuildTaskHandler.php",
+                        "start_line": 10,
+                        "end_line": 16
+                    },
+                    {
+                        "evidence_id": "ev-b0ebec8199e3b3f5c92d3f61116b7a74c99db04b1d45b4d54672c1e5fa94aa86",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 12,
+                        "end_line": 12
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-fbb78de633e099c26ff61e2488f61205",
+                "category": "SCHEDULED_TASK",
+                "title": "Scheduled task: fixture.synthetic.rebuild",
+                "reason": "A scheduled task fixture.synthetic.rebuild is declared. Declared default interval: 600 seconds. Statically related handler(s): Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler::run(). Statically reported details: technical_name=fixture.synthetic.rebuild; default_interval_seconds=600.",
+                "prerequisites": [
+                    "Use a disposable isolated test installation with a controlled scheduler and synthetic data; keep production scheduling disabled."
+                ],
+                "steps": [
+                    "Inspect the declared task name and interval, then verify the statically related handler declaration.",
+                    "Only after reviewing handler side effects, test one controlled dispatch in the isolated installation."
+                ],
+                "verification_question": "Does the isolated installation register this task and dispatch it to the statically related handler?",
+                "limitations": [
+                    "Declared task-to-handler wiring does not establish runtime scheduling or dispatch."
+                ],
+                "fact_ids": [
+                    "fact-6e0a78b91ed3ec19e15a2b1728b0a3bcc6fdbc7139df0f1f9f481d66d627c422",
+                    "fact-e844c8377a58e506c54aaece9934f1f6569007cb87286ca7cbfabac2b9d81352",
+                    "fact-802d23bc2cdd580b0442fe2825dccc716e98453a2fb26ed86ed529f5ad19a7bf"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-bb4bd3ba443f541177eb13de041dae1332d97f20e600cc226cfd03d2a7d3a11a",
+                        "path": "src/Scheduled/RebuildTask.php",
+                        "start_line": 9,
+                        "end_line": 20
+                    },
+                    {
+                        "evidence_id": "ev-7240174f21d161f9ee8d1af9d4cb3191603dd5e4f037d4ed755ef77d06059255",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 9,
+                        "end_line": 9
+                    },
+                    {
+                        "evidence_id": "ev-c927910d2901eb8d8b23a35b145b33c5637493e9c3527c167b5fd5b71b6348de",
+                        "path": "src/Scheduled/RebuildTaskHandler.php",
+                        "start_line": 10,
+                        "end_line": 16
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-94d8345f8a4ec2cb65386aa8dc00fec6",
+                "category": "SERVICE_DECLARATION",
+                "title": "SERVICE: Fixture\\SyntheticIntegration\\CommandDecorator",
+                "reason": "A SERVICE declaration is present. Statically reported details: id=Fixture\\SyntheticIntegration\\CommandDecorator; class=Fixture\\SyntheticIntegration\\CommandDecorator; decorates=Fixture\\SyntheticIntegration\\CommandFixture; source_format=XML. Statically reported details: path=src/Resources/config/services.xml; kind=SERVICE; decorates=Fixture\\SyntheticIntegration\\CommandFixture; source_format=XML; abstract=false.",
+                "prerequisites": [
+                    "Inspect the effective container only in a staging installation; do not change production service wiring."
+                ],
+                "steps": [
+                    "Review the declaration, source format, and any alias or decoration target.",
+                    "Compare the effective test container with the source declaration without assuming override order."
+                ],
+                "verification_question": "How does the test container resolve this declared service relationship?",
+                "limitations": [
+                    "Static declarations do not establish effective container configuration, service instantiation, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-bf9673fc17ca8219b6e91289b62f753e90729c7ce3135db6e1062e2f4983c005"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-5fa20a129cb630600328314d7de848a111bee78ececfa66952e16c58bcc0d1c6",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 24,
+                        "end_line": 24
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-74dbbdaf2f50a652b279230d2dd31ae8",
+                "category": "SERVICE_DECLARATION",
+                "title": "SERVICE: Fixture\\SyntheticIntegration\\CommandFixture",
+                "reason": "A SERVICE declaration is present. Statically reported details: id=Fixture\\SyntheticIntegration\\CommandFixture; class=Fixture\\SyntheticIntegration\\CommandFixture; source_format=XML. Statically reported details: path=src/Resources/config/services.xml; kind=SERVICE; source_format=XML; abstract=false.",
+                "prerequisites": [
+                    "Inspect the effective container only in a staging installation; do not change production service wiring."
+                ],
+                "steps": [
+                    "Review the declaration, source format, and any alias or decoration target.",
+                    "Compare the effective test container with the source declaration without assuming override order."
+                ],
+                "verification_question": "How does the test container resolve this declared service relationship?",
+                "limitations": [
+                    "Static declarations do not establish effective container configuration, service instantiation, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-b06e74dea0ed4f6f2ad99097447a79fd9e99a54edf9bef9f099800a3c3012799",
+                    "fact-c65718144f3832249b0a12eb835d030921c770a948e9ff8885e1649b87bb8243"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-460c8511491f64e3a3fad3f22c5a034322685bdaf8fb27882773a8a7ec6f3fef",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 5,
+                        "end_line": 6
+                    },
+                    {
+                        "evidence_id": "ev-abff9da6d0b37e438cb3800e7651b956d2a6db4518f98bce32232ca8c5dbec82",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 6,
+                        "end_line": 6
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-5101cb4faf3d0c8557b52be73710dcb8",
+                "category": "SERVICE_DECLARATION",
+                "title": "SERVICE: Fixture\\SyntheticIntegration\\Controller",
+                "reason": "A SERVICE declaration is present. Statically reported details: id=Fixture\\SyntheticIntegration\\Controller; class=Fixture\\SyntheticIntegration\\Controller; source_format=XML. Statically reported details: path=src/Resources/config/services.xml; kind=SERVICE; source_format=XML; abstract=false.",
+                "prerequisites": [
+                    "Inspect the effective container only in a staging installation; do not change production service wiring."
+                ],
+                "steps": [
+                    "Review the declaration, source format, and any alias or decoration target.",
+                    "Compare the effective test container with the source declaration without assuming override order."
+                ],
+                "verification_question": "How does the test container resolve this declared service relationship?",
+                "limitations": [
+                    "Static declarations do not establish effective container configuration, service instantiation, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-9d98c62559f80afafc7b29198d74aed7a936cacfc81a35d132a1a31cfc4360e2"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-ae6239a91e42d29007250852eafea9bad7802c50b4a4e9e74d30190d2d0a069e",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 4,
+                        "end_line": 4
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-ef21cd1e1e8b20b5d58414a287607e7c",
+                "category": "SERVICE_DECLARATION",
+                "title": "SERVICE: Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                "reason": "A SERVICE declaration is present. Statically reported details: id=Fixture\\SyntheticIntegration\\Data\\RecordDefinition; class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition; source_format=XML. Statically reported details: path=src/Resources/config/services.xml; kind=SERVICE; source_format=XML; abstract=false.",
+                "prerequisites": [
+                    "Inspect the effective container only in a staging installation; do not change production service wiring."
+                ],
+                "steps": [
+                    "Review the declaration, source format, and any alias or decoration target.",
+                    "Compare the effective test container with the source declaration without assuming override order."
+                ],
+                "verification_question": "How does the test container resolve this declared service relationship?",
+                "limitations": [
+                    "Static declarations do not establish effective container configuration, service instantiation, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-8d7b2c6b12c50b250b9ff7a7f432a233e63e7963acacaf9e2b1ba5dd8ec283a5",
+                    "fact-6377af18cbebf55cfe1da70e1d022b28cb6b221c5c5e0fae29f38db4b71dd052"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-3dbfac2a20149a43ee8465aa56a1b038e672ecd2eba3d9b46868f21d57ce9abd",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 14,
+                        "end_line": 15
+                    },
+                    {
+                        "evidence_id": "ev-04a8c30e47c9e1ce3bec2d49bcb3e2847b0ea0c7cb106fdd4dac0bac9aef8bc1",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 15,
+                        "end_line": 15
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-14a73b410da934d9ff549bd5ee3f9999",
+                "category": "SERVICE_DECLARATION",
+                "title": "SERVICE: Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                "reason": "A SERVICE declaration is present. Statically reported details: id=Fixture\\SyntheticIntegration\\Data\\RecordExtension; class=Fixture\\SyntheticIntegration\\Data\\RecordExtension; source_format=XML. Statically reported details: path=src/Resources/config/services.xml; kind=SERVICE; source_format=XML; abstract=false.",
+                "prerequisites": [
+                    "Inspect the effective container only in a staging installation; do not change production service wiring."
+                ],
+                "steps": [
+                    "Review the declaration, source format, and any alias or decoration target.",
+                    "Compare the effective test container with the source declaration without assuming override order."
+                ],
+                "verification_question": "How does the test container resolve this declared service relationship?",
+                "limitations": [
+                    "Static declarations do not establish effective container configuration, service instantiation, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-47e3017fcc2ada07ab0ebcd8e1792fc444fc2cd01433f5433891a603776cbbac",
+                    "fact-eb8a33e1f317cd5bd0fe5721fcc3837e5d3e798e96f0fbd26f568af5650c33fb"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-72d0699fb1fec577b04638d22e7e434cb0bb7cf1d1739597f3fad3433d055cbe",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 17,
+                        "end_line": 18
+                    },
+                    {
+                        "evidence_id": "ev-a6bef2aaaf682a064d5e5a95005173b0d319c3b6671a88dcc28a40cd021190f6",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 18,
+                        "end_line": 18
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-d23e42c39b0e709a17953ffd6e2c0f78",
+                "category": "SERVICE_DECLARATION",
+                "title": "SERVICE: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                "reason": "A SERVICE declaration is present. Statically reported details: id=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask; class=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask; source_format=XML. Statically reported details: path=src/Resources/config/services.xml; kind=SERVICE; source_format=XML; abstract=false.",
+                "prerequisites": [
+                    "Inspect the effective container only in a staging installation; do not change production service wiring."
+                ],
+                "steps": [
+                    "Review the declaration, source format, and any alias or decoration target.",
+                    "Compare the effective test container with the source declaration without assuming override order."
+                ],
+                "verification_question": "How does the test container resolve this declared service relationship?",
+                "limitations": [
+                    "Static declarations do not establish effective container configuration, service instantiation, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-5be3fcba21b4540f4c4f91133bb435b871334065ae3110448fa59b017a75b26c",
+                    "fact-e844c8377a58e506c54aaece9934f1f6569007cb87286ca7cbfabac2b9d81352"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-af28067b9a431a39f280c7ed05e4672192b7b46f71490397b3a7b65b273a6ea8",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 8,
+                        "end_line": 9
+                    },
+                    {
+                        "evidence_id": "ev-7240174f21d161f9ee8d1af9d4cb3191603dd5e4f037d4ed755ef77d06059255",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 9,
+                        "end_line": 9
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-8e61f8f9dd2d7587bcd0df8ed74829bd",
+                "category": "SERVICE_DECLARATION",
+                "title": "SERVICE: Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                "reason": "A SERVICE declaration is present. Statically reported details: id=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler; class=Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler; source_format=XML. Statically reported details: path=src/Resources/config/services.xml; kind=SERVICE; source_format=XML; abstract=false.",
+                "prerequisites": [
+                    "Inspect the effective container only in a staging installation; do not change production service wiring."
+                ],
+                "steps": [
+                    "Review the declaration, source format, and any alias or decoration target.",
+                    "Compare the effective test container with the source declaration without assuming override order."
+                ],
+                "verification_question": "How does the test container resolve this declared service relationship?",
+                "limitations": [
+                    "Static declarations do not establish effective container configuration, service instantiation, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-2bce75e963beb7a4e33facbdb460f9cc72988dfddb99957ce7491c160fddd6d1",
+                    "fact-70604bd624b7564bb4fe348c1658fd1fd4a88ec76058fda81e18d2e5e7947f39"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-bc6d3ea9f62f0f3bcae2659a50bb3214c5b2d9475f9283b40b9be7d2bdb39207",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 11,
+                        "end_line": 12
+                    },
+                    {
+                        "evidence_id": "ev-b0ebec8199e3b3f5c92d3f61116b7a74c99db04b1d45b4d54672c1e5fa94aa86",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 12,
+                        "end_line": 12
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-47a8bcc879d0dcd9d998bd47b65305ab",
+                "category": "SERVICE_DECLARATION",
+                "title": "SERVICE: Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader",
+                "reason": "A SERVICE declaration is present. Statically reported details: id=Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader; class=Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader; source_format=XML. Statically reported details: path=src/Resources/config/services.xml; kind=SERVICE; source_format=XML; abstract=false.",
+                "prerequisites": [
+                    "Inspect the effective container only in a staging installation; do not change production service wiring."
+                ],
+                "steps": [
+                    "Review the declaration, source format, and any alias or decoration target.",
+                    "Compare the effective test container with the source declaration without assuming override order."
+                ],
+                "verification_question": "How does the test container resolve this declared service relationship?",
+                "limitations": [
+                    "Static declarations do not establish effective container configuration, service instantiation, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-bde22ad0adf40b544ddbbfa1cfac5f7e1f2f2ac6d11de419db013f114923e51c"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-1f6cf39d54a5679acead8db19dbf37eb5fc974a3e44751eff22869696b066edd",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 23,
+                        "end_line": 23
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-1ee1d0ece48770a199696ee251cf2a11",
+                "category": "SERVICE_DECLARATION",
+                "title": "SERVICE: Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                "reason": "A SERVICE declaration is present. Statically reported details: id=Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber; class=Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber; source_format=XML. Statically reported details: path=src/Resources/config/services.xml; kind=SERVICE; source_format=XML; abstract=false.",
+                "prerequisites": [
+                    "Inspect the effective container only in a staging installation; do not change production service wiring."
+                ],
+                "steps": [
+                    "Review the declaration, source format, and any alias or decoration target.",
+                    "Compare the effective test container with the source declaration without assuming override order."
+                ],
+                "verification_question": "How does the test container resolve this declared service relationship?",
+                "limitations": [
+                    "Static declarations do not establish effective container configuration, service instantiation, or runtime behavior."
+                ],
+                "fact_ids": [
+                    "fact-89f4e9034e6d6d8888ac3e12a496296e4386f7c97a671efb6a7122ab5310d5db",
+                    "fact-6cd595dd758b33035d5cd9cab7c9f745080a01b31941d2c52d3ce5405f791916"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-b81be6bb4e36de3eb13e750f201b74ab5f64a9c9431d1344b5c9b53dfaba918b",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 20,
+                        "end_line": 21
+                    },
+                    {
+                        "evidence_id": "ev-3e78d1540a75a83612213728f94d4bf13f72a405e7d50a5dabe21f78f4315448",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 21,
+                        "end_line": 21
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-f536e753817e6f89547d07df0903ba7c",
+                "category": "UNRESOLVED_DECLARATION",
+                "title": "Investigate unresolved DYNAMIC_DAL_ENTITY_NAME",
+                "reason": "The report could not establish this declaration: DAL entity relationship is not a literal return value..",
+                "prerequisites": [
+                    "Review the referenced source location in a development or staging checkout."
+                ],
+                "steps": [
+                    "Identify the declaration and determine whether it affects registration, configuration, or execution.",
+                    "Define any further manual check only after its meaning and side effects are understood."
+                ],
+                "verification_question": "What behavior, if any, does this unresolved declaration affect?",
+                "limitations": [
+                    "The static analyzer did not resolve this declaration; no behavior is asserted."
+                ],
+                "fact_ids": [],
+                "evidence": [],
+                "unresolved_references": [
+                    {
+                        "locator": "unresolved-8ee0ca67048e8a66a5341fd1",
+                        "kind": "DYNAMIC_DAL_ENTITY_NAME",
+                        "path": "src/Data/RecordExtension.php",
+                        "line": 9
+                    }
+                ]
+            }
+        ]
+    },
+    "upstream_report": {
+        "schema_version": "4.0.0",
+        "product": "ExtensionLens",
+        "target": "fixtures/shopware/SyntheticIntegration",
+        "analysis": {
+            "stage": "SHOPWARE_INTEGRATION_ANALYSIS",
+            "status": "PARTIAL",
+            "message": "Useful results were produced with parsing or static-analysis limitations."
+        },
+        "coverage": {
+            "visited_entries": 21,
+            "indexed_files": 13,
+            "indexed_bytes": 6609,
+            "php_files": 10,
+            "parsed_php_files": 10,
+            "parse_error_php_files": 0,
+            "excluded_entries": 0,
+            "limit_issues": 0,
+            "facts": 110,
+            "unresolved_references": 1,
+            "platform_facts": 38,
+            "platform_unresolved": 1,
+            "configuration_files": 1,
+            "platform_limit_issues": 0
+        },
+        "source_index": {
+            "files": [
+                {
+                    "path": "composer.json",
+                    "type": "JSON",
+                    "size": 241,
+                    "sha256": "1182d564e62d4d6fa19d2d9ff90293736d008970005d291e6c6629a445dfd458",
+                    "line_count": 10,
+                    "state": "INDEXED"
+                },
+                {
+                    "path": "src/Command.php",
+                    "type": "PHP",
+                    "size": 539,
+                    "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d",
+                    "line_count": 19,
+                    "state": "PARSED"
+                },
+                {
+                    "path": "src/Controller/Controller.php",
+                    "type": "PHP",
+                    "size": 848,
+                    "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58",
+                    "line_count": 33,
+                    "state": "PARSED"
+                },
+                {
+                    "path": "src/Data/RecordDefinition.php",
+                    "type": "PHP",
+                    "size": 585,
+                    "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88",
+                    "line_count": 22,
+                    "state": "PARSED"
+                },
+                {
+                    "path": "src/Data/RecordExtension.php",
+                    "type": "PHP",
+                    "size": 303,
+                    "sha256": "f95280ef24afb238f5c0cb36c9a821bc83ad148ab2f9812e435e1cc089dbc22b",
+                    "line_count": 15,
+                    "state": "PARSED"
+                },
+                {
+                    "path": "src/Migration/Migration1700000000.php",
+                    "type": "PHP",
+                    "size": 587,
+                    "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd",
+                    "line_count": 29,
+                    "state": "PARSED"
+                },
+                {
+                    "path": "src/Resources/config/routes.xml",
+                    "type": "XML",
+                    "size": 370,
+                    "sha256": "841fdca767857e4ec6ec64a1f70996f6c17349229107e32517a8cb831314e0d3",
+                    "line_count": 8,
+                    "state": "INDEXED"
+                },
+                {
+                    "path": "src/Resources/config/services.xml",
+                    "type": "XML",
+                    "size": 1197,
+                    "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca",
+                    "line_count": 26,
+                    "state": "INDEXED"
+                },
+                {
+                    "path": "src/Scheduled/RebuildTask.php",
+                    "type": "PHP",
+                    "size": 396,
+                    "sha256": "ef04932225de698032e4ab57c13fe74ed0bcb6569c8402df91cca6109c9217e4",
+                    "line_count": 20,
+                    "state": "PARSED"
+                },
+                {
+                    "path": "src/Scheduled/RebuildTaskHandler.php",
+                    "type": "PHP",
+                    "size": 379,
+                    "sha256": "89c1ba2bb6d133d6b0aaccdd12227b39ff69014ce3bc73810bbc4b22aeb32486",
+                    "line_count": 16,
+                    "state": "PARSED"
+                },
+                {
+                    "path": "src/Subscriber/ConfigurationReader.php",
+                    "type": "PHP",
+                    "size": 415,
+                    "sha256": "fb18225e4a28f3135afeec41e96eb55eda40ce8eeb782b126155cd3662642fd4",
+                    "line_count": 19,
+                    "state": "PARSED"
+                },
+                {
+                    "path": "src/Subscriber/FixtureSubscriber.php",
+                    "type": "PHP",
+                    "size": 421,
+                    "sha256": "c0ad0a4d08780194b5d8d83539b5553b8f1533b7bb4b6b9a137e2c6dff0c848e",
+                    "line_count": 19,
+                    "state": "PARSED"
+                },
+                {
+                    "path": "src/SyntheticIntegration.php",
+                    "type": "PHP",
+                    "size": 328,
+                    "sha256": "fbfe69ddb4d3290979e8a13700aa2ed3d3368c237f147b5b54b5131feb8eaaa4",
+                    "line_count": 16,
+                    "state": "PARSED"
+                }
+            ],
+            "issues": []
+        },
+        "platform": {
+            "selection": "auto",
+            "detection": {
+                "status": "CONFIRMED",
+                "indicators": [
+                    "COMPOSER_PLUGIN_TYPE",
+                    "COMPOSER_PLUGIN_CLASS",
+                    "SHOPWARE_CORE_DEPENDENCY",
+                    "SHOPWARE_PLUGIN_INHERITANCE"
+                ],
+                "missing": [],
+                "fact_ids": {
+                    "COMPOSER_PLUGIN_TYPE": "fact-b6c96a20e6827ebce16ff359ac5e6a29f87ec7e2ac4adbae43df53464c2bc95d",
+                    "COMPOSER_PLUGIN_CLASS": "fact-39141e2b07d8238a665335221a6945a5987f409f21af9438a1d1bd4d738d5620",
+                    "SHOPWARE_CORE_DEPENDENCY": "fact-7933bced128e9437a1c7426e9b10b78a68486a28783efafa4a8f7eda43191731",
+                    "SHOPWARE_PLUGIN_INHERITANCE:Fixture\\SyntheticIntegration\\SyntheticIntegration": "fact-dfa8adf3c28ae1957203a298fe32e8319255072552864137d3f9680818d13f1e"
+                },
+                "coverage_complete": true
+            },
+            "plugin_metadata": {
+                "package_name": "fixture/synthetic-integration",
+                "declared_version": null,
+                "plugin_class": "Fixture\\SyntheticIntegration\\SyntheticIntegration",
+                "compatibility": {
+                    "shopware/core": "^6.6 || ^6.7"
+                },
+                "dependencies": {
+                    "shopware/core": "^6.6 || ^6.7"
+                },
+                "labels": {},
+                "fact_ids": {
+                    "name": "fact-0a95eca4f0d0566960c2a67107115f290a99bc5205a582fc5885ea62d40a2f86",
+                    "type": "fact-8c0d6ccf3ae23776a054cb9c8f3939a5ac7f36004eede0470ce3799af8092db3",
+                    "plugin_class": "fact-d18b6531d6b2032095fb1009801816dcfd27d378ae4934c9fcdf9d9a381fcadb",
+                    "dependency:shopware/core": "fact-226e2ac337725a889a47c1eadb84c647e2f33e9e97de539d3ca5e64b6f6f9a2f"
+                }
+            },
+            "services": [
+                {
+                    "id": "Fixture\\SyntheticIntegration\\CommandDecorator",
+                    "kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\CommandDecorator",
+                    "alias_target": null,
+                    "factory": null,
+                    "abstract": false,
+                    "autowire": null,
+                    "autoconfigure": null,
+                    "arguments": [],
+                    "tags": [],
+                    "decorates": "Fixture\\SyntheticIntegration\\CommandFixture",
+                    "decoration_priority": null,
+                    "path": "src/Resources/config/services.xml",
+                    "line": 24,
+                    "fact_id": "fact-bf9673fc17ca8219b6e91289b62f753e90729c7ce3135db6e1062e2f4983c005",
+                    "registration_fact_ids": [],
+                    "registration_declarations": [],
+                    "source_format": "XML",
+                    "declaration_origin": "Symfony services XML"
+                },
+                {
+                    "id": "Fixture\\SyntheticIntegration\\CommandFixture",
+                    "kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\CommandFixture",
+                    "alias_target": null,
+                    "factory": null,
+                    "abstract": false,
+                    "autowire": null,
+                    "autoconfigure": null,
+                    "arguments": [],
+                    "tags": [
+                        {
+                            "name": "console.command",
+                            "attributes": {
+                                "command": "fixture:inspect"
+                            },
+                            "fact_id": "fact-c65718144f3832249b0a12eb835d030921c770a948e9ff8885e1649b87bb8243",
+                            "path": "src/Resources/config/services.xml",
+                            "line": 6
+                        }
+                    ],
+                    "decorates": null,
+                    "decoration_priority": null,
+                    "path": "src/Resources/config/services.xml",
+                    "line": 5,
+                    "fact_id": "fact-b06e74dea0ed4f6f2ad99097447a79fd9e99a54edf9bef9f099800a3c3012799",
+                    "registration_fact_ids": [],
+                    "registration_declarations": [],
+                    "source_format": "XML",
+                    "declaration_origin": "Symfony services XML"
+                },
+                {
+                    "id": "Fixture\\SyntheticIntegration\\Controller",
+                    "kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Controller",
+                    "alias_target": null,
+                    "factory": null,
+                    "abstract": false,
+                    "autowire": null,
+                    "autoconfigure": null,
+                    "arguments": [],
+                    "tags": [],
+                    "decorates": null,
+                    "decoration_priority": null,
+                    "path": "src/Resources/config/services.xml",
+                    "line": 4,
+                    "fact_id": "fact-9d98c62559f80afafc7b29198d74aed7a936cacfc81a35d132a1a31cfc4360e2",
+                    "registration_fact_ids": [],
+                    "registration_declarations": [],
+                    "source_format": "XML",
+                    "declaration_origin": "Symfony services XML"
+                },
+                {
+                    "id": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                    "kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                    "alias_target": null,
+                    "factory": null,
+                    "abstract": false,
+                    "autowire": null,
+                    "autoconfigure": null,
+                    "arguments": [],
+                    "tags": [
+                        {
+                            "name": "shopware.entity.definition",
+                            "attributes": {},
+                            "fact_id": "fact-6377af18cbebf55cfe1da70e1d022b28cb6b221c5c5e0fae29f38db4b71dd052",
+                            "path": "src/Resources/config/services.xml",
+                            "line": 15
+                        }
+                    ],
+                    "decorates": null,
+                    "decoration_priority": null,
+                    "path": "src/Resources/config/services.xml",
+                    "line": 14,
+                    "fact_id": "fact-8d7b2c6b12c50b250b9ff7a7f432a233e63e7963acacaf9e2b1ba5dd8ec283a5",
+                    "registration_fact_ids": [],
+                    "registration_declarations": [],
+                    "source_format": "XML",
+                    "declaration_origin": "Symfony services XML"
+                },
+                {
+                    "id": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                    "kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                    "alias_target": null,
+                    "factory": null,
+                    "abstract": false,
+                    "autowire": null,
+                    "autoconfigure": null,
+                    "arguments": [],
+                    "tags": [
+                        {
+                            "name": "shopware.entity.extension",
+                            "attributes": {},
+                            "fact_id": "fact-eb8a33e1f317cd5bd0fe5721fcc3837e5d3e798e96f0fbd26f568af5650c33fb",
+                            "path": "src/Resources/config/services.xml",
+                            "line": 18
+                        }
+                    ],
+                    "decorates": null,
+                    "decoration_priority": null,
+                    "path": "src/Resources/config/services.xml",
+                    "line": 17,
+                    "fact_id": "fact-47e3017fcc2ada07ab0ebcd8e1792fc444fc2cd01433f5433891a603776cbbac",
+                    "registration_fact_ids": [],
+                    "registration_declarations": [],
+                    "source_format": "XML",
+                    "declaration_origin": "Symfony services XML"
+                },
+                {
+                    "id": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                    "kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                    "alias_target": null,
+                    "factory": null,
+                    "abstract": false,
+                    "autowire": null,
+                    "autoconfigure": null,
+                    "arguments": [],
+                    "tags": [
+                        {
+                            "name": "shopware.scheduled.task",
+                            "attributes": {},
+                            "fact_id": "fact-e844c8377a58e506c54aaece9934f1f6569007cb87286ca7cbfabac2b9d81352",
+                            "path": "src/Resources/config/services.xml",
+                            "line": 9
+                        }
+                    ],
+                    "decorates": null,
+                    "decoration_priority": null,
+                    "path": "src/Resources/config/services.xml",
+                    "line": 8,
+                    "fact_id": "fact-5be3fcba21b4540f4c4f91133bb435b871334065ae3110448fa59b017a75b26c",
+                    "registration_fact_ids": [],
+                    "registration_declarations": [],
+                    "source_format": "XML",
+                    "declaration_origin": "Symfony services XML"
+                },
+                {
+                    "id": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                    "kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                    "alias_target": null,
+                    "factory": null,
+                    "abstract": false,
+                    "autowire": null,
+                    "autoconfigure": null,
+                    "arguments": [],
+                    "tags": [
+                        {
+                            "name": "messenger.message_handler",
+                            "attributes": {},
+                            "fact_id": "fact-70604bd624b7564bb4fe348c1658fd1fd4a88ec76058fda81e18d2e5e7947f39",
+                            "path": "src/Resources/config/services.xml",
+                            "line": 12
+                        }
+                    ],
+                    "decorates": null,
+                    "decoration_priority": null,
+                    "path": "src/Resources/config/services.xml",
+                    "line": 11,
+                    "fact_id": "fact-2bce75e963beb7a4e33facbdb460f9cc72988dfddb99957ce7491c160fddd6d1",
+                    "registration_fact_ids": [],
+                    "registration_declarations": [],
+                    "source_format": "XML",
+                    "declaration_origin": "Symfony services XML"
+                },
+                {
+                    "id": "Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader",
+                    "kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader",
+                    "alias_target": null,
+                    "factory": null,
+                    "abstract": false,
+                    "autowire": null,
+                    "autoconfigure": null,
+                    "arguments": [],
+                    "tags": [],
+                    "decorates": null,
+                    "decoration_priority": null,
+                    "path": "src/Resources/config/services.xml",
+                    "line": 23,
+                    "fact_id": "fact-bde22ad0adf40b544ddbbfa1cfac5f7e1f2f2ac6d11de419db013f114923e51c",
+                    "registration_fact_ids": [],
+                    "registration_declarations": [],
+                    "source_format": "XML",
+                    "declaration_origin": "Symfony services XML"
+                },
+                {
+                    "id": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                    "kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                    "alias_target": null,
+                    "factory": null,
+                    "abstract": false,
+                    "autowire": null,
+                    "autoconfigure": null,
+                    "arguments": [],
+                    "tags": [
+                        {
+                            "name": "kernel.event_subscriber",
+                            "attributes": {},
+                            "fact_id": "fact-6cd595dd758b33035d5cd9cab7c9f745080a01b31941d2c52d3ce5405f791916",
+                            "path": "src/Resources/config/services.xml",
+                            "line": 21
+                        }
+                    ],
+                    "decorates": null,
+                    "decoration_priority": null,
+                    "path": "src/Resources/config/services.xml",
+                    "line": 20,
+                    "fact_id": "fact-89f4e9034e6d6d8888ac3e12a496296e4386f7c97a671efb6a7122ab5310d5db",
+                    "registration_fact_ids": [
+                        "fact-6cd595dd758b33035d5cd9cab7c9f745080a01b31941d2c52d3ce5405f791916"
+                    ],
+                    "registration_declarations": [
+                        {
+                            "kind": "EXPLICIT_SERVICE_TAG",
+                            "path": "src/Resources/config/services.xml",
+                            "line": 21,
+                            "fact_id": "fact-6cd595dd758b33035d5cd9cab7c9f745080a01b31941d2c52d3ce5405f791916"
+                        }
+                    ],
+                    "source_format": "XML",
+                    "declaration_origin": "Symfony services XML"
+                }
+            ],
+            "subscribers": [
+                {
+                    "class": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                    "interface": "Symfony\\Component\\EventDispatcher\\EventSubscriberInterface",
+                    "subscriptions": [
+                        {
+                            "event": "fixture.synthetic.event",
+                            "handler": "onFixtureEvent",
+                            "priority": null,
+                            "path": "src/Subscriber/FixtureSubscriber.php",
+                            "line": 13,
+                            "fact_id": "fact-1a99ecb35756d9f03f89642fb797be5c5a1cf7dbce91d9bd420daa0ebf3b640a"
+                        }
+                    ],
+                    "registered": true,
+                    "registration_status": "STATIC_REGISTRATION_EVIDENCE",
+                    "service_declarations": [
+                        {
+                            "service_id": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                            "path": "src/Resources/config/services.xml",
+                            "line": 20,
+                            "fact_id": "fact-89f4e9034e6d6d8888ac3e12a496296e4386f7c97a671efb6a7122ab5310d5db"
+                        }
+                    ],
+                    "registration_declarations": [
+                        {
+                            "kind": "EXPLICIT_SERVICE_TAG",
+                            "service_id": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                            "path": "src/Resources/config/services.xml",
+                            "line": 21,
+                            "fact_id": "fact-6cd595dd758b33035d5cd9cab7c9f745080a01b31941d2c52d3ce5405f791916"
+                        }
+                    ],
+                    "path": "src/Subscriber/FixtureSubscriber.php",
+                    "line": 9,
+                    "fact_id": "fact-01a69febccd3feb4dd0ae35f45768fdff40e29567ef438e8571d1fba4ef5c938"
+                }
+            ],
+            "configuration": [],
+            "system_config_accesses": [
+                {
+                    "method": "get",
+                    "key": "FixtureSyntheticIntegration.config.enabled",
+                    "path": "src/Subscriber/ConfigurationReader.php",
+                    "line": 17,
+                    "fact_id": "fact-d630f02d3cc91c515c29dc0054879837455a055f65753eb6ba656316db1703ee"
+                }
+            ],
+            "configuration_files": [
+                {
+                    "path": "src/Resources/config/services.xml",
+                    "type": "XML",
+                    "status": "SUPPORTED_STATIC_SUBSET"
+                }
+            ],
+            "routes": [
+                {
+                    "controller": "Fixture\\SyntheticIntegration\\Controller",
+                    "method": "show",
+                    "name": "fixture.synthetic.item",
+                    "path": "/item",
+                    "methods": [
+                        "GET"
+                    ],
+                    "scope": [
+                        "store-api"
+                    ],
+                    "fact_id": "fact-31d26bcd232662ddba79d3613622924a42bc0e2b49a97332cc8162c92a709fef"
+                },
+                {
+                    "controller": "Fixture\\SyntheticIntegration\\Controller",
+                    "method": "show",
+                    "name": "fixture.synthetic.xml",
+                    "path": "/fixture/synthetic",
+                    "methods": [
+                        "GET"
+                    ],
+                    "scope": [
+                        "store-api"
+                    ],
+                    "fact_id": "fact-0c50763266ffc0ba8ffe2c9aac6fd3b819425d260bca90cd0150401f2cb59651"
+                },
+                {
+                    "controller": "Fixture\\SyntheticIntegration\\Controller",
+                    "method": null,
+                    "name": null,
+                    "path": "/fixture",
+                    "methods": [],
+                    "scope": [
+                        "store-api"
+                    ],
+                    "fact_id": "fact-a49add590857d04080f9db703cb90ec19ed1a383b1b4a2ffea3e0d23c79625de"
+                }
+            ],
+            "route_imports": [
+                {
+                    "resource": "../Controller/*.php",
+                    "type": "attribute",
+                    "fact_id": "fact-25aaf21d93e6ac2f261b1a309b921ef88c2bafff55f840e7d8140d6d5eff741f"
+                }
+            ],
+            "scheduled_task_handlers": [
+                {
+                    "task_class": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                    "handler_class": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                    "method": "run",
+                    "fact_id": "fact-802d23bc2cdd580b0442fe2825dccc716e98453a2fb26ed86ed529f5ad19a7bf",
+                    "service_tag_fact_id": "fact-70604bd624b7564bb4fe348c1658fd1fd4a88ec76058fda81e18d2e5e7947f39"
+                }
+            ],
+            "commands": [
+                {
+                    "class": "Fixture\\SyntheticIntegration\\CommandFixture",
+                    "name": "fixture:inspect",
+                    "description": "Inspect the synthetic fixture",
+                    "handler": "execute",
+                    "fact_id": "fact-d8bb80e79e162778fab8dc0225cc802e8c009f7e7ca9a228d912766925753f59",
+                    "service_tag_fact_id": "fact-c65718144f3832249b0a12eb835d030921c770a948e9ff8885e1649b87bb8243"
+                }
+            ],
+            "scheduled_tasks": [
+                {
+                    "task_class": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                    "technical_name": "fixture.synthetic.rebuild",
+                    "default_interval_seconds": 600,
+                    "handler_classes": [
+                        "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler"
+                    ],
+                    "service_tag_fact_id": "fact-e844c8377a58e506c54aaece9934f1f6569007cb87286ca7cbfabac2b9d81352",
+                    "fact_id": "fact-6e0a78b91ed3ec19e15a2b1728b0a3bcc6fdbc7139df0f1f9f481d66d627c422",
+                    "handler_fact_ids": [
+                        "fact-802d23bc2cdd580b0442fe2825dccc716e98453a2fb26ed86ed529f5ad19a7bf"
+                    ]
+                }
+            ],
+            "migrations": [
+                {
+                    "class": "Fixture\\SyntheticIntegration\\Migration\\Migration1700000000",
+                    "creation_timestamp": 1700000000,
+                    "has_update": true,
+                    "has_update_destructive": true,
+                    "operation_categories": [],
+                    "fact_id": "fact-c7f64b4e0fb878c76135861d0a791627d400e2be434eb2557270d883a03827a1"
+                }
+            ],
+            "dal": [
+                {
+                    "kind": "ENTITY_DEFINITION",
+                    "class": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                    "entity_name": "fixture_synthetic_record",
+                    "related_definition_class": null,
+                    "fields": [
+                        {
+                            "storage_name": "label",
+                            "property_name": "label",
+                            "type": "StringField",
+                            "fact_id": "fact-f8ca58573d259c247bdcea50021d3fd7206914d05f5af82b7cfde5fc0b0ff1ba"
+                        }
+                    ],
+                    "service_tag_fact_id": "fact-6377af18cbebf55cfe1da70e1d022b28cb6b221c5c5e0fae29f38db4b71dd052",
+                    "fact_id": "fact-5475d40939ff902460b1542a761e777666311b65b705505cf28cc90de9e42681"
+                },
+                {
+                    "kind": "ENTITY_EXTENSION",
+                    "class": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                    "entity_name": null,
+                    "related_definition_class": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                    "fields": [],
+                    "service_tag_fact_id": "fact-eb8a33e1f317cd5bd0fe5721fcc3837e5d3e798e96f0fbd26f568af5650c33fb",
+                    "fact_id": "fact-66d84a02a3c6fce42cc81bb72c73762593b7d6c9fe566053d437a897d0a040ad"
+                }
+            ],
+            "lifecycle": [
+                {
+                    "class": "Fixture\\SyntheticIntegration\\SyntheticIntegration",
+                    "method": "install",
+                    "visible_calls": [
+                        "activate"
+                    ],
+                    "fact_id": "fact-3c8393738aca4bfda2f794aa960094d143fba15040b62bd96b4bd4b60898057d"
+                }
+            ]
+        },
+        "evidence": [
+            {
+                "id": "ev-f7d29a2af0328c2e079c4cc99d94b8242f5e7aeb9e4ed614515c187290c59bd4",
+                "path": "composer.json",
+                "start_line": 2,
+                "end_line": 2,
+                "sha256": "1182d564e62d4d6fa19d2d9ff90293736d008970005d291e6c6629a445dfd458"
+            },
+            {
+                "id": "ev-84f0be6197141b7b3ddb583d30a5ebd902a2f155e325ad7e2fafd6e8198f479b",
+                "path": "composer.json",
+                "start_line": 3,
+                "end_line": 3,
+                "sha256": "1182d564e62d4d6fa19d2d9ff90293736d008970005d291e6c6629a445dfd458"
+            },
+            {
+                "id": "ev-86b5cb4af3e96f836c2fcf5e5e85a393ff7137f3a98b6a2130868cbda19b7cb8",
+                "path": "composer.json",
+                "start_line": 3,
+                "end_line": 3,
+                "sha256": "1182d564e62d4d6fa19d2d9ff90293736d008970005d291e6c6629a445dfd458"
+            },
+            {
+                "id": "ev-cb35df2dddf8282dd95f071f2303771021854b396ed84ad704ecbf604cc89978",
+                "path": "composer.json",
+                "start_line": 5,
+                "end_line": 5,
+                "sha256": "1182d564e62d4d6fa19d2d9ff90293736d008970005d291e6c6629a445dfd458"
+            },
+            {
+                "id": "ev-ff2cb17a69d0f8316aeab232a09d34544ff73226d385b7ddf3cd31dff61af846",
+                "path": "composer.json",
+                "start_line": 5,
+                "end_line": 5,
+                "sha256": "1182d564e62d4d6fa19d2d9ff90293736d008970005d291e6c6629a445dfd458"
+            },
+            {
+                "id": "ev-1ef4291710a5e4d5846b748571fe60b85d08158950d09defbedc54bc72f6c769",
+                "path": "composer.json",
+                "start_line": 8,
+                "end_line": 8,
+                "sha256": "1182d564e62d4d6fa19d2d9ff90293736d008970005d291e6c6629a445dfd458"
+            },
+            {
+                "id": "ev-fa06ecf5391d12cd66c6f07468240d7f4ef23b8d92afef98bf489c3a9800fa99",
+                "path": "composer.json",
+                "start_line": 8,
+                "end_line": 8,
+                "sha256": "1182d564e62d4d6fa19d2d9ff90293736d008970005d291e6c6629a445dfd458"
+            },
+            {
+                "id": "ev-c7e9f9d77eef76d8264b8dcc3cba05e06c10eafe7770b4e1c3b45798d0629314",
+                "path": "src/Command.php",
+                "start_line": 5,
+                "end_line": 19,
+                "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
+            },
+            {
+                "id": "ev-0945ad564dc1e120c307e1ff38475006b3cbee3ba920b081304379df100fa262",
+                "path": "src/Command.php",
+                "start_line": 7,
+                "end_line": 7,
+                "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
+            },
+            {
+                "id": "ev-df3c136de3bc9eef52c803da7c581bd92679129692ad530a35a7bc073aca4f4c",
+                "path": "src/Command.php",
+                "start_line": 8,
+                "end_line": 8,
+                "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
+            },
+            {
+                "id": "ev-04fb148633bcb7b24f8106b92710d643d52735d866a61403f823fd08e26fa8a2",
+                "path": "src/Command.php",
+                "start_line": 9,
+                "end_line": 9,
+                "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
+            },
+            {
+                "id": "ev-4e7d42fb4c6b38cbc8ac3bc2dcfd2b9cce2f44e23435307202d0ee941a874715",
+                "path": "src/Command.php",
+                "start_line": 10,
+                "end_line": 10,
+                "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
+            },
+            {
+                "id": "ev-62ab35fe053f75440cfc714ad0b0b7259641e8a927a4a18745dbe2e27b0d6925",
+                "path": "src/Command.php",
+                "start_line": 12,
+                "end_line": 19,
+                "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
+            },
+            {
+                "id": "ev-74e97d617b555597fec373cdf1eb93ba3de55624afde0777b5478da4743a2776",
+                "path": "src/Command.php",
+                "start_line": 12,
+                "end_line": 12,
+                "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
+            },
+            {
+                "id": "ev-8d317eb1cd1ba1d812dce0f3d2f80198460e8bad7602d1c2aefedc984aecc62d",
+                "path": "src/Command.php",
+                "start_line": 12,
+                "end_line": 19,
+                "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
+            },
+            {
+                "id": "ev-070ce91565ef6d3a917dd8284ebf8c0c38b699757db3d40c40400a7edf0a782b",
+                "path": "src/Command.php",
+                "start_line": 13,
+                "end_line": 13,
+                "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
+            },
+            {
+                "id": "ev-bc1105d44738fae3c59f38afebaf5815fcf6c45dbcf2fc5f183e3f833577df61",
+                "path": "src/Command.php",
+                "start_line": 15,
+                "end_line": 18,
+                "sha256": "828f90c482882967b62ec49114d28a6a9f3ebe241cb290b6425e192b42dc949d"
+            },
+            {
+                "id": "ev-a65eb712c5b012b6fb91cac58c54063c9c2a7f4a80f77ae279cd534c6f739a98",
+                "path": "src/Controller/Controller.php",
+                "start_line": 5,
+                "end_line": 33,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+            },
+            {
+                "id": "ev-85da8ecca5acbd22b32a9aee816e215b4cfb2cabf3c75f091864523a86916acf",
+                "path": "src/Controller/Controller.php",
+                "start_line": 7,
+                "end_line": 7,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+            },
+            {
+                "id": "ev-775212e1055a1cd474c29221095fba95374abb9dc49bcd884a8f0abb8519afb1",
+                "path": "src/Controller/Controller.php",
+                "start_line": 9,
+                "end_line": 9,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+            },
+            {
+                "id": "ev-8176a8c489af5f493634610ae5fa0c618802175ee4c5b72ede56aef35ad72e77",
+                "path": "src/Controller/Controller.php",
+                "start_line": 9,
+                "end_line": 9,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+            },
+            {
+                "id": "ev-e20f49aa2e87488e2536fe3254188ee072f05f19dd3e2992cbade27df368bb52",
+                "path": "src/Controller/Controller.php",
+                "start_line": 9,
+                "end_line": 33,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+            },
+            {
+                "id": "ev-45873536ac4ece0bd1b21b6fcf7e7eacfbf566edcdbccdbbd64556814b43f3b0",
+                "path": "src/Controller/Controller.php",
+                "start_line": 12,
+                "end_line": 32,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+            },
+            {
+                "id": "ev-479e5b68b2c8c871a9dcef01a8600739394b0cc7edcd69e64ee5a2820b7beebe",
+                "path": "src/Controller/Controller.php",
+                "start_line": 12,
+                "end_line": 12,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+            },
+            {
+                "id": "ev-c296a8cda8b777f78a3043da1aa82cfcd2eaf6cda347def1360c78de85c114f3",
+                "path": "src/Controller/Controller.php",
+                "start_line": 12,
+                "end_line": 12,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+            },
+            {
+                "id": "ev-548762f4eb401d954d7033868f53dbde81e0c2d8f9d1075cc0be40bad1522b1c",
+                "path": "src/Controller/Controller.php",
+                "start_line": 15,
+                "end_line": 17,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+            },
+            {
+                "id": "ev-38f367a1ab7be5c54c6b7698d6770ec661bb9c2269b95b3c92726a9c0a68a411",
+                "path": "src/Controller/Controller.php",
+                "start_line": 31,
+                "end_line": 31,
+                "sha256": "7de4481e95311cc0a8dac22b8d272eccf5f31557d056c621a3de223116155f58"
+            },
+            {
+                "id": "ev-f8a6ab25992550e28353e6dda14cd2159c6ebdcfcf951b1a618228e1e3d33daf",
+                "path": "src/Data/RecordDefinition.php",
+                "start_line": 5,
+                "end_line": 22,
+                "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88"
+            },
+            {
+                "id": "ev-71bf91996b261fe8ad727ddc458a24db3d89ebe7e295d40d0e330ba1cd32220a",
+                "path": "src/Data/RecordDefinition.php",
+                "start_line": 7,
+                "end_line": 7,
+                "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88"
+            },
+            {
+                "id": "ev-7fa134e153166756a750b7db99d712f7e425affbe76469561004ee3a7d59785f",
+                "path": "src/Data/RecordDefinition.php",
+                "start_line": 8,
+                "end_line": 8,
+                "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88"
+            },
+            {
+                "id": "ev-c6a9d9ac911b35d37957bef29423801c0dc5540efcd364cac8d5dcfb4106eef4",
+                "path": "src/Data/RecordDefinition.php",
+                "start_line": 9,
+                "end_line": 9,
+                "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88"
+            },
+            {
+                "id": "ev-bdd91ac6274e296c319fdd460b51b2fb392e74c1d4b5b8e2f8ae76d4476f586e",
+                "path": "src/Data/RecordDefinition.php",
+                "start_line": 11,
+                "end_line": 22,
+                "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88"
+            },
+            {
+                "id": "ev-c36516a8d6859dcaff37ee5fb3a6e6149e79081daf5cbe45afdea90979861618",
+                "path": "src/Data/RecordDefinition.php",
+                "start_line": 11,
+                "end_line": 11,
+                "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88"
+            },
+            {
+                "id": "ev-c8985cfe791049cb2bb046aedb29ac2ed3e5a5dc06d515a5da3aef4199bc2c5a",
+                "path": "src/Data/RecordDefinition.php",
+                "start_line": 11,
+                "end_line": 22,
+                "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88"
+            },
+            {
+                "id": "ev-823007bf5913166119e5839817575c2be2089cd49818cc54f793eb87db073227",
+                "path": "src/Data/RecordDefinition.php",
+                "start_line": 13,
+                "end_line": 16,
+                "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88"
+            },
+            {
+                "id": "ev-7604d7c49709f539691ed3ca85cb8c8bf8b5d98f2b27ecff9eb2ae41dc60553d",
+                "path": "src/Data/RecordDefinition.php",
+                "start_line": 18,
+                "end_line": 21,
+                "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88"
+            },
+            {
+                "id": "ev-b9820c81840c84011474730bc09fef4f8ebb36ef278484f73c19d2b6167f582a",
+                "path": "src/Data/RecordDefinition.php",
+                "start_line": 20,
+                "end_line": 20,
+                "sha256": "6771db1418bfab23d6334a3dd8df2ad0c152ff1e57e7741540404ae23decaf88"
+            },
+            {
+                "id": "ev-6ff8c0a6c11b1091e703622dd46045a7021950cf1ffc7378862a75a50c9d0e4f",
+                "path": "src/Data/RecordExtension.php",
+                "start_line": 5,
+                "end_line": 15,
+                "sha256": "f95280ef24afb238f5c0cb36c9a821bc83ad148ab2f9812e435e1cc089dbc22b"
+            },
+            {
+                "id": "ev-27cd7b008904af1fd9e4495f2b455befb625658820952e2543f872cadb4ed60a",
+                "path": "src/Data/RecordExtension.php",
+                "start_line": 7,
+                "end_line": 7,
+                "sha256": "f95280ef24afb238f5c0cb36c9a821bc83ad148ab2f9812e435e1cc089dbc22b"
+            },
+            {
+                "id": "ev-0d7e2d9901356cb58092731421ee606197e6c203464cc7fe6f98ffdd7d6914e4",
+                "path": "src/Data/RecordExtension.php",
+                "start_line": 9,
+                "end_line": 15,
+                "sha256": "f95280ef24afb238f5c0cb36c9a821bc83ad148ab2f9812e435e1cc089dbc22b"
+            },
+            {
+                "id": "ev-5bccd373f54d6f9a47b1769d8b990a5f042347391f5b977fc403f6bd88177a1c",
+                "path": "src/Data/RecordExtension.php",
+                "start_line": 9,
+                "end_line": 15,
+                "sha256": "f95280ef24afb238f5c0cb36c9a821bc83ad148ab2f9812e435e1cc089dbc22b"
+            },
+            {
+                "id": "ev-6ea9991d767a312f80e9aef3b18dd895907d072bbcc52dc47c10589d70fbe8a4",
+                "path": "src/Data/RecordExtension.php",
+                "start_line": 9,
+                "end_line": 9,
+                "sha256": "f95280ef24afb238f5c0cb36c9a821bc83ad148ab2f9812e435e1cc089dbc22b"
+            },
+            {
+                "id": "ev-97ec972d125e0ff7fcf7b3cf5d1b93098313f407595dffe5db1df0692cee473c",
+                "path": "src/Data/RecordExtension.php",
+                "start_line": 11,
+                "end_line": 14,
+                "sha256": "f95280ef24afb238f5c0cb36c9a821bc83ad148ab2f9812e435e1cc089dbc22b"
+            },
+            {
+                "id": "ev-142f81860be3b0c53fed765f5978e646e2c4001e32110f019ba8dd2af8fa248a",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 5,
+                "end_line": 29,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-cad7b19c3bdb6460dd85ab4e89a1cae4f1d9c868fec128f6d1d5878f9304bf0f",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 7,
+                "end_line": 7,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-1146d7f6ae3dc7e2de43ce423c9c78ee9a09c72eb8521de6e83204ebffa81d72",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 8,
+                "end_line": 8,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-20caadd95b58db1728cdfccb77f0f04108753709ccb929c83b01213061e16c41",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 10,
+                "end_line": 29,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-566409c24b7017f547374397703379a1bb51f6673478872128c9cfcffecc1199",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 10,
+                "end_line": 10,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-f55e1288dcd039c94e0a5daa6bd6ee23572516a0f46f3821415bb17484192446",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 10,
+                "end_line": 29,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-c52911bce257bde1c030f013a41bd7fb2b126c73e866191f45da1e7a5e867786",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 12,
+                "end_line": 14,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-8c6ea6bff7a369c72a9272b165c1d145a9e8bf883d4431e12282c4e28a6d685e",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 16,
+                "end_line": 19,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-ade120787c276d2dbd71ddbf8e0d4278d325a2720c6643b29704afa8c1867f28",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 21,
+                "end_line": 24,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-27eff4fb2bebd549369492d1de7a06a2b0eb78273c01cf1f52c5042e6c3d0b15",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 23,
+                "end_line": 23,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-774cd0c0f1be0fe253a8dc22f2e6534e7f8dfd211a5944eded22279728b723c0",
+                "path": "src/Migration/Migration1700000000.php",
+                "start_line": 26,
+                "end_line": 28,
+                "sha256": "a76252967abb5e4a6e28fe9dae12578c842375aac9be3c2331e3a922d52a91dd"
+            },
+            {
+                "id": "ev-97c321c4094e9e8a9083425d8410d48393d0ed8e8e45603e3b42fc877a780fd3",
+                "path": "src/Resources/config/routes.xml",
+                "start_line": 1,
+                "end_line": 8,
+                "sha256": "841fdca767857e4ec6ec64a1f70996f6c17349229107e32517a8cb831314e0d3"
+            },
+            {
+                "id": "ev-b89763425e55585af6e0727ed441b216e9aa2239d90a06f7d3f0c14ac1f50e84",
+                "path": "src/Resources/config/routes.xml",
+                "start_line": 1,
+                "end_line": 8,
+                "sha256": "841fdca767857e4ec6ec64a1f70996f6c17349229107e32517a8cb831314e0d3"
+            },
+            {
+                "id": "ev-ae6239a91e42d29007250852eafea9bad7802c50b4a4e9e74d30190d2d0a069e",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 4,
+                "end_line": 4,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-460c8511491f64e3a3fad3f22c5a034322685bdaf8fb27882773a8a7ec6f3fef",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 5,
+                "end_line": 6,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-abff9da6d0b37e438cb3800e7651b956d2a6db4518f98bce32232ca8c5dbec82",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 6,
+                "end_line": 6,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-af28067b9a431a39f280c7ed05e4672192b7b46f71490397b3a7b65b273a6ea8",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 8,
+                "end_line": 9,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-7240174f21d161f9ee8d1af9d4cb3191603dd5e4f037d4ed755ef77d06059255",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 9,
+                "end_line": 9,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-bc6d3ea9f62f0f3bcae2659a50bb3214c5b2d9475f9283b40b9be7d2bdb39207",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 11,
+                "end_line": 12,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-b0ebec8199e3b3f5c92d3f61116b7a74c99db04b1d45b4d54672c1e5fa94aa86",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 12,
+                "end_line": 12,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-3dbfac2a20149a43ee8465aa56a1b038e672ecd2eba3d9b46868f21d57ce9abd",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 14,
+                "end_line": 15,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-04a8c30e47c9e1ce3bec2d49bcb3e2847b0ea0c7cb106fdd4dac0bac9aef8bc1",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 15,
+                "end_line": 15,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-72d0699fb1fec577b04638d22e7e434cb0bb7cf1d1739597f3fad3433d055cbe",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 17,
+                "end_line": 18,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-a6bef2aaaf682a064d5e5a95005173b0d319c3b6671a88dcc28a40cd021190f6",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 18,
+                "end_line": 18,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-b81be6bb4e36de3eb13e750f201b74ab5f64a9c9431d1344b5c9b53dfaba918b",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 20,
+                "end_line": 21,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-3e78d1540a75a83612213728f94d4bf13f72a405e7d50a5dabe21f78f4315448",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 21,
+                "end_line": 21,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-1f6cf39d54a5679acead8db19dbf37eb5fc974a3e44751eff22869696b066edd",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 23,
+                "end_line": 23,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-5fa20a129cb630600328314d7de848a111bee78ececfa66952e16c58bcc0d1c6",
+                "path": "src/Resources/config/services.xml",
+                "start_line": 24,
+                "end_line": 24,
+                "sha256": "a8dc816c3522ad8f845c6dae7da0a2c445fda8071b50858764330c5ccf1b67ca"
+            },
+            {
+                "id": "ev-d9c9e57230d85a4c1dac9291cf366b9077879a2cd81d5833f95a859276500fad",
+                "path": "src/Scheduled/RebuildTask.php",
+                "start_line": 5,
+                "end_line": 20,
+                "sha256": "ef04932225de698032e4ab57c13fe74ed0bcb6569c8402df91cca6109c9217e4"
+            },
+            {
+                "id": "ev-5f937715278d7aa06a973c8483dc06629c6705265fde72237b09bbb593e18d23",
+                "path": "src/Scheduled/RebuildTask.php",
+                "start_line": 7,
+                "end_line": 7,
+                "sha256": "ef04932225de698032e4ab57c13fe74ed0bcb6569c8402df91cca6109c9217e4"
+            },
+            {
+                "id": "ev-0ebfecf8002eb94f942468db594c933ca441158d7038c5ebe7cb9dcf99348ce8",
+                "path": "src/Scheduled/RebuildTask.php",
+                "start_line": 9,
+                "end_line": 9,
+                "sha256": "ef04932225de698032e4ab57c13fe74ed0bcb6569c8402df91cca6109c9217e4"
+            },
+            {
+                "id": "ev-362a731992b0ec2a06926029b272c4964e10bec88c8aee21ae467e142bb3f622",
+                "path": "src/Scheduled/RebuildTask.php",
+                "start_line": 9,
+                "end_line": 20,
+                "sha256": "ef04932225de698032e4ab57c13fe74ed0bcb6569c8402df91cca6109c9217e4"
+            },
+            {
+                "id": "ev-bb4bd3ba443f541177eb13de041dae1332d97f20e600cc226cfd03d2a7d3a11a",
+                "path": "src/Scheduled/RebuildTask.php",
+                "start_line": 9,
+                "end_line": 20,
+                "sha256": "ef04932225de698032e4ab57c13fe74ed0bcb6569c8402df91cca6109c9217e4"
+            },
+            {
+                "id": "ev-8c870312f3bf9b66b9ad16a2fa6799190358c8a26d82e24e0ec020f591158ab0",
+                "path": "src/Scheduled/RebuildTask.php",
+                "start_line": 11,
+                "end_line": 14,
+                "sha256": "ef04932225de698032e4ab57c13fe74ed0bcb6569c8402df91cca6109c9217e4"
+            },
+            {
+                "id": "ev-ae7f314babc560683da0f1a8a58f6cecb930680e2d26b3901e308fad85b3ced2",
+                "path": "src/Scheduled/RebuildTask.php",
+                "start_line": 16,
+                "end_line": 19,
+                "sha256": "ef04932225de698032e4ab57c13fe74ed0bcb6569c8402df91cca6109c9217e4"
+            },
+            {
+                "id": "ev-bbde2b2da78785c277d6652eba2c1379c5bbe6eaeed3a9840b07ea8b5f44b783",
+                "path": "src/Scheduled/RebuildTaskHandler.php",
+                "start_line": 5,
+                "end_line": 16,
+                "sha256": "89c1ba2bb6d133d6b0aaccdd12227b39ff69014ce3bc73810bbc4b22aeb32486"
+            },
+            {
+                "id": "ev-1fafddaccb58c74ff3f4f96261e2b1e4c750098c5f7ef65dc573b6c33c5c5322",
+                "path": "src/Scheduled/RebuildTaskHandler.php",
+                "start_line": 7,
+                "end_line": 7,
+                "sha256": "89c1ba2bb6d133d6b0aaccdd12227b39ff69014ce3bc73810bbc4b22aeb32486"
+            },
+            {
+                "id": "ev-d5342af262f9b9988dfd458731193fb10664587d37774799b542bb03d36ffebf",
+                "path": "src/Scheduled/RebuildTaskHandler.php",
+                "start_line": 8,
+                "end_line": 8,
+                "sha256": "89c1ba2bb6d133d6b0aaccdd12227b39ff69014ce3bc73810bbc4b22aeb32486"
+            },
+            {
+                "id": "ev-c927910d2901eb8d8b23a35b145b33c5637493e9c3527c167b5fd5b71b6348de",
+                "path": "src/Scheduled/RebuildTaskHandler.php",
+                "start_line": 10,
+                "end_line": 16,
+                "sha256": "89c1ba2bb6d133d6b0aaccdd12227b39ff69014ce3bc73810bbc4b22aeb32486"
+            },
+            {
+                "id": "ev-cefb7f3ccb3b0e0c8d849d7f3a26d65314d1ad7cf87f543b6ec6b906561739fe",
+                "path": "src/Scheduled/RebuildTaskHandler.php",
+                "start_line": 10,
+                "end_line": 16,
+                "sha256": "89c1ba2bb6d133d6b0aaccdd12227b39ff69014ce3bc73810bbc4b22aeb32486"
+            },
+            {
+                "id": "ev-e266eb3c408784ad08f03102a76032dfd7dbc34f1983b86dfd260a1d65c5350a",
+                "path": "src/Scheduled/RebuildTaskHandler.php",
+                "start_line": 10,
+                "end_line": 10,
+                "sha256": "89c1ba2bb6d133d6b0aaccdd12227b39ff69014ce3bc73810bbc4b22aeb32486"
+            },
+            {
+                "id": "ev-7bdf3e96269af4fb4d137c01c2bbc0b87afb5ef51205f1dfd6a971ecc625f2a5",
+                "path": "src/Scheduled/RebuildTaskHandler.php",
+                "start_line": 11,
+                "end_line": 11,
+                "sha256": "89c1ba2bb6d133d6b0aaccdd12227b39ff69014ce3bc73810bbc4b22aeb32486"
+            },
+            {
+                "id": "ev-519d6d1b092d99b60175933ed2af17c5cefd18f2812ad620f010f81ce70b0613",
+                "path": "src/Scheduled/RebuildTaskHandler.php",
+                "start_line": 13,
+                "end_line": 15,
+                "sha256": "89c1ba2bb6d133d6b0aaccdd12227b39ff69014ce3bc73810bbc4b22aeb32486"
+            },
+            {
+                "id": "ev-2040b3a79528197b122142a1593dcf040c461548d633fbe698b26665bc7eaa28",
+                "path": "src/Subscriber/ConfigurationReader.php",
+                "start_line": 5,
+                "end_line": 19,
+                "sha256": "fb18225e4a28f3135afeec41e96eb55eda40ce8eeb782b126155cd3662642fd4"
+            },
+            {
+                "id": "ev-7099ac8ed43e205504da97cf33c75a31644860ba17d571dac08d016ed26ccfb1",
+                "path": "src/Subscriber/ConfigurationReader.php",
+                "start_line": 7,
+                "end_line": 7,
+                "sha256": "fb18225e4a28f3135afeec41e96eb55eda40ce8eeb782b126155cd3662642fd4"
+            },
+            {
+                "id": "ev-ef5142a5584660b54768794b987b01b673c2afb820f1e103cfa73d61cf691da6",
+                "path": "src/Subscriber/ConfigurationReader.php",
+                "start_line": 9,
+                "end_line": 19,
+                "sha256": "fb18225e4a28f3135afeec41e96eb55eda40ce8eeb782b126155cd3662642fd4"
+            },
+            {
+                "id": "ev-75cd5d2183ec259172a25cd32160cf4961bb1b4078b6ff9a6d86165e61dbd4e8",
+                "path": "src/Subscriber/ConfigurationReader.php",
+                "start_line": 11,
+                "end_line": 13,
+                "sha256": "fb18225e4a28f3135afeec41e96eb55eda40ce8eeb782b126155cd3662642fd4"
+            },
+            {
+                "id": "ev-9eb4b5a4cbbbad04c33b8e87cc41f1c9d14031e9277a073fa4fea8b535917e1e",
+                "path": "src/Subscriber/ConfigurationReader.php",
+                "start_line": 15,
+                "end_line": 18,
+                "sha256": "fb18225e4a28f3135afeec41e96eb55eda40ce8eeb782b126155cd3662642fd4"
+            },
+            {
+                "id": "ev-200861b56c7f51781a4472bab06aa445896b5aa790344fc4de7d96aa71252918",
+                "path": "src/Subscriber/ConfigurationReader.php",
+                "start_line": 17,
+                "end_line": 17,
+                "sha256": "fb18225e4a28f3135afeec41e96eb55eda40ce8eeb782b126155cd3662642fd4"
+            },
+            {
+                "id": "ev-5e32cef989fca34a4b71c7a9d981c27f8fe6cac80739a2358ed08f39764054fc",
+                "path": "src/Subscriber/ConfigurationReader.php",
+                "start_line": 17,
+                "end_line": 17,
+                "sha256": "fb18225e4a28f3135afeec41e96eb55eda40ce8eeb782b126155cd3662642fd4"
+            },
+            {
+                "id": "ev-65e06c228d77477f54e5359ab4ae46cebbd6588070329850f112614ec9637725",
+                "path": "src/Subscriber/FixtureSubscriber.php",
+                "start_line": 5,
+                "end_line": 19,
+                "sha256": "c0ad0a4d08780194b5d8d83539b5553b8f1533b7bb4b6b9a137e2c6dff0c848e"
+            },
+            {
+                "id": "ev-0c587dc7cbb4b5128440092621f707ee3957a9975473203cbf847b7127795f6f",
+                "path": "src/Subscriber/FixtureSubscriber.php",
+                "start_line": 7,
+                "end_line": 7,
+                "sha256": "c0ad0a4d08780194b5d8d83539b5553b8f1533b7bb4b6b9a137e2c6dff0c848e"
+            },
+            {
+                "id": "ev-2e8a781078a75b5598c1698a9a2cf3d7e5c764cd575a973392e3984a38025486",
+                "path": "src/Subscriber/FixtureSubscriber.php",
+                "start_line": 9,
+                "end_line": 9,
+                "sha256": "c0ad0a4d08780194b5d8d83539b5553b8f1533b7bb4b6b9a137e2c6dff0c848e"
+            },
+            {
+                "id": "ev-985057f34eaa735b2bdb5a2098a533f019d101c3c7490d3328f9843cdf1f8ae3",
+                "path": "src/Subscriber/FixtureSubscriber.php",
+                "start_line": 9,
+                "end_line": 19,
+                "sha256": "c0ad0a4d08780194b5d8d83539b5553b8f1533b7bb4b6b9a137e2c6dff0c848e"
+            },
+            {
+                "id": "ev-ea54aff47aa2a53f7edc73bc1e1e922d7a5b2c4a18ff1eab7665c0dce7af3428",
+                "path": "src/Subscriber/FixtureSubscriber.php",
+                "start_line": 9,
+                "end_line": 19,
+                "sha256": "c0ad0a4d08780194b5d8d83539b5553b8f1533b7bb4b6b9a137e2c6dff0c848e"
+            },
+            {
+                "id": "ev-a70d63684f6e551fb49119cee56a8cb48bb8d4ad1017020181805aef58761db1",
+                "path": "src/Subscriber/FixtureSubscriber.php",
+                "start_line": 11,
+                "end_line": 14,
+                "sha256": "c0ad0a4d08780194b5d8d83539b5553b8f1533b7bb4b6b9a137e2c6dff0c848e"
+            },
+            {
+                "id": "ev-c35386e66bdb7a940a8666fd37dc985f9f5ea170d938950c78bdb70e887c11e3",
+                "path": "src/Subscriber/FixtureSubscriber.php",
+                "start_line": 13,
+                "end_line": 13,
+                "sha256": "c0ad0a4d08780194b5d8d83539b5553b8f1533b7bb4b6b9a137e2c6dff0c848e"
+            },
+            {
+                "id": "ev-624e16b467cc8dacbee459335e013279385bae94b82cfb2af5e9d64332bb6d98",
+                "path": "src/Subscriber/FixtureSubscriber.php",
+                "start_line": 16,
+                "end_line": 18,
+                "sha256": "c0ad0a4d08780194b5d8d83539b5553b8f1533b7bb4b6b9a137e2c6dff0c848e"
+            },
+            {
+                "id": "ev-cfca94557d2b3d14b50ceba5cc3bcc7ae186358b6a5e3741674be4a931b8e541",
+                "path": "src/SyntheticIntegration.php",
+                "start_line": 5,
+                "end_line": 16,
+                "sha256": "fbfe69ddb4d3290979e8a13700aa2ed3d3368c237f147b5b54b5131feb8eaaa4"
+            },
+            {
+                "id": "ev-4e61f81e218c1c45c1e4e557d70fc36b52045603aea6b48c160293c8d51f7d78",
+                "path": "src/SyntheticIntegration.php",
+                "start_line": 7,
+                "end_line": 7,
+                "sha256": "fbfe69ddb4d3290979e8a13700aa2ed3d3368c237f147b5b54b5131feb8eaaa4"
+            },
+            {
+                "id": "ev-74cb47af072ec5cb3ad70202c1a330370fedafdec5af14da521f30f6c04e35aa",
+                "path": "src/SyntheticIntegration.php",
+                "start_line": 8,
+                "end_line": 8,
+                "sha256": "fbfe69ddb4d3290979e8a13700aa2ed3d3368c237f147b5b54b5131feb8eaaa4"
+            },
+            {
+                "id": "ev-0e497225d9d7a342364108eb5886170868f0166225fd93aa3b2482c1214299bc",
+                "path": "src/SyntheticIntegration.php",
+                "start_line": 10,
+                "end_line": 16,
+                "sha256": "fbfe69ddb4d3290979e8a13700aa2ed3d3368c237f147b5b54b5131feb8eaaa4"
+            },
+            {
+                "id": "ev-723b1a521bf1bfe0b69ae13eed70ea3ffba40b9ccb5ce0f344f89c6de3afac3c",
+                "path": "src/SyntheticIntegration.php",
+                "start_line": 10,
+                "end_line": 16,
+                "sha256": "fbfe69ddb4d3290979e8a13700aa2ed3d3368c237f147b5b54b5131feb8eaaa4"
+            },
+            {
+                "id": "ev-f11ae532eecbb62d8db724e090f871ff36d57673fae6bcdff504e77788ccdbfd",
+                "path": "src/SyntheticIntegration.php",
+                "start_line": 10,
+                "end_line": 10,
+                "sha256": "fbfe69ddb4d3290979e8a13700aa2ed3d3368c237f147b5b54b5131feb8eaaa4"
+            },
+            {
+                "id": "ev-217c1b68b4cf91e08399f09c8a23541bd5cf13bd088f246ae916de3412e3d8a5",
+                "path": "src/SyntheticIntegration.php",
+                "start_line": 12,
+                "end_line": 15,
+                "sha256": "fbfe69ddb4d3290979e8a13700aa2ed3d3368c237f147b5b54b5131feb8eaaa4"
+            },
+            {
+                "id": "ev-9e8b6591e3a1e6708bd5cdb796331392d7b6800734f0679724c391dfdb10c1e2",
+                "path": "src/SyntheticIntegration.php",
+                "start_line": 12,
+                "end_line": 15,
+                "sha256": "fbfe69ddb4d3290979e8a13700aa2ed3d3368c237f147b5b54b5131feb8eaaa4"
+            },
+            {
+                "id": "ev-839b791d5ea0fb7f2001ab0ec31e2dba77e26850f631b16452b7e6fe5563afbd",
+                "path": "src/SyntheticIntegration.php",
+                "start_line": 14,
+                "end_line": 14,
+                "sha256": "fbfe69ddb4d3290979e8a13700aa2ed3d3368c237f147b5b54b5131feb8eaaa4"
+            }
+        ],
+        "facts": [
+            {
+                "id": "fact-01a69febccd3feb4dd0ae35f45768fdff40e29567ef438e8571d1fba4ef5c938",
+                "kind": "EVENT_SUBSCRIBER_IMPLEMENTATION",
+                "name": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-ea54aff47aa2a53f7edc73bc1e1e922d7a5b2c4a18ff1eab7665c0dce7af3428",
+                "details": {
+                    "interface": "Symfony\\Component\\EventDispatcher\\EventSubscriberInterface"
+                }
+            },
+            {
+                "id": "fact-01dc92e4abe164f6a79cdf8ef0c75cb42dbd2736bf8c3f02e6c1bc352bdf6bd7",
+                "kind": "IMPORT_CLASS",
+                "name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityExtension",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-27cd7b008904af1fd9e4495f2b455befb625658820952e2543f872cadb4ed60a",
+                "details": {
+                    "original_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityExtension",
+                    "resolved_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityExtension",
+                    "alias": "EntityExtension",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-05ee01137125727c6c9d018f755f104949022f9fdb3adf16a75e082cc77605b9",
+                "kind": "METHOD",
+                "name": "configuredValue",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-9eb4b5a4cbbbad04c33b8e87cc41f1c9d14031e9277a073fa4fea8b535917e1e",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader"
+                }
+            },
+            {
+                "id": "fact-0a95eca4f0d0566960c2a67107115f290a99bc5205a582fc5885ea62d40a2f86",
+                "kind": "COMPOSER_PACKAGE_NAME",
+                "name": "fixture/synthetic-integration",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-f7d29a2af0328c2e079c4cc99d94b8242f5e7aeb9e4ed614515c187290c59bd4",
+                "details": {}
+            },
+            {
+                "id": "fact-0c50763266ffc0ba8ffe2c9aac6fd3b819425d260bca90cd0150401f2cb59651",
+                "kind": "ROUTE_DECLARATION",
+                "name": "fixture.synthetic.xml",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-97c321c4094e9e8a9083425d8410d48393d0ed8e8e45603e3b42fc877a780fd3",
+                "details": {
+                    "controller": "Fixture\\SyntheticIntegration\\Controller",
+                    "method": "show",
+                    "path": "/fixture/synthetic",
+                    "methods": [
+                        "GET"
+                    ],
+                    "scope": [
+                        "store-api"
+                    ]
+                }
+            },
+            {
+                "id": "fact-0ca59cdfd1b950ca89d85f4267add6016961086886a8434b1cf695f1d5b3a42f",
+                "kind": "INHERITANCE",
+                "name": "Symfony\\Component\\Console\\Command\\Command",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-070ce91565ef6d3a917dd8284ebf8c0c38b699757db3d40c40400a7edf0a782b",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\CommandFixture",
+                    "relation": "extends",
+                    "original_name": "Command",
+                    "resolved_name": "Symfony\\Component\\Console\\Command\\Command",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-0f0c7f19522172f05251118f29ebad52b4355d4d013cddc352627350be473d60",
+                "kind": "CLASS",
+                "name": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-0d7e2d9901356cb58092731421ee606197e6c203464cc7fe6f98ffdd7d6914e4",
+                "details": {
+                    "original_name": "RecordExtension",
+                    "resolved_name": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-1a99ecb35756d9f03f89642fb797be5c5a1cf7dbce91d9bd420daa0ebf3b640a",
+                "kind": "EVENT_SUBSCRIPTION_DECLARATION",
+                "name": "fixture.synthetic.event",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-c35386e66bdb7a940a8666fd37dc985f9f5ea170d938950c78bdb70e887c11e3",
+                "details": {
+                    "handler": "onFixtureEvent",
+                    "priority": null
+                }
+            },
+            {
+                "id": "fact-1e1113b1cfa5a40f9dee8f68347103db9195a1cd95380e320f571c69c6f4f9d1",
+                "kind": "CLASS",
+                "name": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-362a731992b0ec2a06926029b272c4964e10bec88c8aee21ae467e142bb3f622",
+                "details": {
+                    "original_name": "RebuildTask",
+                    "resolved_name": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-226e2ac337725a889a47c1eadb84c647e2f33e9e97de539d3ca5e64b6f6f9a2f",
+                "kind": "COMPOSER_DEPENDENCY",
+                "name": "shopware/core ^6.6 || ^6.7",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-cb35df2dddf8282dd95f071f2303771021854b396ed84ad704ecbf604cc89978",
+                "details": {}
+            },
+            {
+                "id": "fact-227541894f3be9389f82347f5f2e896f00533504bf992fcc8df45487882e4436",
+                "kind": "METHOD",
+                "name": "getSubscribedEvents",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-a70d63684f6e551fb49119cee56a8cb48bb8d4ad1017020181805aef58761db1",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber"
+                }
+            },
+            {
+                "id": "fact-25aaf21d93e6ac2f261b1a309b921ef88c2bafff55f840e7d8140d6d5eff741f",
+                "kind": "ROUTE_IMPORT_DECLARATION",
+                "name": "../Controller/*.php",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-b89763425e55585af6e0727ed441b216e9aa2239d90a06f7d3f0c14ac1f50e84",
+                "details": {
+                    "type": "attribute"
+                }
+            },
+            {
+                "id": "fact-280ab550051b6a4e948cb9c725050e7a921a9c7d408cd90b80a670810c67eed9",
+                "kind": "IMPORT_CLASS",
+                "name": "Symfony\\Component\\Messenger\\Attribute\\AsMessageHandler",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-1fafddaccb58c74ff3f4f96261e2b1e4c750098c5f7ef65dc573b6c33c5c5322",
+                "details": {
+                    "original_name": "Symfony\\Component\\Messenger\\Attribute\\AsMessageHandler",
+                    "resolved_name": "Symfony\\Component\\Messenger\\Attribute\\AsMessageHandler",
+                    "alias": "AsMessageHandler",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-2bce75e963beb7a4e33facbdb460f9cc72988dfddb99957ce7491c160fddd6d1",
+                "kind": "SERVICE_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-bc6d3ea9f62f0f3bcae2659a50bb3214c5b2d9475f9283b40b9be7d2bdb39207",
+                "details": {
+                    "service_kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                    "abstract": false
+                }
+            },
+            {
+                "id": "fact-2de4558ddc2323294709122ead540d1f8ab9ce9d32a2c176c072fa3461feccb6",
+                "kind": "IMPORT_CLASS",
+                "name": "Doctrine\\DBAL\\Connection",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-cad7b19c3bdb6460dd85ab4e89a1cae4f1d9c868fec128f6d1d5878f9304bf0f",
+                "details": {
+                    "original_name": "Doctrine\\DBAL\\Connection",
+                    "resolved_name": "Doctrine\\DBAL\\Connection",
+                    "alias": "Connection",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-2f52c36e6c4b34a32fac8648df0c52e76d80eb61cf726c89ed8c4e0abc0cf53c",
+                "kind": "ATTRIBUTE",
+                "name": "Symfony\\Component\\Console\\Attribute\\AsCommand",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-74e97d617b555597fec373cdf1eb93ba3de55624afde0777b5478da4743a2776",
+                "details": {
+                    "owner_kind": "CLASS",
+                    "owner": "Fixture\\SyntheticIntegration\\CommandFixture",
+                    "original_name": "AsCommand",
+                    "resolved_name": "Symfony\\Component\\Console\\Attribute\\AsCommand",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-31d26bcd232662ddba79d3613622924a42bc0e2b49a97332cc8162c92a709fef",
+                "kind": "ROUTE_DECLARATION",
+                "name": "fixture.synthetic.item",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-479e5b68b2c8c871a9dcef01a8600739394b0cc7edcd69e64ee5a2820b7beebe",
+                "details": {
+                    "controller": "Fixture\\SyntheticIntegration\\Controller",
+                    "method": "show",
+                    "name": "fixture.synthetic.item",
+                    "path": "/item",
+                    "methods": [
+                        "GET"
+                    ],
+                    "scope": [
+                        "store-api"
+                    ]
+                }
+            },
+            {
+                "id": "fact-321b4171265f41e0b8eddf7b07a6611866b1175e88a8fc7a4b5b87983c47588a",
+                "kind": "METHOD",
+                "name": "getDefaultInterval",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-ae7f314babc560683da0f1a8a58f6cecb930680e2d26b3901e308fad85b3ced2",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask"
+                }
+            },
+            {
+                "id": "fact-34325fc967d29570f00fe20898ddaff35cf070bcfbed1cfb874f45f2e4fb8577",
+                "kind": "ATTRIBUTE",
+                "name": "Symfony\\Component\\Messenger\\Attribute\\AsMessageHandler",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-e266eb3c408784ad08f03102a76032dfd7dbc34f1983b86dfd260a1d65c5350a",
+                "details": {
+                    "owner_kind": "CLASS",
+                    "owner": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                    "original_name": "AsMessageHandler",
+                    "resolved_name": "Symfony\\Component\\Messenger\\Attribute\\AsMessageHandler",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-37833f1f83652b95d8671a8b3d40af1cb902a099731f11611111f1aa8c8577be",
+                "kind": "METHOD_CALL",
+                "name": "search",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-38f367a1ab7be5c54c6b7698d6770ec661bb9c2269b95b3c92726a9c0a68a411",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-39141e2b07d8238a665335221a6945a5987f409f21af9438a1d1bd4d738d5620",
+                "kind": "PLATFORM_INDICATOR",
+                "name": "COMPOSER_PLUGIN_CLASS",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-1ef4291710a5e4d5846b748571fe60b85d08158950d09defbedc54bc72f6c769",
+                "details": {}
+            },
+            {
+                "id": "fact-3aa60ca34973db70d18fb594fb209e17aec278e76c202624280989e88028e537",
+                "kind": "IMPORT_CLASS",
+                "name": "Symfony\\Component\\Console\\Command\\Command",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-df3c136de3bc9eef52c803da7c581bd92679129692ad530a35a7bc073aca4f4c",
+                "details": {
+                    "original_name": "Symfony\\Component\\Console\\Command\\Command",
+                    "resolved_name": "Symfony\\Component\\Console\\Command\\Command",
+                    "alias": "Command",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-3c8393738aca4bfda2f794aa960094d143fba15040b62bd96b4bd4b60898057d",
+                "kind": "PLUGIN_LIFECYCLE_OVERRIDE",
+                "name": "install",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-217c1b68b4cf91e08399f09c8a23541bd5cf13bd088f246ae916de3412e3d8a5",
+                "details": {
+                    "class": "Fixture\\SyntheticIntegration\\SyntheticIntegration",
+                    "visible_calls": [
+                        "activate"
+                    ]
+                }
+            },
+            {
+                "id": "fact-47e3017fcc2ada07ab0ebcd8e1792fc444fc2cd01433f5433891a603776cbbac",
+                "kind": "SERVICE_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-72d0699fb1fec577b04638d22e7e434cb0bb7cf1d1739597f3fad3433d055cbe",
+                "details": {
+                    "service_kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                    "abstract": false
+                }
+            },
+            {
+                "id": "fact-4d7665d897e450a9fc472b192c56e5bcd78df794abe7ecb5c4e9b4061481a621",
+                "kind": "METHOD",
+                "name": "updateDestructive",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-774cd0c0f1be0fe253a8dc22f2e6534e7f8dfd211a5944eded22279728b723c0",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Migration\\Migration1700000000"
+                }
+            },
+            {
+                "id": "fact-51f325f2542b3db83a49c7cd1cfcc63545457ed03c15814b888129cae8bbad72",
+                "kind": "INHERITANCE",
+                "name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityDefinition",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-c36516a8d6859dcaff37ee5fb3a6e6149e79081daf5cbe45afdea90979861618",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                    "relation": "extends",
+                    "original_name": "EntityDefinition",
+                    "resolved_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityDefinition",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-54688f6f36369f198b5951f587d9009b6047f30790b12c1568ed0c71f356e633",
+                "kind": "METHOD_CALL",
+                "name": "get",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-5e32cef989fca34a4b71c7a9d981c27f8fe6cac80739a2358ed08f39764054fc",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-5475d40939ff902460b1542a761e777666311b65b705505cf28cc90de9e42681",
+                "kind": "DAL_ENTITY_DEFINITION",
+                "name": "fixture_synthetic_record",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-bdd91ac6274e296c319fdd460b51b2fb392e74c1d4b5b8e2f8ae76d4476f586e",
+                "details": {
+                    "class": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                    "entity": "fixture_synthetic_record",
+                    "related_definition": null
+                }
+            },
+            {
+                "id": "fact-5608ea521af3e1e15c78ea2ed4d9d9bbe3d0c4d0c09f86b809a701aaa56a6edd",
+                "kind": "NAMESPACE",
+                "name": "Fixture\\SyntheticIntegration\\Data",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-6ff8c0a6c11b1091e703622dd46045a7021950cf1ffc7378862a75a50c9d0e4f",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-5be3fcba21b4540f4c4f91133bb435b871334065ae3110448fa59b017a75b26c",
+                "kind": "SERVICE_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-af28067b9a431a39f280c7ed05e4672192b7b46f71490397b3a7b65b273a6ea8",
+                "details": {
+                    "service_kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                    "abstract": false
+                }
+            },
+            {
+                "id": "fact-5ca7cbb01893008c34a875227b5e1e1f255dde16169ee8a6130807e47944992a",
+                "kind": "IMPORT_CLASS",
+                "name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\Field\\StringField",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-c6a9d9ac911b35d37957bef29423801c0dc5540efcd364cac8d5dcfb4106eef4",
+                "details": {
+                    "original_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\Field\\StringField",
+                    "resolved_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\Field\\StringField",
+                    "alias": "StringField",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-5d2143c08d3a1948b379c8b029f61798b30c4615cbf9433d01ec8aec2aee2dfd",
+                "kind": "NAMESPACE",
+                "name": "Fixture\\SyntheticIntegration\\Scheduled",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-bbde2b2da78785c277d6652eba2c1379c5bbe6eaeed3a9840b07ea8b5f44b783",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-6065decbab4b7e7be21293875c42ff9a992d8083ee8487b1c3318fe0ff4101b2",
+                "kind": "CLASS",
+                "name": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-c8985cfe791049cb2bb046aedb29ac2ed3e5a5dc06d515a5da3aef4199bc2c5a",
+                "details": {
+                    "original_name": "RecordDefinition",
+                    "resolved_name": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-60f4dd7e18d09cd917aa99d7fcc44b1141a672ed9a507e36e0aeb3afa79d4099",
+                "kind": "CLASS",
+                "name": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-cefb7f3ccb3b0e0c8d849d7f3a26d65314d1ad7cf87f543b6ec6b906561739fe",
+                "details": {
+                    "original_name": "RebuildTaskHandler",
+                    "resolved_name": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-6377af18cbebf55cfe1da70e1d022b28cb6b221c5c5e0fae29f38db4b71dd052",
+                "kind": "SERVICE_TAG_DECLARATION",
+                "name": "shopware.entity.definition",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-04a8c30e47c9e1ce3bec2d49bcb3e2847b0ea0c7cb106fdd4dac0bac9aef8bc1",
+                "details": {
+                    "service_id": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                    "attributes": []
+                }
+            },
+            {
+                "id": "fact-660bf6b491fa7ea1cafcf23ba33b63d9a9e71a730e3f6c602fa5c24ff0ad302d",
+                "kind": "INHERITANCE",
+                "name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTask",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-0ebfecf8002eb94f942468db594c933ca441158d7038c5ebe7cb9dcf99348ce8",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                    "relation": "extends",
+                    "original_name": "ScheduledTask",
+                    "resolved_name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTask",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-66d84a02a3c6fce42cc81bb72c73762593b7d6c9fe566053d437a897d0a040ad",
+                "kind": "DAL_ENTITY_EXTENSION",
+                "name": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-5bccd373f54d6f9a47b1769d8b990a5f042347391f5b977fc403f6bd88177a1c",
+                "details": {
+                    "class": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                    "entity": null,
+                    "related_definition": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition"
+                }
+            },
+            {
+                "id": "fact-69599a3b58541a247be924b013a7041896cbad44655942f14a74500c77d2e791",
+                "kind": "METHOD",
+                "name": "install",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-9e8b6591e3a1e6708bd5cdb796331392d7b6800734f0679724c391dfdb10c1e2",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\SyntheticIntegration"
+                }
+            },
+            {
+                "id": "fact-6cd595dd758b33035d5cd9cab7c9f745080a01b31941d2c52d3ce5405f791916",
+                "kind": "SERVICE_TAG_DECLARATION",
+                "name": "kernel.event_subscriber",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-3e78d1540a75a83612213728f94d4bf13f72a405e7d50a5dabe21f78f4315448",
+                "details": {
+                    "service_id": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                    "attributes": []
+                }
+            },
+            {
+                "id": "fact-6dfc87b3587745e8d546182924e287be9b74990accf00ed57c5986cba9af3465",
+                "kind": "IMPLEMENTS",
+                "name": "Symfony\\Component\\EventDispatcher\\EventSubscriberInterface",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-2e8a781078a75b5598c1698a9a2cf3d7e5c764cd575a973392e3984a38025486",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                    "original_name": "EventSubscriberInterface",
+                    "resolved_name": "Symfony\\Component\\EventDispatcher\\EventSubscriberInterface",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-6e0a78b91ed3ec19e15a2b1728b0a3bcc6fdbc7139df0f1f9f481d66d627c422",
+                "kind": "SCHEDULED_TASK_DECLARATION",
+                "name": "fixture.synthetic.rebuild",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-bb4bd3ba443f541177eb13de041dae1332d97f20e600cc226cfd03d2a7d3a11a",
+                "details": {
+                    "class": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                    "interval": 600
+                }
+            },
+            {
+                "id": "fact-6f593622bf5110800fcb62882b246814a062ea8da9e3c39a81d2b2d20c96da6f",
+                "kind": "METHOD_CALL",
+                "name": "executeStatement",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-27eff4fb2bebd549369492d1de7a06a2b0eb78273c01cf1f52c5042e6c3d0b15",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-70604bd624b7564bb4fe348c1658fd1fd4a88ec76058fda81e18d2e5e7947f39",
+                "kind": "SERVICE_TAG_DECLARATION",
+                "name": "messenger.message_handler",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-b0ebec8199e3b3f5c92d3f61116b7a74c99db04b1d45b4d54672c1e5fa94aa86",
+                "details": {
+                    "service_id": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                    "attributes": []
+                }
+            },
+            {
+                "id": "fact-7933bced128e9437a1c7426e9b10b78a68486a28783efafa4a8f7eda43191731",
+                "kind": "PLATFORM_INDICATOR",
+                "name": "SHOPWARE_CORE_DEPENDENCY",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-ff2cb17a69d0f8316aeab232a09d34544ff73226d385b7ddf3cd31dff61af846",
+                "details": {}
+            },
+            {
+                "id": "fact-7bacd096c9624ac94490b11641de44025674f84af28ba1a39b3f2a9056510b61",
+                "kind": "CLASS",
+                "name": "Fixture\\SyntheticIntegration\\Controller",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-e20f49aa2e87488e2536fe3254188ee072f05f19dd3e2992cbade27df368bb52",
+                "details": {
+                    "original_name": "Controller",
+                    "resolved_name": "Fixture\\SyntheticIntegration\\Controller",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-7c4a6ff52c7a34733d8c08bbb40e8968101453efb03fee711c2d0975673a1d3e",
+                "kind": "IMPORT_CLASS",
+                "name": "Shopware\\Core\\Framework\\Plugin\\Context\\InstallContext",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-74cb47af072ec5cb3ad70202c1a330370fedafdec5af14da521f30f6c04e35aa",
+                "details": {
+                    "original_name": "Shopware\\Core\\Framework\\Plugin\\Context\\InstallContext",
+                    "resolved_name": "Shopware\\Core\\Framework\\Plugin\\Context\\InstallContext",
+                    "alias": "InstallContext",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-7cace6e6d30dd85983888cf86c4b3272fbb55f32dc398c35de7917d4f018a290",
+                "kind": "CONDITION",
+                "name": "Stmt_If",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-548762f4eb401d954d7033868f53dbde81e0c2d8f9d1075cc0be40bad1522b1c",
+                "details": {}
+            },
+            {
+                "id": "fact-7e8f8c3533b0e34313a3d317625ec5579ee0062d0166f1e7b8b3e06aed159ca4",
+                "kind": "IMPORT_CLASS",
+                "name": "Shopware\\Core\\System\\SystemConfig\\SystemConfigService",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-7099ac8ed43e205504da97cf33c75a31644860ba17d571dac08d016ed26ccfb1",
+                "details": {
+                    "original_name": "Shopware\\Core\\System\\SystemConfig\\SystemConfigService",
+                    "resolved_name": "Shopware\\Core\\System\\SystemConfig\\SystemConfigService",
+                    "alias": "SystemConfigService",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-802d23bc2cdd580b0442fe2825dccc716e98453a2fb26ed86ed529f5ad19a7bf",
+                "kind": "SCHEDULED_TASK_HANDLER_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-c927910d2901eb8d8b23a35b145b33c5637493e9c3527c167b5fd5b71b6348de",
+                "details": {
+                    "handler_class": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler"
+                }
+            },
+            {
+                "id": "fact-80754a9af0ae5dcbb6e015ec7958e818426dad9d27a7c40c0036ca66d5caf696",
+                "kind": "METHOD",
+                "name": "getCreationTimestamp",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-8c6ea6bff7a369c72a9272b165c1d145a9e8bf883d4431e12282c4e28a6d685e",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Migration\\Migration1700000000"
+                }
+            },
+            {
+                "id": "fact-810aff761bceaf3ea0978ddb4478ab28b3b5b1ea1c697c984cca34324d5dae85",
+                "kind": "IMPORT_CLASS",
+                "name": "Symfony\\Component\\Console\\Input\\InputInterface",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-04fb148633bcb7b24f8106b92710d643d52735d866a61403f823fd08e26fa8a2",
+                "details": {
+                    "original_name": "Symfony\\Component\\Console\\Input\\InputInterface",
+                    "resolved_name": "Symfony\\Component\\Console\\Input\\InputInterface",
+                    "alias": "InputInterface",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-84eaf8b160c42a1180fccba5bf7bae3a032025fad59bb931eb7817f801b7462b",
+                "kind": "METHOD",
+                "name": "getEntityName",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-823007bf5913166119e5839817575c2be2089cd49818cc54f793eb87db073227",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition"
+                }
+            },
+            {
+                "id": "fact-89f4e9034e6d6d8888ac3e12a496296e4386f7c97a671efb6a7122ab5310d5db",
+                "kind": "SERVICE_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-b81be6bb4e36de3eb13e750f201b74ab5f64a9c9431d1344b5c9b53dfaba918b",
+                "details": {
+                    "service_kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                    "abstract": false
+                }
+            },
+            {
+                "id": "fact-8c0d6ccf3ae23776a054cb9c8f3939a5ac7f36004eede0470ce3799af8092db3",
+                "kind": "COMPOSER_PACKAGE_TYPE",
+                "name": "shopware-platform-plugin",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-84f0be6197141b7b3ddb583d30a5ebd902a2f155e325ad7e2fafd6e8198f479b",
+                "details": {}
+            },
+            {
+                "id": "fact-8d7b2c6b12c50b250b9ff7a7f432a233e63e7963acacaf9e2b1ba5dd8ec283a5",
+                "kind": "SERVICE_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-3dbfac2a20149a43ee8465aa56a1b038e672ecd2eba3d9b46868f21d57ce9abd",
+                "details": {
+                    "service_kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                    "abstract": false
+                }
+            },
+            {
+                "id": "fact-8d81de185822348ceb5af8295d72c65808c9b80c2f5efda720c721bfe02e1860",
+                "kind": "INHERITANCE",
+                "name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityExtension",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-6ea9991d767a312f80e9aef3b18dd895907d072bbcc52dc47c10589d70fbe8a4",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                    "relation": "extends",
+                    "original_name": "EntityExtension",
+                    "resolved_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityExtension",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-92b1ffdf06008c66b3e7b945d54fd5d4f2826ae73210831ffceabb70b5056429",
+                "kind": "NAMESPACE",
+                "name": "Fixture\\SyntheticIntegration",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-c7e9f9d77eef76d8264b8dcc3cba05e06c10eafe7770b4e1c3b45798d0629314",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-95fa7873937b1ac7b15b5e25c20487bcaab9c4a38e38a25ccb53addea6d59dbf",
+                "kind": "IMPORT_CLASS",
+                "name": "Symfony\\Component\\Console\\Output\\OutputInterface",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-4e7d42fb4c6b38cbc8ac3bc2dcfd2b9cce2f44e23435307202d0ee941a874715",
+                "details": {
+                    "original_name": "Symfony\\Component\\Console\\Output\\OutputInterface",
+                    "resolved_name": "Symfony\\Component\\Console\\Output\\OutputInterface",
+                    "alias": "OutputInterface",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-96d65cc7fe287fe175bdc79672706fabb72202de3415d523d4d70414e13db19e",
+                "kind": "IMPORT_CLASS",
+                "name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTask",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-5f937715278d7aa06a973c8483dc06629c6705265fde72237b09bbb593e18d23",
+                "details": {
+                    "original_name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTask",
+                    "resolved_name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTask",
+                    "alias": "ScheduledTask",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-988ea5d10fcecd71ce3c47ba3f83e80c3dc61922bc6c0a60e295a2434a01098e",
+                "kind": "METHOD",
+                "name": "__construct",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-75cd5d2183ec259172a25cd32160cf4961bb1b4078b6ff9a6d86165e61dbd4e8",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader"
+                }
+            },
+            {
+                "id": "fact-9aade2452f0165b947a59a616131dc68c45fbd5e99d776b1055ec7130e7c278e",
+                "kind": "NAMESPACE",
+                "name": "Fixture\\SyntheticIntegration\\Subscriber",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-2040b3a79528197b122142a1593dcf040c461548d633fbe698b26665bc7eaa28",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-9b594a28188654b514dfe3b2884a58fb51f6ff2dafb8afa9ca14f20300d6b72d",
+                "kind": "NAMESPACE",
+                "name": "Fixture\\SyntheticIntegration",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-cfca94557d2b3d14b50ceba5cc3bcc7ae186358b6a5e3741674be4a931b8e541",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-9d1ad635b5d6f5955609d2db6f76053085681e586c444c665d30ef0325977868",
+                "kind": "IMPORT_CLASS",
+                "name": "Shopware\\Core\\Framework\\Plugin",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-4e61f81e218c1c45c1e4e557d70fc36b52045603aea6b48c160293c8d51f7d78",
+                "details": {
+                    "original_name": "Shopware\\Core\\Framework\\Plugin",
+                    "resolved_name": "Shopware\\Core\\Framework\\Plugin",
+                    "alias": "Plugin",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-9d98c62559f80afafc7b29198d74aed7a936cacfc81a35d132a1a31cfc4360e2",
+                "kind": "SERVICE_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\Controller",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-ae6239a91e42d29007250852eafea9bad7802c50b4a4e9e74d30190d2d0a069e",
+                "details": {
+                    "service_kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Controller",
+                    "abstract": false
+                }
+            },
+            {
+                "id": "fact-a25c943652e1546246a1dceed38562198d65dd6e2e217df0e190656a0f8af2ef",
+                "kind": "METHOD",
+                "name": "show",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-45873536ac4ece0bd1b21b6fcf7e7eacfbf566edcdbccdbbd64556814b43f3b0",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Controller"
+                }
+            },
+            {
+                "id": "fact-a49add590857d04080f9db703cb90ec19ed1a383b1b4a2ffea3e0d23c79625de",
+                "kind": "ROUTE_DECLARATION",
+                "name": "/fixture",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-8176a8c489af5f493634610ae5fa0c618802175ee4c5b72ede56aef35ad72e77",
+                "details": {
+                    "controller": "Fixture\\SyntheticIntegration\\Controller",
+                    "method": null,
+                    "name": null,
+                    "path": "/fixture",
+                    "methods": [],
+                    "scope": [
+                        "store-api"
+                    ]
+                }
+            },
+            {
+                "id": "fact-afd1e1e9d51c2cb0ac60acb60aae9a8a0604116110f57acc0fc3fe24cfd4fda3",
+                "kind": "METHOD",
+                "name": "getDefinitionClass",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-97ec972d125e0ff7fcf7b3cf5d1b93098313f407595dffe5db1df0692cee473c",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Data\\RecordExtension"
+                }
+            },
+            {
+                "id": "fact-b06e74dea0ed4f6f2ad99097447a79fd9e99a54edf9bef9f099800a3c3012799",
+                "kind": "SERVICE_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\CommandFixture",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-460c8511491f64e3a3fad3f22c5a034322685bdaf8fb27882773a8a7ec6f3fef",
+                "details": {
+                    "service_kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\CommandFixture",
+                    "abstract": false
+                }
+            },
+            {
+                "id": "fact-b5356daf211479dac4e076d60aa13ca2d196527195311c2fcd574da85eaee9db",
+                "kind": "METHOD",
+                "name": "update",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-ade120787c276d2dbd71ddbf8e0d4278d325a2720c6643b29704afa8c1867f28",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Migration\\Migration1700000000"
+                }
+            },
+            {
+                "id": "fact-b6c96a20e6827ebce16ff359ac5e6a29f87ec7e2ac4adbae43df53464c2bc95d",
+                "kind": "PLATFORM_INDICATOR",
+                "name": "COMPOSER_PLUGIN_TYPE",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-86b5cb4af3e96f836c2fcf5e5e85a393ff7137f3a98b6a2130868cbda19b7cb8",
+                "details": {}
+            },
+            {
+                "id": "fact-b900c1971826bd196ed2dbec7c03ad1731b2e397352b0b922203ddb96c7cd4ab",
+                "kind": "IMPORT_CLASS",
+                "name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-85da8ecca5acbd22b32a9aee816e215b4cfb2cabf3c75f091864523a86916acf",
+                "details": {
+                    "original_name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                    "resolved_name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                    "alias": "Route",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-ba4b26935f768d3631d4159f7cc82e71e430fe6a011f07ce3b83aacb98cd2f9c",
+                "kind": "IMPORT_CLASS",
+                "name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityDefinition",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-71bf91996b261fe8ad727ddc458a24db3d89ebe7e295d40d0e330ba1cd32220a",
+                "details": {
+                    "original_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityDefinition",
+                    "resolved_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\EntityDefinition",
+                    "alias": "EntityDefinition",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-bde22ad0adf40b544ddbbfa1cfac5f7e1f2f2ac6d11de419db013f114923e51c",
+                "kind": "SERVICE_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-1f6cf39d54a5679acead8db19dbf37eb5fc974a3e44751eff22869696b066edd",
+                "details": {
+                    "service_kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader",
+                    "abstract": false
+                }
+            },
+            {
+                "id": "fact-bf9673fc17ca8219b6e91289b62f753e90729c7ce3135db6e1062e2f4983c005",
+                "kind": "SERVICE_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\CommandDecorator",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-5fa20a129cb630600328314d7de848a111bee78ececfa66952e16c58bcc0d1c6",
+                "details": {
+                    "service_kind": "SERVICE",
+                    "class": "Fixture\\SyntheticIntegration\\CommandDecorator",
+                    "abstract": false
+                }
+            },
+            {
+                "id": "fact-c28bb1b9eb4579a3e1823ded650cc626eb59c688807f256fac0e0818ffea2a9f",
+                "kind": "METHOD",
+                "name": "defineFields",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-7604d7c49709f539691ed3ca85cb8c8bf8b5d98f2b27ecff9eb2ae41dc60553d",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition"
+                }
+            },
+            {
+                "id": "fact-c480e44eadc3150cb7a1f2214ed0861ac993c7aae1d90ab1a8b88b21f233d4da",
+                "kind": "CLASS",
+                "name": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-985057f34eaa735b2bdb5a2098a533f019d101c3c7490d3328f9843cdf1f8ae3",
+                "details": {
+                    "original_name": "FixtureSubscriber",
+                    "resolved_name": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-c641e1e62ddfee66e30b98198b4c0e219adccb38d773eba1e6101df57aab3031",
+                "kind": "NAMESPACE",
+                "name": "Fixture\\SyntheticIntegration\\Migration",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-142f81860be3b0c53fed765f5978e646e2c4001e32110f019ba8dd2af8fa248a",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-c65718144f3832249b0a12eb835d030921c770a948e9ff8885e1649b87bb8243",
+                "kind": "SERVICE_TAG_DECLARATION",
+                "name": "console.command",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-abff9da6d0b37e438cb3800e7651b956d2a6db4518f98bce32232ca8c5dbec82",
+                "details": {
+                    "service_id": "Fixture\\SyntheticIntegration\\CommandFixture",
+                    "attributes": {
+                        "command": "fixture:inspect"
+                    }
+                }
+            },
+            {
+                "id": "fact-c7b1c05476fb96f7c0a247cfa30647089bb7f0f01077efa4cd4faf94b1b4db41",
+                "kind": "IMPORT_CLASS",
+                "name": "Symfony\\Component\\EventDispatcher\\EventSubscriberInterface",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-0c587dc7cbb4b5128440092621f707ee3957a9975473203cbf847b7127795f6f",
+                "details": {
+                    "original_name": "Symfony\\Component\\EventDispatcher\\EventSubscriberInterface",
+                    "resolved_name": "Symfony\\Component\\EventDispatcher\\EventSubscriberInterface",
+                    "alias": "EventSubscriberInterface",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-c7f64b4e0fb878c76135861d0a791627d400e2be434eb2557270d883a03827a1",
+                "kind": "MIGRATION_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\Migration\\Migration1700000000",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-20caadd95b58db1728cdfccb77f0f04108753709ccb929c83b01213061e16c41",
+                "details": {
+                    "timestamp": 1700000000,
+                    "operations": []
+                }
+            },
+            {
+                "id": "fact-c87dababa6a3348ed735ed42b433750bcf0097e28789f2fe87d8ebcce5c323f1",
+                "kind": "IMPORT_CLASS",
+                "name": "Symfony\\Component\\Console\\Attribute\\AsCommand",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-0945ad564dc1e120c307e1ff38475006b3cbee3ba920b081304379df100fa262",
+                "details": {
+                    "original_name": "Symfony\\Component\\Console\\Attribute\\AsCommand",
+                    "resolved_name": "Symfony\\Component\\Console\\Attribute\\AsCommand",
+                    "alias": "AsCommand",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-ca270db7602b40b250b32efbe93b1f0867d3121fc7d6659c76efac8b25c872ca",
+                "kind": "INHERITANCE",
+                "name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTaskHandler",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-7bdf3e96269af4fb4d137c01c2bbc0b87afb5ef51205f1dfd6a971ecc625f2a5",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler",
+                    "relation": "extends",
+                    "original_name": "ScheduledTaskHandler",
+                    "resolved_name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTaskHandler",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-caa7035cef53b66e64ef2a56b92d1362d176f6ab6b34ea7fad5834480e6d3033",
+                "kind": "NAMESPACE",
+                "name": "Fixture\\SyntheticIntegration\\Data",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-f8a6ab25992550e28353e6dda14cd2159c6ebdcfcf951b1a618228e1e3d33daf",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-ce23b4cf9cd13b2644731e72ce6f1b535ec9ccae5d9244e6a5001c1603442263",
+                "kind": "NAMESPACE",
+                "name": "Fixture\\SyntheticIntegration\\Subscriber",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-65e06c228d77477f54e5359ab4ae46cebbd6588070329850f112614ec9637725",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-cf527aa74455b17871591f76a087e51848f6801395914b8e50e26e5f1f0765e4",
+                "kind": "METHOD",
+                "name": "onFixtureEvent",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-624e16b467cc8dacbee459335e013279385bae94b82cfb2af5e9d64332bb6d98",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber"
+                }
+            },
+            {
+                "id": "fact-d120d4e3451e384136028b575fee003ab270332d6cb784fde8c05826a2c630be",
+                "kind": "METHOD",
+                "name": "execute",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-bc1105d44738fae3c59f38afebaf5815fcf6c45dbcf2fc5f183e3f833577df61",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\CommandFixture"
+                }
+            },
+            {
+                "id": "fact-d18b6531d6b2032095fb1009801816dcfd27d378ae4934c9fcdf9d9a381fcadb",
+                "kind": "SHOPWARE_PLUGIN_CLASS_DECLARATION",
+                "name": "Fixture\\SyntheticIntegration\\SyntheticIntegration",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-fa06ecf5391d12cd66c6f07468240d7f4ef23b8d92afef98bf489c3a9800fa99",
+                "details": {}
+            },
+            {
+                "id": "fact-d4dbd8a379399a3d0f00de420a450f49d34099e429a043c9622bef67ef4ee898",
+                "kind": "CLASS",
+                "name": "Fixture\\SyntheticIntegration\\CommandFixture",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-62ab35fe053f75440cfc714ad0b0b7259641e8a927a4a18745dbe2e27b0d6925",
+                "details": {
+                    "original_name": "CommandFixture",
+                    "resolved_name": "Fixture\\SyntheticIntegration\\CommandFixture",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-d4edc35bc6f0b070c057fd4fc1dfe66533d96802419cbfc010ffd55c0dde5224",
+                "kind": "CLASS",
+                "name": "Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-ef5142a5584660b54768794b987b01b673c2afb820f1e103cfa73d61cf691da6",
+                "details": {
+                    "original_name": "ConfigurationReader",
+                    "resolved_name": "Fixture\\SyntheticIntegration\\Subscriber\\ConfigurationReader",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-d630f02d3cc91c515c29dc0054879837455a055f65753eb6ba656316db1703ee",
+                "kind": "SYSTEM_CONFIG_KEY_ACCESS",
+                "name": "FixtureSyntheticIntegration.config.enabled",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-200861b56c7f51781a4472bab06aa445896b5aa790344fc4de7d96aa71252918",
+                "details": {
+                    "method": "get"
+                }
+            },
+            {
+                "id": "fact-d8bb80e79e162778fab8dc0225cc802e8c009f7e7ca9a228d912766925753f59",
+                "kind": "COMMAND_DECLARATION",
+                "name": "fixture:inspect",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-8d317eb1cd1ba1d812dce0f3d2f80198460e8bad7602d1c2aefedc984aecc62d",
+                "details": {
+                    "class": "Fixture\\SyntheticIntegration\\CommandFixture",
+                    "description": "Inspect the synthetic fixture"
+                }
+            },
+            {
+                "id": "fact-db4cadff2311dd1124361bca9b13e4e5b5d86db3436e0648e0f44a64e7ef7cf1",
+                "kind": "NAMESPACE",
+                "name": "Fixture\\SyntheticIntegration",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-a65eb712c5b012b6fb91cac58c54063c9c2a7f4a80f77ae279cd534c6f739a98",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-dd1975ce711415c33b9d465681a90f602ab29a6015fe2cde5a10b66a6fb74d7c",
+                "kind": "NAMESPACE",
+                "name": "Fixture\\SyntheticIntegration\\Scheduled",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-d9c9e57230d85a4c1dac9291cf366b9077879a2cd81d5833f95a859276500fad",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-dfa8adf3c28ae1957203a298fe32e8319255072552864137d3f9680818d13f1e",
+                "kind": "PLATFORM_INDICATOR",
+                "name": "SHOPWARE_PLUGIN_INHERITANCE",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-0e497225d9d7a342364108eb5886170868f0166225fd93aa3b2482c1214299bc",
+                "details": {
+                    "class": "Fixture\\SyntheticIntegration\\SyntheticIntegration",
+                    "base_class": "Shopware\\Core\\Framework\\Plugin"
+                }
+            },
+            {
+                "id": "fact-e209656638ded2fbd07e5ad4092bab5c0a1c9f1906d48bfd3f05fa24bb9b9ba7",
+                "kind": "IMPORT_CLASS",
+                "name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTaskHandler",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-d5342af262f9b9988dfd458731193fb10664587d37774799b542bb03d36ffebf",
+                "details": {
+                    "original_name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTaskHandler",
+                    "resolved_name": "Shopware\\Core\\Framework\\MessageQueue\\ScheduledTask\\ScheduledTaskHandler",
+                    "alias": "ScheduledTaskHandler",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-e2fab62113ab5c227ac772d23dc8ba8d21275a540ffae42c82ce9e32553518f2",
+                "kind": "METHOD",
+                "name": "getTaskName",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-8c870312f3bf9b66b9ad16a2fa6799190358c8a26d82e24e0ec020f591158ab0",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask"
+                }
+            },
+            {
+                "id": "fact-e7fca4e92edf93a1c7189f25d81ba8ed82e17374be908f1c62328bf1c7d045a6",
+                "kind": "INHERITANCE",
+                "name": "Shopware\\Core\\Framework\\Migration\\MigrationStep",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-566409c24b7017f547374397703379a1bb51f6673478872128c9cfcffecc1199",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Migration\\Migration1700000000",
+                    "relation": "extends",
+                    "original_name": "MigrationStep",
+                    "resolved_name": "Shopware\\Core\\Framework\\Migration\\MigrationStep",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-e844c8377a58e506c54aaece9934f1f6569007cb87286ca7cbfabac2b9d81352",
+                "kind": "SERVICE_TAG_DECLARATION",
+                "name": "shopware.scheduled.task",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-7240174f21d161f9ee8d1af9d4cb3191603dd5e4f037d4ed755ef77d06059255",
+                "details": {
+                    "service_id": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTask",
+                    "attributes": []
+                }
+            },
+            {
+                "id": "fact-eb8a33e1f317cd5bd0fe5721fcc3837e5d3e798e96f0fbd26f568af5650c33fb",
+                "kind": "SERVICE_TAG_DECLARATION",
+                "name": "shopware.entity.extension",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-a6bef2aaaf682a064d5e5a95005173b0d319c3b6671a88dcc28a40cd021190f6",
+                "details": {
+                    "service_id": "Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                    "attributes": []
+                }
+            },
+            {
+                "id": "fact-ec1e484ea35f523fa20480117764d231df639f0fb0b06736e549288a7279a6ea",
+                "kind": "METHOD",
+                "name": "__construct",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-c52911bce257bde1c030f013a41bd7fb2b126c73e866191f45da1e7a5e867786",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Migration\\Migration1700000000"
+                }
+            },
+            {
+                "id": "fact-ec6fa12076aecf11da9a38e111311b9d13fe2159dab7a7f71a0dec7068e119c0",
+                "kind": "IMPORT_CLASS",
+                "name": "Shopware\\Core\\Framework\\Migration\\MigrationStep",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-1146d7f6ae3dc7e2de43ce423c9c78ee9a09c72eb8521de6e83204ebffa81d72",
+                "details": {
+                    "original_name": "Shopware\\Core\\Framework\\Migration\\MigrationStep",
+                    "resolved_name": "Shopware\\Core\\Framework\\Migration\\MigrationStep",
+                    "alias": "MigrationStep",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-ec9a87029b81374550872212567841827e062950a3bf4fb471dcb77a24bf88d8",
+                "kind": "ATTRIBUTE",
+                "name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-775212e1055a1cd474c29221095fba95374abb9dc49bcd884a8f0abb8519afb1",
+                "details": {
+                    "owner_kind": "CLASS",
+                    "owner": "Fixture\\SyntheticIntegration\\Controller",
+                    "original_name": "Route",
+                    "resolved_name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-ecaf55e14e6cd4399db7a32db1a1ed83c6fcf524d8f198884ed5210d71b5bffc",
+                "kind": "CLASS",
+                "name": "Fixture\\SyntheticIntegration\\SyntheticIntegration",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-723b1a521bf1bfe0b69ae13eed70ea3ffba40b9ccb5ce0f344f89c6de3afac3c",
+                "details": {
+                    "original_name": "SyntheticIntegration",
+                    "resolved_name": "Fixture\\SyntheticIntegration\\SyntheticIntegration",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-eebccc3ad348007a7aee051cf8572c3974825e246b25d5e15fd138574538d1a6",
+                "kind": "CLASS",
+                "name": "Fixture\\SyntheticIntegration\\Migration\\Migration1700000000",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-f55e1288dcd039c94e0a5daa6bd6ee23572516a0f46f3821415bb17484192446",
+                "details": {
+                    "original_name": "Migration1700000000",
+                    "resolved_name": "Fixture\\SyntheticIntegration\\Migration\\Migration1700000000",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-f39a5e885f75ef9209d2870d9bc3562f4fc9b6372a678a9967cf7b160f89f9de",
+                "kind": "IMPORT_CLASS",
+                "name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\Field\\FieldCollection",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-7fa134e153166756a750b7db99d712f7e425affbe76469561004ee3a7d59785f",
+                "details": {
+                    "original_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\Field\\FieldCollection",
+                    "resolved_name": "Shopware\\Core\\Framework\\DataAbstractionLayer\\Field\\FieldCollection",
+                    "alias": "FieldCollection",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-f548cc7d7a740157345c2ccbff3b2282a0544c17802fe95b0f2c2b96971b43c8",
+                "kind": "INHERITANCE",
+                "name": "Shopware\\Core\\Framework\\Plugin",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-f11ae532eecbb62d8db724e090f871ff36d57673fae6bcdff504e77788ccdbfd",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\SyntheticIntegration",
+                    "relation": "extends",
+                    "original_name": "Plugin",
+                    "resolved_name": "Shopware\\Core\\Framework\\Plugin",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-f56a52882837538c7ce203e45d2d2969fd40b79b390ebbbbc410f3fd49a9ef1d",
+                "kind": "ATTRIBUTE",
+                "name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-c296a8cda8b777f78a3043da1aa82cfcd2eaf6cda347def1360c78de85c114f3",
+                "details": {
+                    "owner_kind": "METHOD",
+                    "owner": "Fixture\\SyntheticIntegration\\Controller::show",
+                    "original_name": "Route",
+                    "resolved_name": "Symfony\\Component\\Routing\\Attribute\\Route",
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-f72d437ad7d5b67f5e7578925cfc1d239dc700e47c7b960fccbfd7957f93118d",
+                "kind": "METHOD_CALL",
+                "name": "activate",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-839b791d5ea0fb7f2001ab0ec31e2dba77e26850f631b16452b7e6fe5563afbd",
+                "details": {
+                    "resolution": "STATIC"
+                }
+            },
+            {
+                "id": "fact-f8ca58573d259c247bdcea50021d3fd7206914d05f5af82b7cfde5fc0b0ff1ba",
+                "kind": "DAL_FIELD_DECLARATION",
+                "name": "label",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-b9820c81840c84011474730bc09fef4f8ebb36ef278484f73c19d2b6167f582a",
+                "details": {
+                    "field_type": "StringField",
+                    "entity_class": "Fixture\\SyntheticIntegration\\Data\\RecordDefinition",
+                    "storage_name": "label",
+                    "property_name": "label"
+                }
+            },
+            {
+                "id": "fact-f9cc16959c3b8319daa13dafd0b6b7634f82cf73b7b041339950be32698383a4",
+                "kind": "METHOD",
+                "name": "run",
+                "classification": "DIRECT_CODE_FACT",
+                "evidence_id": "ev-519d6d1b092d99b60175933ed2af17c5cefd18f2812ad620f010f81ce70b0613",
+                "details": {
+                    "owner": "Fixture\\SyntheticIntegration\\Scheduled\\RebuildTaskHandler"
+                }
+            }
+        ],
+        "unresolved": [
+            {
+                "kind": "DYNAMIC_DAL_ENTITY_NAME",
+                "path": "src/Data/RecordExtension.php",
+                "line": 9,
+                "reason": "DAL entity relationship is not a literal return value.",
+                "resolution": "DYNAMIC",
+                "original_name": null,
+                "resolved_name": null
+            }
+        ]
+    }
+}

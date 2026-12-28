@@ -29,7 +29,7 @@ final readonly class SemanticReport
             array_column($report['facts'], 'id'),
             $report['analysis']['status'],
         );
-        $report['schema_version'] = '5.0.0';
+        $report['schema_version'] = '5.0.1';
         $report['analysis']['stage'] = 'SEMANTIC_ANALYSIS';
         if ($report['analysis']['status'] !== AnalysisStatus::NotAnalyzed->value && $this->semantic->status === 'PARTIAL') {
             $report['analysis']['status'] = AnalysisStatus::Partial->value;
