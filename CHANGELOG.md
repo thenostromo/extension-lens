@@ -1,5 +1,11 @@
 # Changelog
 
+## EL-007-FIX-004 — in progress
+
+- Select bounded QA recommendations round-robin across eligible categories, with deterministic category/title/ID ordering and later-category representation at the 1,000-object intermediate bound.
+- Preserve the v7.0.1 report shape, stable scenario IDs and references; count intermediate and output omissions and mark QA coverage PARTIAL.
+- Regenerate active v7.0.1 static and mocked AI-composed JSON/Markdown examples.
+
 ## EL-007-FIX-003 — in progress
 
 - Add active report/schema patch revisions 5.0.1 and 7.0.1 while preserving historical contracts and schemas 1.0.0–7.0.0 byte-for-byte.

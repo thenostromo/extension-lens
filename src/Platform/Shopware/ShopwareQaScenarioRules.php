@@ -20,6 +20,25 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
     private const MAX_REFERENCES = 100;
     private const MAX_UNRESOLVED_REFERENCES = 20;
 
+    /**
+     * Stable presentation and selection order. This is a deterministic tie-breaker,
+     * not a severity, security, business-risk, or upgrade-risk ranking.
+     *
+     * @var list<string>
+     */
+    private const CATEGORY_ORDER = [
+        'HTTP_ROUTE',
+        'EVENT_SUBSCRIBER',
+        'CONSOLE_COMMAND',
+        'SCHEDULED_TASK',
+        'CONFIGURATION',
+        'DATABASE_MIGRATION',
+        'DAL_INTEGRATION',
+        'PLUGIN_LIFECYCLE',
+        'SERVICE_DECLARATION',
+        'UNRESOLVED_DECLARATION',
+    ];
+
     public function __construct(private int $maximumScenarios = 100)
     {
         if ($maximumScenarios < 1 || $maximumScenarios > self::MAX_INTERMEDIATE_SCENARIOS) {
@@ -187,8 +206,7 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
             ));
         }
 
-        usort($candidates, static fn (QaScenario $a, QaScenario $b): int => [$a->category, $a->title, $a->id] <=> [$b->category, $b->title, $b->id]);
-        $selected = array_slice($candidates, 0, $this->maximumScenarios);
+        $selected = $this->selectCandidates($candidates, $this->maximumScenarios);
         $omitted = $overflow + count($candidates) - count($selected);
         $candidateCount = count($candidates) + $overflow;
         $limitations = [];
@@ -196,10 +214,13 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
             $limitations[] = 'Upstream analysis is PARTIAL; findings outside its supported coverage may be absent.';
         }
         if ($omitted > 0) {
-            $limitations[] = 'Deterministic output bounds omitted ' . $omitted . ' candidate scenario(s); omitted declarations are not represented as scenarios.';
+            $limitations[] = 'Evidence validation or deterministic output bounds omitted ' . $omitted . ' candidate scenario(s); omitted declarations are not represented as scenarios.';
         }
         if ($overflow > 0) {
-            $limitations[] = 'Intermediate scenario processing reached its fixed 1000-record bound; additional qualifying declarations were counted as omitted.';
+            $limitations[] = 'Candidate processing reached an evidence/reference or intermediate output bound; affected declarations were counted as omitted.';
+        }
+        if (count($seen) >= self::MAX_DEDUPLICATION_KEYS) {
+            $limitations[] = 'Candidate identity tracking reached its fixed 10000-key bound; counts beyond this boundary may include duplicate declarations.';
         }
         if ($selected === []) {
             $limitations[] = 'No supported QA rules produced a recommendation from available declarations.';
@@ -262,21 +283,27 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
     {
         $factIds = $this->recordFactIds($record);
         if ($factIds === []) {
+            if ($this->hasFactReferenceDeclaration($record)) {
+                $this->markInvalidReferenceCandidate($seen, $overflow, $category, $record);
+            }
             return;
         }
         $validFacts = [];
         $evidenceRefs = [];
+        $invalidReference = false;
         foreach ($factIds as $factId) {
             $fact = $facts[$factId] ?? null;
             $evidenceId = is_array($fact) ? ($fact['evidence_id'] ?? null) : null;
             $item = is_string($evidenceId) ? ($evidence[$evidenceId] ?? null) : null;
             if (!is_array($fact) || !is_array($item) || !is_string($item['path'] ?? null) || !is_int($item['start_line'] ?? null) || !is_int($item['end_line'] ?? null)) {
-                continue;
+                $invalidReference = true;
+                break;
             }
             $validFacts[] = $factId;
             $evidenceRefs[$evidenceId] = ['evidence_id' => $evidenceId, 'path' => $item['path'], 'start_line' => $item['start_line'], 'end_line' => $item['end_line']];
         }
-        if ($validFacts === []) {
+        if ($invalidReference) {
+            $this->markInvalidReferenceCandidate($seen, $overflow, $category, $record);
             return;
         }
         $details = $this->recordSummary($record);
@@ -322,6 +349,44 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
         return $ids;
     }
 
+    /** @param array<string, mixed> $record */
+    private function hasFactReferenceDeclaration(array $record): bool
+    {
+        foreach (['fact_id', 'service_tag_fact_id', '_subscriber_fact_id'] as $key) {
+            if (array_key_exists($key, $record) && $record[$key] !== null) {
+                return true;
+            }
+        }
+        if (array_key_exists('handler_fact_ids', $record) && $record['handler_fact_ids'] !== null && $record['handler_fact_ids'] !== []) {
+            return true;
+        }
+        foreach (['subscriptions', 'fields', 'tags'] as $key) {
+            foreach ($this->records($record[$key] ?? []) as $child) {
+                if (array_key_exists('fact_id', $child) && $child['fact_id'] !== null) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @param array<string, true> $seen
+     * @param array<array-key, mixed> $record
+     */
+    private function markInvalidReferenceCandidate(array &$seen, int &$overflow, string $category, array $record): void
+    {
+        $encoded = json_encode([$category, $record], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $id = 'qa-invalid-' . substr(hash('sha256', $encoded), 0, 32);
+        if (isset($seen[$id])) {
+            return;
+        }
+        if (count($seen) < self::MAX_DEDUPLICATION_KEYS) {
+            $seen[$id] = true;
+        }
+        ++$overflow;
+    }
+
     /**
      * @param list<string> $ids
      * @param array<string, true> $seen
@@ -343,15 +408,18 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
         if (isset($seen[$scenario->id])) {
             return;
         }
-        if ($candidateRecords >= self::MAX_INTERMEDIATE_SCENARIOS) {
-            ++$overflow;
-            if (count($seen) < self::MAX_DEDUPLICATION_KEYS) {
-                $seen[$scenario->id] = true;
+        // Even after the global deduplication map is full, avoid adding a duplicate
+        // of a currently retained scenario. Older omitted IDs remain outside the
+        // supported deduplication boundary and are accounted for conservatively.
+        if (count($seen) >= self::MAX_DEDUPLICATION_KEYS) {
+            foreach ($candidates as $retained) {
+                if ($retained->id === $scenario->id) {
+                    return;
+                }
             }
-            return;
+        } else {
+            $seen[$scenario->id] = true;
         }
-        $seen[$scenario->id] = true;
-        ++$candidateRecords;
         if (count($scenario->factIds) > self::MAX_REFERENCES || count($scenario->evidence) > self::MAX_REFERENCES || count($scenario->unresolvedReferences) > self::MAX_UNRESOLVED_REFERENCES) {
             ++$overflow;
             return;
@@ -362,7 +430,101 @@ final readonly class ShopwareQaScenarioRules implements QaScenarioRuleInterface
                 return;
             }
         }
-        $candidates[] = $scenario;
+        if ($candidateRecords < self::MAX_INTERMEDIATE_SCENARIOS) {
+            $candidates[] = $scenario;
+            ++$candidateRecords;
+            return;
+        }
+
+        $counts = [];
+        foreach ($candidates as $retained) {
+            $counts[$retained->category] = ($counts[$retained->category] ?? 0) + 1;
+        }
+        $incomingCount = $counts[$scenario->category] ?? 0;
+        $largestCategory = null;
+        $largestCount = 0;
+        foreach ($this->orderedCategories(array_keys($counts)) as $category) {
+            if ($counts[$category] > $largestCount) {
+                $largestCategory = $category;
+                $largestCount = $counts[$category];
+            }
+        }
+
+        // If a later category is underrepresented, trade one retained item from
+        // the largest bucket for this candidate. This keeps intermediate storage
+        // at 1000 objects while preventing early generators from starving later
+        // categories. Any traded item remains counted as omitted.
+        if ($largestCategory !== null && $incomingCount < $largestCount) {
+            for ($index = count($candidates) - 1; $index >= 0; --$index) {
+                if ($candidates[$index]->category === $largestCategory) {
+                    array_splice($candidates, $index, 1);
+                    $candidates[] = $scenario;
+                    ++$overflow;
+                    return;
+                }
+            }
+        }
+
+        ++$overflow;
+    }
+
+    /**
+     * Select candidates by round-robin over categories, then return them grouped
+     * in a stable category/title/ID order. Exhausted categories leave their share
+     * available to categories that still have candidates.
+     *
+     * @param list<QaScenario> $candidates
+     * @return list<QaScenario>
+     */
+    private function selectCandidates(array $candidates, int $maximum): array
+    {
+        $groups = [];
+        foreach ($candidates as $candidate) {
+            $groups[$candidate->category][] = $candidate;
+        }
+        foreach ($groups as &$group) {
+            usort($group, static fn (QaScenario $a, QaScenario $b): int => [$a->title, $a->id] <=> [$b->title, $b->id]);
+        }
+        unset($group);
+
+        $selected = [];
+        $categories = $this->orderedCategories(array_keys($groups));
+        for ($round = 0; count($selected) < $maximum; ++$round) {
+            $added = false;
+            foreach ($categories as $category) {
+                if (isset($groups[$category][$round])) {
+                    $selected[] = $groups[$category][$round];
+                    $added = true;
+                    if (count($selected) === $maximum) {
+                        break;
+                    }
+                }
+            }
+            if (!$added) {
+                break;
+            }
+        }
+
+        $categoryOrder = array_flip(self::CATEGORY_ORDER);
+        usort($selected, static function (QaScenario $a, QaScenario $b) use ($categoryOrder): int {
+            return [($categoryOrder[$a->category] ?? count($categoryOrder)), $a->category, $a->title, $a->id]
+                <=> [($categoryOrder[$b->category] ?? count($categoryOrder)), $b->category, $b->title, $b->id];
+        });
+
+        return $selected;
+    }
+
+    /**
+     * Orders known categories by policy and unknown categories lexically afterward.
+     *
+     * @param list<string> $categories
+     * @return list<string>
+     */
+    private function orderedCategories(array $categories): array
+    {
+        $order = array_flip(self::CATEGORY_ORDER);
+        usort($categories, static fn (string $a, string $b): int => [($order[$a] ?? count($order)), $a] <=> [($order[$b] ?? count($order)), $b]);
+        return $categories;
     }
 
     /**

@@ -190,58 +190,6 @@ These are evidence-backed manual recommendations. They are not executed tests or
 - **Omitted scenarios:** 0
 - **Coverage interpretation:** SCENARIOS\_GENERATED
 - Limitation: Upstream analysis is PARTIAL; findings outside its supported coverage may be absent\.
-### CONFIGURATION
-
-- **System configuration access: FixtureSyntheticIntegration\.config\.enabled** — Source contains a statically identified get access for FixtureSyntheticIntegration\.config\.enabled\. Statically reported details: path=src/Subscriber/ConfigurationReader\.php; key=FixtureSyntheticIntegration\.config\.enabled; method=get\. [F023]
-  - **What to verify:** What behavior is associated with this access path under controlled test values?
-  - **Safe setup:** Use staging and controlled non\-sensitive synthetic values without assuming defaults\.
-  - **Suggested check:** Inspect the access path and its callers before changing a setting\.
-  - **Suggested check:** Compare observations under controlled values only when the relationship is established by separate source evidence\.
-  - **Unknown:** A literal access does not establish the stored value or a behavior outcome\.
-
-### CONSOLE COMMAND
-
-- **Console command: fixture:inspect** — A console command declaration is present\. Statically reported details: name=fixture:inspect; handler=execute\. [F021] [F022]
-  - **What to verify:** Is the declared command registered with its stated name and supported handler?
-  - **Safe setup:** Use a disposable or staging installation with synthetic data; inspect the command before invoking it\.
-  - **Safe setup:** Do not invoke unreviewed commands in production\.
-  - **Suggested check:** Inspect registration, declared name, and supported handler information\.
-  - **Suggested check:** Only run the command in an isolated environment after reviewing all external and destructive effects\.
-  - **Unknown:** The report does not execute the command or establish its runtime effects\.
-
-### DAL INTEGRATION
-
-- **ENTITY\_DEFINITION: fixture\_synthetic\_record** — A ENTITY\_DEFINITION declaration is present\. Statically reported details: entity\_name=fixture\_synthetic\_record; class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition; field\(storage\_name=label, property\_name=label, type=StringField\)\. Statically reported details: entity\_name=fixture\_synthetic\_record; kind=ENTITY\_DEFINITION\. [F012] [F031] [F013]
-  - **What to verify:** Does the isolated installation expose the declared entity and reported fields as expected by its effective DAL definition?
-  - **Safe setup:** Use an isolated disposable or staging installation with synthetic records; do not change production data\.
-  - **Suggested check:** Inspect the declared entity definition and verify only its reported fields with synthetic records in an isolated installation\.
-  - **Unknown:** Only the listed declarations and operations are represented; this is not a complete DAL schema or data\-flow analysis\.
-
-- **ENTITY\_EXTENSION: Fixture\\SyntheticIntegration\\Data\\RecordExtension** — A ENTITY\_EXTENSION declaration is present\. Statically reported details: class=Fixture\\SyntheticIntegration\\Data\\RecordExtension; related\_definition\_class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition\. Statically reported details: kind=ENTITY\_EXTENSION\. [F014] [F034]
-  - **What to verify:** Does the effective DAL definition include the declared extension relationship?
-  - **Safe setup:** Use an isolated disposable or staging installation with synthetic records; do not change production data\.
-  - **Suggested check:** Inspect the declared extension\-to\-definition relationship, then verify the extension against that definition using synthetic records in isolation\.
-  - **Unknown:** Only the listed declarations and operations are represented; this is not a complete DAL schema or data\-flow analysis\.
-
-### DATABASE MIGRATION
-
-- **Migration: Fixture\\SyntheticIntegration\\Migration\\Migration1700000000** — A migration declaration is present\. No supported database operation category was extracted\. Statically reported details: creation\_timestamp=1700000000\. [F009]
-  - **What to verify:** What schema and migration\-state changes, if any, occur in the disposable test database?
-  - **Safe setup:** Use a disposable database initialized with synthetic data; inspect migration state and review the implementation first\.
-  - **Safe setup:** Never run destructive or unreviewed migration checks against production\.
-  - **Suggested check:** Inspect the migration identifier and supported operation categories\.
-  - **Suggested check:** In a disposable database, compare migration bookkeeping and resulting schema around a controlled test run performed by a reviewer\.
-  - **Unknown:** Static analysis does not execute SQL, inspect current database state, or establish that a migration has run\.
-
-### EVENT SUBSCRIBER
-
-- **Event subscription: fixture\.synthetic\.event** — The declared subscriber Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent is associated with fixture\.synthetic\.event\. Statically reported details: path=src/Subscriber/FixtureSubscriber\.php; event=fixture\.synthetic\.event; handler=onFixtureEvent\. [F015] [F016]
-  - **What to verify:** Does the test installation dispatch this event to the declared handler?
-  - **Safe setup:** Use an isolated test installation with a controlled event and synthetic data\.
-  - **Suggested check:** Review the declared handler and its side effects before dispatching the event\.
-  - **Suggested check:** Dispatch only a controlled event after review and observe whether the declared handler boundary is reached\.
-  - **Unknown:** The subscription declaration does not establish runtime registration, dispatch, order, or handler effects\.
-
 ### HTTP ROUTE
 
 - **Route import: \.\./Controller/\*\.php** — A route import declaration references \.\./Controller/\*\.php\. [F025]
@@ -265,15 +213,24 @@ These are evidence-backed manual recommendations. They are not executed tests or
   - **Suggested check:** After reviewing the handler and its side effects, send synthetic requests only to a path and HTTP method confirmed by the effective route registry; do not exercise the raw declared values as an effective endpoint\.
   - **Unknown:** A declaration does not establish effective route registration, accessibility, authentication, or runtime behavior\.
 
-### PLUGIN LIFECYCLE
+### EVENT SUBSCRIBER
 
-- **Lifecycle method: install** — A plugin lifecycle method install is declared\. Statically reported details: method=install\. [F019]
-  - **What to verify:** What state changes, if any, occur during this lifecycle transition in the disposable installation?
-  - **Safe setup:** Use a disposable installation only; lifecycle operations can alter persistent state\.
-  - **Safe setup:** Review all calls and external effects before triggering the lifecycle action\.
-  - **Suggested check:** Inspect the method and its directly visible calls\.
-  - **Suggested check:** In a disposable installation, observe the lifecycle transition only after a reviewer approves the action\.
-  - **Unknown:** The declaration does not establish that the lifecycle action runs or what state it produces\.
+- **Event subscription: fixture\.synthetic\.event** — The declared subscriber Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent is associated with fixture\.synthetic\.event\. Statically reported details: path=src/Subscriber/FixtureSubscriber\.php; event=fixture\.synthetic\.event; handler=onFixtureEvent\. [F015] [F016]
+  - **What to verify:** Does the test installation dispatch this event to the declared handler?
+  - **Safe setup:** Use an isolated test installation with a controlled event and synthetic data\.
+  - **Suggested check:** Review the declared handler and its side effects before dispatching the event\.
+  - **Suggested check:** Dispatch only a controlled event after review and observe whether the declared handler boundary is reached\.
+  - **Unknown:** The subscription declaration does not establish runtime registration, dispatch, order, or handler effects\.
+
+### CONSOLE COMMAND
+
+- **Console command: fixture:inspect** — A console command declaration is present\. Statically reported details: name=fixture:inspect; handler=execute\. [F021] [F022]
+  - **What to verify:** Is the declared command registered with its stated name and supported handler?
+  - **Safe setup:** Use a disposable or staging installation with synthetic data; inspect the command before invoking it\.
+  - **Safe setup:** Do not invoke unreviewed commands in production\.
+  - **Suggested check:** Inspect registration, declared name, and supported handler information\.
+  - **Suggested check:** Only run the command in an isolated environment after reviewing all external and destructive effects\.
+  - **Unknown:** The report does not execute the command or establish its runtime effects\.
 
 ### SCHEDULED TASK
 
@@ -290,6 +247,49 @@ These are evidence-backed manual recommendations. They are not executed tests or
   - **Suggested check:** Inspect the declared task name and interval, then verify the statically related handler declaration\.
   - **Suggested check:** Only after reviewing handler side effects, test one controlled dispatch in the isolated installation\.
   - **Unknown:** Declared task\-to\-handler wiring does not establish runtime scheduling or dispatch\.
+
+### CONFIGURATION
+
+- **System configuration access: FixtureSyntheticIntegration\.config\.enabled** — Source contains a statically identified get access for FixtureSyntheticIntegration\.config\.enabled\. Statically reported details: path=src/Subscriber/ConfigurationReader\.php; key=FixtureSyntheticIntegration\.config\.enabled; method=get\. [F023]
+  - **What to verify:** What behavior is associated with this access path under controlled test values?
+  - **Safe setup:** Use staging and controlled non\-sensitive synthetic values without assuming defaults\.
+  - **Suggested check:** Inspect the access path and its callers before changing a setting\.
+  - **Suggested check:** Compare observations under controlled values only when the relationship is established by separate source evidence\.
+  - **Unknown:** A literal access does not establish the stored value or a behavior outcome\.
+
+### DATABASE MIGRATION
+
+- **Migration: Fixture\\SyntheticIntegration\\Migration\\Migration1700000000** — A migration declaration is present\. No supported database operation category was extracted\. Statically reported details: creation\_timestamp=1700000000\. [F009]
+  - **What to verify:** What schema and migration\-state changes, if any, occur in the disposable test database?
+  - **Safe setup:** Use a disposable database initialized with synthetic data; inspect migration state and review the implementation first\.
+  - **Safe setup:** Never run destructive or unreviewed migration checks against production\.
+  - **Suggested check:** Inspect the migration identifier and supported operation categories\.
+  - **Suggested check:** In a disposable database, compare migration bookkeeping and resulting schema around a controlled test run performed by a reviewer\.
+  - **Unknown:** Static analysis does not execute SQL, inspect current database state, or establish that a migration has run\.
+
+### DAL INTEGRATION
+
+- **ENTITY\_DEFINITION: fixture\_synthetic\_record** — A ENTITY\_DEFINITION declaration is present\. Statically reported details: entity\_name=fixture\_synthetic\_record; class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition; field\(storage\_name=label, property\_name=label, type=StringField\)\. Statically reported details: entity\_name=fixture\_synthetic\_record; kind=ENTITY\_DEFINITION\. [F012] [F031] [F013]
+  - **What to verify:** Does the isolated installation expose the declared entity and reported fields as expected by its effective DAL definition?
+  - **Safe setup:** Use an isolated disposable or staging installation with synthetic records; do not change production data\.
+  - **Suggested check:** Inspect the declared entity definition and verify only its reported fields with synthetic records in an isolated installation\.
+  - **Unknown:** Only the listed declarations and operations are represented; this is not a complete DAL schema or data\-flow analysis\.
+
+- **ENTITY\_EXTENSION: Fixture\\SyntheticIntegration\\Data\\RecordExtension** — A ENTITY\_EXTENSION declaration is present\. Statically reported details: class=Fixture\\SyntheticIntegration\\Data\\RecordExtension; related\_definition\_class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition\. Statically reported details: kind=ENTITY\_EXTENSION\. [F014] [F034]
+  - **What to verify:** Does the effective DAL definition include the declared extension relationship?
+  - **Safe setup:** Use an isolated disposable or staging installation with synthetic records; do not change production data\.
+  - **Suggested check:** Inspect the declared extension\-to\-definition relationship, then verify the extension against that definition using synthetic records in isolation\.
+  - **Unknown:** Only the listed declarations and operations are represented; this is not a complete DAL schema or data\-flow analysis\.
+
+### PLUGIN LIFECYCLE
+
+- **Lifecycle method: install** — A plugin lifecycle method install is declared\. Statically reported details: method=install\. [F019]
+  - **What to verify:** What state changes, if any, occur during this lifecycle transition in the disposable installation?
+  - **Safe setup:** Use a disposable installation only; lifecycle operations can alter persistent state\.
+  - **Safe setup:** Review all calls and external effects before triggering the lifecycle action\.
+  - **Suggested check:** Inspect the method and its directly visible calls\.
+  - **Suggested check:** In a disposable installation, observe the lifecycle transition only after a reviewer approves the action\.
+  - **Unknown:** The declaration does not establish that the lifecycle action runs or what state it produces\.
 
 ### SERVICE DECLARATION
 
