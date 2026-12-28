@@ -23,215 +23,6 @@
         },
         "scenarios": [
             {
-                "id": "qa-4badf6f2e11cc002c6f0ebfb79cbe861",
-                "category": "CONFIGURATION",
-                "title": "System configuration access: FixtureSyntheticIntegration.config.enabled",
-                "reason": "Source contains a statically identified get access for FixtureSyntheticIntegration.config.enabled. Statically reported details: path=src/Subscriber/ConfigurationReader.php; key=FixtureSyntheticIntegration.config.enabled; method=get.",
-                "prerequisites": [
-                    "Use staging and controlled non-sensitive synthetic values without assuming defaults."
-                ],
-                "steps": [
-                    "Inspect the access path and its callers before changing a setting.",
-                    "Compare observations under controlled values only when the relationship is established by separate source evidence."
-                ],
-                "verification_question": "What behavior is associated with this access path under controlled test values?",
-                "limitations": [
-                    "A literal access does not establish the stored value or a behavior outcome."
-                ],
-                "fact_ids": [
-                    "fact-d630f02d3cc91c515c29dc0054879837455a055f65753eb6ba656316db1703ee"
-                ],
-                "evidence": [
-                    {
-                        "evidence_id": "ev-200861b56c7f51781a4472bab06aa445896b5aa790344fc4de7d96aa71252918",
-                        "path": "src/Subscriber/ConfigurationReader.php",
-                        "start_line": 17,
-                        "end_line": 17
-                    }
-                ],
-                "unresolved_references": []
-            },
-            {
-                "id": "qa-d85fc638b38da2c8836cee8f603db43a",
-                "category": "CONSOLE_COMMAND",
-                "title": "Console command: fixture:inspect",
-                "reason": "A console command declaration is present. Statically reported details: name=fixture:inspect; handler=execute.",
-                "prerequisites": [
-                    "Use a disposable or staging installation with synthetic data; inspect the command before invoking it.",
-                    "Do not invoke unreviewed commands in production."
-                ],
-                "steps": [
-                    "Inspect registration, declared name, and supported handler information.",
-                    "Only run the command in an isolated environment after reviewing all external and destructive effects."
-                ],
-                "verification_question": "Is the declared command registered with its stated name and supported handler?",
-                "limitations": [
-                    "The report does not execute the command or establish its runtime effects."
-                ],
-                "fact_ids": [
-                    "fact-d8bb80e79e162778fab8dc0225cc802e8c009f7e7ca9a228d912766925753f59",
-                    "fact-c65718144f3832249b0a12eb835d030921c770a948e9ff8885e1649b87bb8243"
-                ],
-                "evidence": [
-                    {
-                        "evidence_id": "ev-8d317eb1cd1ba1d812dce0f3d2f80198460e8bad7602d1c2aefedc984aecc62d",
-                        "path": "src/Command.php",
-                        "start_line": 12,
-                        "end_line": 19
-                    },
-                    {
-                        "evidence_id": "ev-abff9da6d0b37e438cb3800e7651b956d2a6db4518f98bce32232ca8c5dbec82",
-                        "path": "src/Resources/config/services.xml",
-                        "start_line": 6,
-                        "end_line": 6
-                    }
-                ],
-                "unresolved_references": []
-            },
-            {
-                "id": "qa-bdcf327c8c0a22e342be728a217a21f6",
-                "category": "DAL_INTEGRATION",
-                "title": "ENTITY_DEFINITION: fixture_synthetic_record",
-                "reason": "A ENTITY_DEFINITION declaration is present. Statically reported details: entity_name=fixture_synthetic_record; class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition; field(storage_name=label, property_name=label, type=StringField). Statically reported details: entity_name=fixture_synthetic_record; kind=ENTITY_DEFINITION.",
-                "prerequisites": [
-                    "Use an isolated disposable or staging installation with synthetic records; do not change production data."
-                ],
-                "steps": [
-                    "Inspect the declared entity definition and verify only its reported fields with synthetic records in an isolated installation."
-                ],
-                "verification_question": "Does the isolated installation expose the declared entity and reported fields as expected by its effective DAL definition?",
-                "limitations": [
-                    "Only the listed declarations and operations are represented; this is not a complete DAL schema or data-flow analysis."
-                ],
-                "fact_ids": [
-                    "fact-5475d40939ff902460b1542a761e777666311b65b705505cf28cc90de9e42681",
-                    "fact-6377af18cbebf55cfe1da70e1d022b28cb6b221c5c5e0fae29f38db4b71dd052",
-                    "fact-f8ca58573d259c247bdcea50021d3fd7206914d05f5af82b7cfde5fc0b0ff1ba"
-                ],
-                "evidence": [
-                    {
-                        "evidence_id": "ev-bdd91ac6274e296c319fdd460b51b2fb392e74c1d4b5b8e2f8ae76d4476f586e",
-                        "path": "src/Data/RecordDefinition.php",
-                        "start_line": 11,
-                        "end_line": 22
-                    },
-                    {
-                        "evidence_id": "ev-04a8c30e47c9e1ce3bec2d49bcb3e2847b0ea0c7cb106fdd4dac0bac9aef8bc1",
-                        "path": "src/Resources/config/services.xml",
-                        "start_line": 15,
-                        "end_line": 15
-                    },
-                    {
-                        "evidence_id": "ev-b9820c81840c84011474730bc09fef4f8ebb36ef278484f73c19d2b6167f582a",
-                        "path": "src/Data/RecordDefinition.php",
-                        "start_line": 20,
-                        "end_line": 20
-                    }
-                ],
-                "unresolved_references": []
-            },
-            {
-                "id": "qa-ba4a7df6ec43fe22daac310fb01e5e8e",
-                "category": "DAL_INTEGRATION",
-                "title": "ENTITY_EXTENSION: Fixture\\SyntheticIntegration\\Data\\RecordExtension",
-                "reason": "A ENTITY_EXTENSION declaration is present. Statically reported details: class=Fixture\\SyntheticIntegration\\Data\\RecordExtension; related_definition_class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition. Statically reported details: kind=ENTITY_EXTENSION.",
-                "prerequisites": [
-                    "Use an isolated disposable or staging installation with synthetic records; do not change production data."
-                ],
-                "steps": [
-                    "Inspect the declared extension-to-definition relationship, then verify the extension against that definition using synthetic records in isolation."
-                ],
-                "verification_question": "Does the effective DAL definition include the declared extension relationship?",
-                "limitations": [
-                    "Only the listed declarations and operations are represented; this is not a complete DAL schema or data-flow analysis."
-                ],
-                "fact_ids": [
-                    "fact-66d84a02a3c6fce42cc81bb72c73762593b7d6c9fe566053d437a897d0a040ad",
-                    "fact-eb8a33e1f317cd5bd0fe5721fcc3837e5d3e798e96f0fbd26f568af5650c33fb"
-                ],
-                "evidence": [
-                    {
-                        "evidence_id": "ev-5bccd373f54d6f9a47b1769d8b990a5f042347391f5b977fc403f6bd88177a1c",
-                        "path": "src/Data/RecordExtension.php",
-                        "start_line": 9,
-                        "end_line": 15
-                    },
-                    {
-                        "evidence_id": "ev-a6bef2aaaf682a064d5e5a95005173b0d319c3b6671a88dcc28a40cd021190f6",
-                        "path": "src/Resources/config/services.xml",
-                        "start_line": 18,
-                        "end_line": 18
-                    }
-                ],
-                "unresolved_references": []
-            },
-            {
-                "id": "qa-34b07ba91cca7750768448f1b80b3330",
-                "category": "DATABASE_MIGRATION",
-                "title": "Migration: Fixture\\SyntheticIntegration\\Migration\\Migration1700000000",
-                "reason": "A migration declaration is present. No supported database operation category was extracted. Statically reported details: creation_timestamp=1700000000.",
-                "prerequisites": [
-                    "Use a disposable database initialized with synthetic data; inspect migration state and review the implementation first.",
-                    "Never run destructive or unreviewed migration checks against production."
-                ],
-                "steps": [
-                    "Inspect the migration identifier and supported operation categories.",
-                    "In a disposable database, compare migration bookkeeping and resulting schema around a controlled test run performed by a reviewer."
-                ],
-                "verification_question": "What schema and migration-state changes, if any, occur in the disposable test database?",
-                "limitations": [
-                    "Static analysis does not execute SQL, inspect current database state, or establish that a migration has run."
-                ],
-                "fact_ids": [
-                    "fact-c7f64b4e0fb878c76135861d0a791627d400e2be434eb2557270d883a03827a1"
-                ],
-                "evidence": [
-                    {
-                        "evidence_id": "ev-20caadd95b58db1728cdfccb77f0f04108753709ccb929c83b01213061e16c41",
-                        "path": "src/Migration/Migration1700000000.php",
-                        "start_line": 10,
-                        "end_line": 29
-                    }
-                ],
-                "unresolved_references": []
-            },
-            {
-                "id": "qa-b405702045b8fcdc8b4fef748b9aeae4",
-                "category": "EVENT_SUBSCRIBER",
-                "title": "Event subscription: fixture.synthetic.event",
-                "reason": "The declared subscriber Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent is associated with fixture.synthetic.event. Statically reported details: path=src/Subscriber/FixtureSubscriber.php; event=fixture.synthetic.event; handler=onFixtureEvent.",
-                "prerequisites": [
-                    "Use an isolated test installation with a controlled event and synthetic data."
-                ],
-                "steps": [
-                    "Review the declared handler and its side effects before dispatching the event.",
-                    "Dispatch only a controlled event after review and observe whether the declared handler boundary is reached."
-                ],
-                "verification_question": "Does the test installation dispatch this event to the declared handler?",
-                "limitations": [
-                    "The subscription declaration does not establish runtime registration, dispatch, order, or handler effects."
-                ],
-                "fact_ids": [
-                    "fact-1a99ecb35756d9f03f89642fb797be5c5a1cf7dbce91d9bd420daa0ebf3b640a",
-                    "fact-01a69febccd3feb4dd0ae35f45768fdff40e29567ef438e8571d1fba4ef5c938"
-                ],
-                "evidence": [
-                    {
-                        "evidence_id": "ev-c35386e66bdb7a940a8666fd37dc985f9f5ea170d938950c78bdb70e887c11e3",
-                        "path": "src/Subscriber/FixtureSubscriber.php",
-                        "start_line": 13,
-                        "end_line": 13
-                    },
-                    {
-                        "evidence_id": "ev-ea54aff47aa2a53f7edc73bc1e1e922d7a5b2c4a18ff1eab7665c0dce7af3428",
-                        "path": "src/Subscriber/FixtureSubscriber.php",
-                        "start_line": 9,
-                        "end_line": 19
-                    }
-                ],
-                "unresolved_references": []
-            },
-            {
                 "id": "qa-9bac25683b35f5af8f2b6c2c1eb95e14",
                 "category": "HTTP_ROUTE",
                 "title": "Route import: ../Controller/*.php",
@@ -319,31 +110,74 @@
                 "unresolved_references": []
             },
             {
-                "id": "qa-95f2397cc12f654687fb4f36456a8367",
-                "category": "PLUGIN_LIFECYCLE",
-                "title": "Lifecycle method: install",
-                "reason": "A plugin lifecycle method install is declared. Statically reported details: method=install.",
+                "id": "qa-b405702045b8fcdc8b4fef748b9aeae4",
+                "category": "EVENT_SUBSCRIBER",
+                "title": "Event subscription: fixture.synthetic.event",
+                "reason": "The declared subscriber Fixture\\SyntheticIntegration\\Subscriber\\FixtureSubscriber::onFixtureEvent is associated with fixture.synthetic.event. Statically reported details: path=src/Subscriber/FixtureSubscriber.php; event=fixture.synthetic.event; handler=onFixtureEvent.",
                 "prerequisites": [
-                    "Use a disposable installation only; lifecycle operations can alter persistent state.",
-                    "Review all calls and external effects before triggering the lifecycle action."
+                    "Use an isolated test installation with a controlled event and synthetic data."
                 ],
                 "steps": [
-                    "Inspect the method and its directly visible calls.",
-                    "In a disposable installation, observe the lifecycle transition only after a reviewer approves the action."
+                    "Review the declared handler and its side effects before dispatching the event.",
+                    "Dispatch only a controlled event after review and observe whether the declared handler boundary is reached."
                 ],
-                "verification_question": "What state changes, if any, occur during this lifecycle transition in the disposable installation?",
+                "verification_question": "Does the test installation dispatch this event to the declared handler?",
                 "limitations": [
-                    "The declaration does not establish that the lifecycle action runs or what state it produces."
+                    "The subscription declaration does not establish runtime registration, dispatch, order, or handler effects."
                 ],
                 "fact_ids": [
-                    "fact-3c8393738aca4bfda2f794aa960094d143fba15040b62bd96b4bd4b60898057d"
+                    "fact-1a99ecb35756d9f03f89642fb797be5c5a1cf7dbce91d9bd420daa0ebf3b640a",
+                    "fact-01a69febccd3feb4dd0ae35f45768fdff40e29567ef438e8571d1fba4ef5c938"
                 ],
                 "evidence": [
                     {
-                        "evidence_id": "ev-217c1b68b4cf91e08399f09c8a23541bd5cf13bd088f246ae916de3412e3d8a5",
-                        "path": "src/SyntheticIntegration.php",
+                        "evidence_id": "ev-c35386e66bdb7a940a8666fd37dc985f9f5ea170d938950c78bdb70e887c11e3",
+                        "path": "src/Subscriber/FixtureSubscriber.php",
+                        "start_line": 13,
+                        "end_line": 13
+                    },
+                    {
+                        "evidence_id": "ev-ea54aff47aa2a53f7edc73bc1e1e922d7a5b2c4a18ff1eab7665c0dce7af3428",
+                        "path": "src/Subscriber/FixtureSubscriber.php",
+                        "start_line": 9,
+                        "end_line": 19
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-d85fc638b38da2c8836cee8f603db43a",
+                "category": "CONSOLE_COMMAND",
+                "title": "Console command: fixture:inspect",
+                "reason": "A console command declaration is present. Statically reported details: name=fixture:inspect; handler=execute.",
+                "prerequisites": [
+                    "Use a disposable or staging installation with synthetic data; inspect the command before invoking it.",
+                    "Do not invoke unreviewed commands in production."
+                ],
+                "steps": [
+                    "Inspect registration, declared name, and supported handler information.",
+                    "Only run the command in an isolated environment after reviewing all external and destructive effects."
+                ],
+                "verification_question": "Is the declared command registered with its stated name and supported handler?",
+                "limitations": [
+                    "The report does not execute the command or establish its runtime effects."
+                ],
+                "fact_ids": [
+                    "fact-d8bb80e79e162778fab8dc0225cc802e8c009f7e7ca9a228d912766925753f59",
+                    "fact-c65718144f3832249b0a12eb835d030921c770a948e9ff8885e1649b87bb8243"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-8d317eb1cd1ba1d812dce0f3d2f80198460e8bad7602d1c2aefedc984aecc62d",
+                        "path": "src/Command.php",
                         "start_line": 12,
-                        "end_line": 15
+                        "end_line": 19
+                    },
+                    {
+                        "evidence_id": "ev-abff9da6d0b37e438cb3800e7651b956d2a6db4518f98bce32232ca8c5dbec82",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 6,
+                        "end_line": 6
                     }
                 ],
                 "unresolved_references": []
@@ -423,6 +257,172 @@
                         "path": "src/Scheduled/RebuildTaskHandler.php",
                         "start_line": 10,
                         "end_line": 16
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-4badf6f2e11cc002c6f0ebfb79cbe861",
+                "category": "CONFIGURATION",
+                "title": "System configuration access: FixtureSyntheticIntegration.config.enabled",
+                "reason": "Source contains a statically identified get access for FixtureSyntheticIntegration.config.enabled. Statically reported details: path=src/Subscriber/ConfigurationReader.php; key=FixtureSyntheticIntegration.config.enabled; method=get.",
+                "prerequisites": [
+                    "Use staging and controlled non-sensitive synthetic values without assuming defaults."
+                ],
+                "steps": [
+                    "Inspect the access path and its callers before changing a setting.",
+                    "Compare observations under controlled values only when the relationship is established by separate source evidence."
+                ],
+                "verification_question": "What behavior is associated with this access path under controlled test values?",
+                "limitations": [
+                    "A literal access does not establish the stored value or a behavior outcome."
+                ],
+                "fact_ids": [
+                    "fact-d630f02d3cc91c515c29dc0054879837455a055f65753eb6ba656316db1703ee"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-200861b56c7f51781a4472bab06aa445896b5aa790344fc4de7d96aa71252918",
+                        "path": "src/Subscriber/ConfigurationReader.php",
+                        "start_line": 17,
+                        "end_line": 17
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-34b07ba91cca7750768448f1b80b3330",
+                "category": "DATABASE_MIGRATION",
+                "title": "Migration: Fixture\\SyntheticIntegration\\Migration\\Migration1700000000",
+                "reason": "A migration declaration is present. No supported database operation category was extracted. Statically reported details: creation_timestamp=1700000000.",
+                "prerequisites": [
+                    "Use a disposable database initialized with synthetic data; inspect migration state and review the implementation first.",
+                    "Never run destructive or unreviewed migration checks against production."
+                ],
+                "steps": [
+                    "Inspect the migration identifier and supported operation categories.",
+                    "In a disposable database, compare migration bookkeeping and resulting schema around a controlled test run performed by a reviewer."
+                ],
+                "verification_question": "What schema and migration-state changes, if any, occur in the disposable test database?",
+                "limitations": [
+                    "Static analysis does not execute SQL, inspect current database state, or establish that a migration has run."
+                ],
+                "fact_ids": [
+                    "fact-c7f64b4e0fb878c76135861d0a791627d400e2be434eb2557270d883a03827a1"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-20caadd95b58db1728cdfccb77f0f04108753709ccb929c83b01213061e16c41",
+                        "path": "src/Migration/Migration1700000000.php",
+                        "start_line": 10,
+                        "end_line": 29
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-bdcf327c8c0a22e342be728a217a21f6",
+                "category": "DAL_INTEGRATION",
+                "title": "ENTITY_DEFINITION: fixture_synthetic_record",
+                "reason": "A ENTITY_DEFINITION declaration is present. Statically reported details: entity_name=fixture_synthetic_record; class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition; field(storage_name=label, property_name=label, type=StringField). Statically reported details: entity_name=fixture_synthetic_record; kind=ENTITY_DEFINITION.",
+                "prerequisites": [
+                    "Use an isolated disposable or staging installation with synthetic records; do not change production data."
+                ],
+                "steps": [
+                    "Inspect the declared entity definition and verify only its reported fields with synthetic records in an isolated installation."
+                ],
+                "verification_question": "Does the isolated installation expose the declared entity and reported fields as expected by its effective DAL definition?",
+                "limitations": [
+                    "Only the listed declarations and operations are represented; this is not a complete DAL schema or data-flow analysis."
+                ],
+                "fact_ids": [
+                    "fact-5475d40939ff902460b1542a761e777666311b65b705505cf28cc90de9e42681",
+                    "fact-6377af18cbebf55cfe1da70e1d022b28cb6b221c5c5e0fae29f38db4b71dd052",
+                    "fact-f8ca58573d259c247bdcea50021d3fd7206914d05f5af82b7cfde5fc0b0ff1ba"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-bdd91ac6274e296c319fdd460b51b2fb392e74c1d4b5b8e2f8ae76d4476f586e",
+                        "path": "src/Data/RecordDefinition.php",
+                        "start_line": 11,
+                        "end_line": 22
+                    },
+                    {
+                        "evidence_id": "ev-04a8c30e47c9e1ce3bec2d49bcb3e2847b0ea0c7cb106fdd4dac0bac9aef8bc1",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 15,
+                        "end_line": 15
+                    },
+                    {
+                        "evidence_id": "ev-b9820c81840c84011474730bc09fef4f8ebb36ef278484f73c19d2b6167f582a",
+                        "path": "src/Data/RecordDefinition.php",
+                        "start_line": 20,
+                        "end_line": 20
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-ba4a7df6ec43fe22daac310fb01e5e8e",
+                "category": "DAL_INTEGRATION",
+                "title": "ENTITY_EXTENSION: Fixture\\SyntheticIntegration\\Data\\RecordExtension",
+                "reason": "A ENTITY_EXTENSION declaration is present. Statically reported details: class=Fixture\\SyntheticIntegration\\Data\\RecordExtension; related_definition_class=Fixture\\SyntheticIntegration\\Data\\RecordDefinition. Statically reported details: kind=ENTITY_EXTENSION.",
+                "prerequisites": [
+                    "Use an isolated disposable or staging installation with synthetic records; do not change production data."
+                ],
+                "steps": [
+                    "Inspect the declared extension-to-definition relationship, then verify the extension against that definition using synthetic records in isolation."
+                ],
+                "verification_question": "Does the effective DAL definition include the declared extension relationship?",
+                "limitations": [
+                    "Only the listed declarations and operations are represented; this is not a complete DAL schema or data-flow analysis."
+                ],
+                "fact_ids": [
+                    "fact-66d84a02a3c6fce42cc81bb72c73762593b7d6c9fe566053d437a897d0a040ad",
+                    "fact-eb8a33e1f317cd5bd0fe5721fcc3837e5d3e798e96f0fbd26f568af5650c33fb"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-5bccd373f54d6f9a47b1769d8b990a5f042347391f5b977fc403f6bd88177a1c",
+                        "path": "src/Data/RecordExtension.php",
+                        "start_line": 9,
+                        "end_line": 15
+                    },
+                    {
+                        "evidence_id": "ev-a6bef2aaaf682a064d5e5a95005173b0d319c3b6671a88dcc28a40cd021190f6",
+                        "path": "src/Resources/config/services.xml",
+                        "start_line": 18,
+                        "end_line": 18
+                    }
+                ],
+                "unresolved_references": []
+            },
+            {
+                "id": "qa-95f2397cc12f654687fb4f36456a8367",
+                "category": "PLUGIN_LIFECYCLE",
+                "title": "Lifecycle method: install",
+                "reason": "A plugin lifecycle method install is declared. Statically reported details: method=install.",
+                "prerequisites": [
+                    "Use a disposable installation only; lifecycle operations can alter persistent state.",
+                    "Review all calls and external effects before triggering the lifecycle action."
+                ],
+                "steps": [
+                    "Inspect the method and its directly visible calls.",
+                    "In a disposable installation, observe the lifecycle transition only after a reviewer approves the action."
+                ],
+                "verification_question": "What state changes, if any, occur during this lifecycle transition in the disposable installation?",
+                "limitations": [
+                    "The declaration does not establish that the lifecycle action runs or what state it produces."
+                ],
+                "fact_ids": [
+                    "fact-3c8393738aca4bfda2f794aa960094d143fba15040b62bd96b4bd4b60898057d"
+                ],
+                "evidence": [
+                    {
+                        "evidence_id": "ev-217c1b68b4cf91e08399f09c8a23541bd5cf13bd088f246ae916de3412e3d8a5",
+                        "path": "src/SyntheticIntegration.php",
+                        "start_line": 12,
+                        "end_line": 15
                     }
                 ],
                 "unresolved_references": []

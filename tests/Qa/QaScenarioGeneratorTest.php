@@ -77,6 +77,172 @@ final class QaScenarioGeneratorTest extends TestCase
         self::assertStringContainsString('does not establish runtime scheduling or dispatch', implode(' ', $taskLimitations));
     }
 
+    public function testRoundRobinSelectionRepresentsCategoriesAndRedistributesUnusedCapacity(): void
+    {
+        $report = $this->budgetReport();
+        $report['platform']['routes'] = [['name' => 'route-one', 'controller' => 'Fixture\\Controller', 'method' => 'show', 'fact_id' => 'fact-a']];
+        $report['platform']['commands'] = [
+            ['name' => 'fixture:first', 'fact_id' => 'fact-a'],
+            ['name' => 'fixture:second', 'fact_id' => 'fact-a'],
+        ];
+        for ($index = 0; $index < 20; ++$index) {
+            $report['platform']['dal'][] = ['kind' => 'ENTITY_DEFINITION', 'entity_name' => 'fixture_' . $index, 'fact_id' => 'fact-a'];
+        }
+
+        $first = (new ShopwareQaScenarioRules(10))->generate($report);
+        $second = (new ShopwareQaScenarioRules(10))->generate($report);
+        $counts = array_count_values(array_map(static fn (QaScenario $scenario): string => $scenario->category, $first->scenarios));
+
+        self::assertSame($first->toArray(), $second->toArray());
+        self::assertSame(['HTTP_ROUTE' => 1, 'CONSOLE_COMMAND' => 2, 'DAL_INTEGRATION' => 7], $counts);
+        self::assertSame(23, $first->candidateCount);
+        self::assertSame(13, $first->omittedCount);
+        self::assertSame('PARTIAL', $first->status);
+    }
+
+    public function testCategoryRepresentationSurvivesIntermediateSaturation(): void
+    {
+        $report = $this->budgetReport();
+        $report['platform']['routes'] = [['name' => 'first-route', 'controller' => 'Fixture\\Controller', 'method' => 'show', 'fact_id' => 'fact-a']];
+        $report['platform']['commands'] = [['name' => 'fixture:run', 'fact_id' => 'fact-a']];
+        for ($index = 0; $index < 1100; ++$index) {
+            $report['platform']['dal'][] = ['kind' => 'ENTITY_DEFINITION', 'entity_name' => 'entity_' . $index, 'fact_id' => 'fact-a'];
+        }
+        // Services are processed after DAL records and must not be starved by them.
+        $report['platform']['services'] = [
+            ['kind' => 'alias', 'id' => 'service.first', 'fact_id' => 'fact-a'],
+            ['kind' => 'alias', 'id' => 'service.second', 'fact_id' => 'fact-a'],
+        ];
+
+        $rules = new ShopwareQaScenarioRules(100);
+        $first = $rules->generate($report);
+        $second = $rules->generate($report);
+        $counts = array_count_values(array_map(static fn (QaScenario $scenario): string => $scenario->category, $first->scenarios));
+
+        self::assertSame($first->toArray(), $second->toArray());
+        self::assertSame(['HTTP_ROUTE' => 1, 'CONSOLE_COMMAND' => 1, 'DAL_INTEGRATION' => 96, 'SERVICE_DECLARATION' => 2], $counts);
+        self::assertSame(1104, $first->candidateCount);
+        self::assertSame(1004, $first->omittedCount);
+        self::assertCount(100, $first->scenarios);
+        self::assertSame('PARTIAL', $first->status);
+        self::assertSame('SERVICE_DECLARATION', $first->scenarios[array_key_last($first->scenarios)]->category);
+        self::assertSame($first->candidateCount, count($first->scenarios) + $first->omittedCount);
+    }
+
+    public function testOutputLimitsUseStableCategoryTieBreakingAndRespectCandidateCounts(): void
+    {
+        $report = $this->budgetReport();
+        $report['platform'] = [
+            'routes' => [['name' => 'route', 'controller' => 'Fixture\\Controller', 'method' => 'show', 'fact_id' => 'fact-a']],
+            'subscribers' => [['class' => 'Fixture\\Subscriber', 'fact_id' => 'fact-a', 'subscriptions' => [['event' => 'fixture.event', 'handler' => 'onEvent', 'fact_id' => 'fact-a']]]],
+            'commands' => [['name' => 'fixture:run', 'fact_id' => 'fact-a']],
+            'scheduled_tasks' => [['task_class' => 'Fixture\\Task', 'technical_name' => 'fixture.task', 'fact_id' => 'fact-a']],
+            'configuration' => [['name' => 'fixtureOption', 'fact_id' => 'fact-a']],
+            'migrations' => [['class' => 'Fixture\\Migration', 'fact_id' => 'fact-a']],
+            'dal' => [['kind' => 'ENTITY_DEFINITION', 'entity_name' => 'fixture_entity', 'fact_id' => 'fact-a']],
+            'lifecycle' => [['method' => 'install', 'fact_id' => 'fact-a']],
+            'services' => [['kind' => 'decorator', 'id' => 'fixture.service', 'fact_id' => 'fact-a']],
+        ];
+
+        foreach ([1, 2, 10, 100, 1000] as $limit) {
+            $first = (new ShopwareQaScenarioRules($limit))->generate($report);
+            $second = (new ShopwareQaScenarioRules($limit))->generate($report);
+            self::assertSame($first->toArray(), $second->toArray());
+            self::assertCount(min($limit, 9), $first->scenarios);
+            self::assertSame(9, $first->candidateCount);
+            self::assertSame(9 - min($limit, 9), $first->omittedCount);
+            self::assertSame($first->candidateCount, count($first->scenarios) + $first->omittedCount);
+        }
+
+        $one = (new ShopwareQaScenarioRules(1))->generate($report);
+        self::assertSame('HTTP_ROUTE', $one->scenarios[0]->category);
+        $two = (new ShopwareQaScenarioRules(2))->generate($report);
+        self::assertSame(['HTTP_ROUTE', 'EVENT_SUBSCRIBER'], array_column(array_map(static fn (QaScenario $scenario): array => $scenario->toArray(), $two->scenarios), 'category'));
+        self::assertSame('COMPLETE', (new ShopwareQaScenarioRules(1000))->generate($report)->status);
+    }
+
+    public function testOnlyOneEligibleCategoryIsNotArtificiallyLimitedByBalancing(): void
+    {
+        $report = $this->budgetReport();
+        for ($index = 0; $index < 150; ++$index) {
+            $report['platform']['dal'][] = ['kind' => 'ENTITY_DEFINITION', 'entity_name' => 'single_' . $index, 'fact_id' => 'fact-a'];
+        }
+        $result = (new ShopwareQaScenarioRules(100))->generate($report);
+        self::assertSame(['DAL_INTEGRATION' => 100], array_count_values(array_map(static fn (QaScenario $scenario): string => $scenario->category, $result->scenarios)));
+        self::assertSame(150, $result->candidateCount);
+        self::assertSame(50, $result->omittedCount);
+        self::assertSame('PARTIAL', $result->status);
+    }
+
+    public function testAllCandidatesFitAtTheLimitAndDuplicatesAreDeduplicated(): void
+    {
+        $report = $this->budgetReport();
+        $route = ['name' => 'one', 'controller' => 'Fixture\\Controller', 'method' => 'show', 'fact_id' => 'fact-a'];
+        $report['platform']['routes'] = [$route, $route];
+        $result = (new ShopwareQaScenarioRules(1))->generate($report);
+        self::assertSame(1, $result->candidateCount);
+        self::assertSame(1, count($result->scenarios));
+        self::assertSame(0, $result->omittedCount);
+        self::assertSame('COMPLETE', $result->status);
+    }
+
+    public function testInvalidEvidenceReferenceIsCountedAsAnOmission(): void
+    {
+        $report = $this->budgetReport();
+        $report['platform']['routes'] = [
+            ['name' => 'unresolved evidence route', 'controller' => 'Fixture\\Controller', 'method' => 'show', 'fact_id' => 'missing-fact'],
+        ];
+        $result = (new ShopwareQaScenarioRules())->generate($report);
+        self::assertSame([], $result->scenarios);
+        self::assertSame(1, $result->candidateCount);
+        self::assertSame(1, $result->omittedCount);
+        self::assertSame('PARTIAL', $result->status);
+        self::assertStringContainsString('Evidence validation', implode(' ', $result->limitations));
+    }
+
+    public function testOversizedEvidencePathIsOmittedWithoutShorteningItsReference(): void
+    {
+        $report = $this->budgetReport();
+        $report['evidence'][0]['path'] = 'src/' . str_repeat('x', 1024);
+        $report['platform']['routes'] = [
+            ['name' => 'long evidence path', 'controller' => 'Fixture\\Controller', 'method' => 'show', 'fact_id' => 'fact-a'],
+        ];
+        $result = (new ShopwareQaScenarioRules())->generate($report);
+        self::assertSame([], $result->scenarios);
+        self::assertSame(1, $result->candidateCount);
+        self::assertSame(1, $result->omittedCount);
+        self::assertSame('PARTIAL', $result->status);
+    }
+
+    public function testBalancedReportsValidateForV4V5AndMockedV6AndRenderDeterministically(): void
+    {
+        $root = dirname(__DIR__, 2);
+        $source = (new SourceAnalysisService(new SourceScanner(), new PhpAstAnalyzer(), new EvidenceValidator()))->analyze($root . '/fixtures/shopware/SyntheticIntegration');
+        $platform = (new ShopwareAnalyzer())->analyze($source, PlatformSelection::Auto);
+        $v4 = (new AdvancedPlatformReport('fixture', $source, $platform))->toArray();
+        $semanticInput = (new ShopwareSemanticInputFactory())->create($source, $platform, $v4['analysis']['status']);
+        $v5 = (new SemanticReport('fixture', $source, $platform, (new SemanticAnalyzer())->analyze($semanticInput)))->toArray();
+        $v6QaJson = (string) file_get_contents($root . '/docs/examples/report-v7.0.1-qa-ai-mocked.json');
+        $v6Qa = json_decode($v6QaJson, true, flags: JSON_THROW_ON_ERROR);
+        $renderer = new MarkdownReportRenderer();
+
+        foreach ([$v4, $v5] as $upstream) {
+            $generation = (new QaScenarioGenerator(new ShopwareQaScenarioRules(5)))->generate($upstream);
+            $wrapped = (new QaReport($upstream, $generation))->toArray();
+            $this->assertV7SchemaValid($wrapped);
+            self::assertSame($upstream, $wrapped['upstream_report']);
+            $markdown = $renderer->renderReport($wrapped);
+            self::assertSame($markdown, $renderer->renderReport($wrapped));
+            self::assertStringContainsString('## Recommended QA checks', $markdown);
+        }
+
+        $this->assertV7SchemaValid(json_decode($v6QaJson, flags: JSON_THROW_ON_ERROR));
+        self::assertSame('6.0.0', $v6Qa['upstream_report']['schema_version']);
+        $v6Markdown = $renderer->renderReport($v6Qa);
+        self::assertSame($v6Markdown, $renderer->renderReport($v6Qa));
+        self::assertStringContainsString('## Recommended QA checks', $v6Markdown);
+    }
+
     public function testQaTextBoundsRejectTrailingNewlineAndAcceptExactUnicodeMaximum(): void
     {
         $upstream = [
@@ -366,8 +532,20 @@ final class QaScenarioGeneratorTest extends TestCase
         return (new SemanticReport('fixture', $source, $platform, (new SemanticAnalyzer())->analyze($semanticInput)))->toArray();
     }
 
-    /** @param array<string, mixed> $report */
-    private function assertV7SchemaValid(array $report): void
+    /** @return array<string, mixed> */
+    private function budgetReport(): array
+    {
+        return [
+            'analysis' => ['status' => 'COMPLETE'],
+            'facts' => [['id' => 'fact-a', 'evidence_id' => 'evidence-a']],
+            'evidence' => [['id' => 'evidence-a', 'path' => 'src/Fixture.php', 'start_line' => 1, 'end_line' => 10]],
+            'platform' => [],
+            'unresolved' => [],
+        ];
+    }
+
+    /** @param array<string, mixed>|object $report */
+    private function assertV7SchemaValid(array|object $report): void
     {
         $resolver = new SchemaResolver();
         foreach (['report-v4.schema.json', 'report-v5.0.1.schema.json', 'report-v6.schema.json'] as $activeSchemaFile) {
@@ -376,7 +554,9 @@ final class QaScenarioGeneratorTest extends TestCase
         $validator = new Validator();
         $validator->setResolver($resolver);
         $schema = json_decode((string) file_get_contents(dirname(__DIR__, 2) . '/docs/schemas/report-v7.0.1.schema.json'), flags: JSON_THROW_ON_ERROR);
-        $serialized = json_decode(json_encode($report, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR);
-        self::assertTrue($validator->validate($serialized, $schema)->isValid());
+        $serialized = is_array($report) ? json_decode(json_encode($report, JSON_THROW_ON_ERROR), flags: JSON_THROW_ON_ERROR) : $report;
+        $validation = $validator->validate($serialized, $schema);
+        $error = $validation->error();
+        self::assertTrue($validation->isValid(), $error === null ? '' : $error->keyword() . ' ' . $error->message() . ' ' . json_encode($error->args()));
     }
 }
