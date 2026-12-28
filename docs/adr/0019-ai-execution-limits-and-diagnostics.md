@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed for EL-011-FIX-001 review.
+Accepted after EL-011-FIX-001 review and CI verification.
 
 ## Context
 
