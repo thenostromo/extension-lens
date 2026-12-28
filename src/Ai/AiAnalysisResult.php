@@ -19,6 +19,7 @@ final readonly class AiAnalysisResult
         public bool $transmissionAuthorized,
         public bool $providerRequestAttempted,
         public bool $inspectablePreview = false,
+        public ?AiExecutionDiagnostics $diagnostics = null,
     ) {
     }
 

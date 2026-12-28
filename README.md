@@ -147,6 +147,19 @@ Detailed context preview is JSON-only and may contain selected source material e
 
 Selected source context is bounded and heuristically redacted. Redaction cannot guarantee removal of every sensitive value. Provider-generated prose can itself quote sensitive content. Review the inspectable context before authorizing transmission of proprietary or customer source. AI interpretations may be incomplete or incorrect and do not establish runtime behavior. See [the AI report contract](docs/report-contract-v6.md) and [security policy](SECURITY.md).
 
+For a larger explicitly authorized request, the byte, excerpt, output, and timeout limits can be raised within their supported ranges:
+
+```sh
+./bin/extension-lens analyze /path/to/plugin \
+  --semantic=ai --ai-provider=openai --ai-model=your-model-name \
+  --ai-context=selected-source --allow-ai-transmission \
+  --ai-max-request-bytes=262144 --ai-max-excerpts=64 \
+  --ai-max-output-tokens=4096 --ai-timeout-seconds=120 \
+  --ai-diagnostics
+```
+
+`--ai-timeout-seconds` defaults to 30 and accepts 1–180 seconds. `--ai-max-output-tokens` accepts 16–16384. `--ai-diagnostics` is opt-in and writes effective settings, safe HTTP/provider status, available token counts, elapsed time, and safe failure codes to stderr; it does not add fields to JSON reports. With cURL, the timeout bounds the HTTP operation subject to resolver behavior; the stream fallback applies per-operation timeouts and can exceed the requested wall-clock duration. Larger request and output limits do not guarantee an exact monetary cost, prevent provider-side output exhaustion, or ensure a complete interpretation. No automatic retry is performed.
+
 ## Report contracts
 
 The CLI defaults to report contract 4.0.0. Opt-in static semantic output uses 5.0.1; AI mode uses 6.0.0; static QA wraps a supported upstream report in 7.0.1. Accepted contracts and schemas are versioned and immutable. Historical revisions remain available for reading; patch revisions use separate schema files. Read the [v4](docs/report-contract-v4.md), [v5.0.1](docs/report-contract-v5.0.1.md), [v6](docs/report-contract-v6.md), and [v7.0.1](docs/report-contract-v7.0.1.md) contract documentation.

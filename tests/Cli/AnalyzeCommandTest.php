@@ -4,16 +4,109 @@ declare(strict_types=1);
 
 namespace ExtensionLens\Tests\Cli;
 
+use ExtensionLens\Ai\HttpResponse;
+use ExtensionLens\Ai\OpenAiProviderFactory;
 use ExtensionLens\Application\ApplicationFactory;
 use ExtensionLens\Report\Presentation\MarkdownReportRenderer;
 use ExtensionLens\Tests\Support\MockedAiProviderFactory;
+use ExtensionLens\Tests\Support\QueueHttpTransport;
+use ExtensionLens\Tests\Support\SplitConsoleOutput;
 use Opis\JsonSchema\Resolvers\SchemaResolver;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Tester\ApplicationTester;
 
 final class AnalyzeCommandTest extends TestCase
 {
+    public function testAiDiagnosticsStayOnStderrAndRequestOptionsReachProviderTransport(): void
+    {
+        $previousKey = getenv('OPENAI_API_KEY');
+        putenv('OPENAI_API_KEY=fixture-key-do-not-log');
+        $providerPayload = json_encode([
+            'status' => 'completed',
+            'output' => [['type' => 'message', 'content' => [['type' => 'output_text', 'text' => '{"observations":[],"unknowns":[]}']]]],
+            'usage' => ['input_tokens' => 80, 'output_tokens' => 12, 'total_tokens' => 92],
+        ], JSON_THROW_ON_ERROR);
+        $transport = new QueueHttpTransport(new HttpResponse(200, $providerPayload));
+        $factory = new OpenAiProviderFactory($transport);
+        $application = (new ApplicationFactory($factory))->create();
+        $stdout = fopen('php://temp', 'w+b');
+        $stderr = fopen('php://temp', 'w+b');
+        self::assertIsResource($stdout);
+        self::assertIsResource($stderr);
+
+        try {
+            $exitCode = $application->run(new ArrayInput([
+                'command' => 'analyze',
+                'target' => 'fixtures/shopware/SyntheticIntegration',
+                '--semantic' => 'ai',
+                '--ai-provider' => 'openai',
+                '--ai-model' => 'fixture-model',
+                '--ai-context' => 'facts-only',
+                '--ai-max-request-bytes' => '65536',
+                '--ai-max-output-tokens' => '768',
+                '--ai-timeout-seconds' => '75',
+                '--ai-diagnostics' => true,
+                '--allow-ai-transmission' => true,
+            ]), new SplitConsoleOutput($stdout, $stderr));
+
+            rewind($stdout);
+            rewind($stderr);
+            $reportOutput = stream_get_contents($stdout);
+            $diagnosticOutput = stream_get_contents($stderr);
+            self::assertIsString($reportOutput);
+            self::assertIsString($diagnosticOutput);
+            $report = json_decode($reportOutput, true, flags: JSON_THROW_ON_ERROR);
+            $request = json_decode($transport->calls[0]['body'], true, flags: JSON_THROW_ON_ERROR);
+
+            self::assertSame(0, $exitCode);
+            self::assertSame('6.0.0', $report['schema_version']);
+            self::assertArrayNotHasKey('diagnostics', $report);
+            self::assertSame(1, count($transport->calls));
+            self::assertSame(768, $request['max_output_tokens']);
+            self::assertSame(75, $transport->calls[0]['timeout']);
+            self::assertStringContainsString('model=fixture-model', $diagnosticOutput);
+            self::assertStringContainsString('max_output_tokens=768', $diagnosticOutput);
+            self::assertStringContainsString('timeout_seconds=75', $diagnosticOutput);
+            self::assertStringContainsString('http_status=200', $diagnosticOutput);
+            self::assertStringContainsString('input_tokens=80', $diagnosticOutput);
+            self::assertStringContainsString('output_tokens=12', $diagnosticOutput);
+            self::assertStringContainsString('elapsed_ms=', $diagnosticOutput);
+            self::assertStringNotContainsString('fixture-key-do-not-log', $diagnosticOutput);
+            self::assertStringNotContainsString('fixture-key-do-not-log', $reportOutput);
+            self::assertStringNotContainsString('observations', $diagnosticOutput);
+        } finally {
+            fclose($stdout);
+            fclose($stderr);
+            if (is_string($previousKey)) {
+                putenv('OPENAI_API_KEY=' . $previousKey);
+            } else {
+                putenv('OPENAI_API_KEY');
+            }
+        }
+    }
+
+    public function testInvalidAiTimeoutIsRejectedBeforeProviderFactoryOrTransport(): void
+    {
+        foreach (['0', '181', 'not-an-integer'] as $timeout) {
+            $transport = new QueueHttpTransport(new HttpResponse(200, '{}'));
+            $tester = new ApplicationTester((new ApplicationFactory(new OpenAiProviderFactory($transport)))->create());
+            $exitCode = $tester->run([
+                'command' => 'analyze',
+                'target' => 'fixtures/shopware/SyntheticIntegration',
+                '--semantic' => 'ai',
+                '--ai-provider' => 'openai',
+                '--ai-model' => 'fixture-model',
+                '--ai-timeout-seconds' => $timeout,
+                '--allow-ai-transmission' => true,
+            ]);
+
+            self::assertSame(2, $exitCode);
+            self::assertSame([], $transport->calls);
+        }
+    }
+
     public function testHelpDescribesImplementedLocalSourceAnalysis(): void
     {
         $description = (new ApplicationFactory())->create()->find('analyze')->getDescription();

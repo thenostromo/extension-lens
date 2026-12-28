@@ -23,7 +23,7 @@ final readonly class AiAnalysisService
     }
 
     /** @param array<string, mixed> $v5Report */
-    public function analyze(array $v5Report, ?SourceIndex $sourceIndex, AiContextMode $mode, string $model, ?AiProviderInterface $provider, bool $transmissionAuthorized = false, int $maxRequestBytes = 32768, string $providerName = 'openai', int $maxOutputTokens = 2048): AiAnalysisResult
+    public function analyze(array $v5Report, ?SourceIndex $sourceIndex, AiContextMode $mode, string $model, ?AiProviderInterface $provider, bool $transmissionAuthorized = false, int $maxRequestBytes = 32768, string $providerName = 'openai', int $maxOutputTokens = 2048, int $timeoutSeconds = AiRequest::DEFAULT_TIMEOUT_SECONDS): AiAnalysisResult
     {
         if (!$transmissionAuthorized) {
             throw new InvalidArgumentException('AI transmission requires explicit caller authorization.');
@@ -38,15 +38,16 @@ final readonly class AiAnalysisService
         if ($provider === null) {
             throw new InvalidArgumentException('A configured AI provider is required for analyzed input.');
         }
+        $diagnostics = new AiExecutionDiagnostics();
         try {
-            $response = $provider->interpret(new AiRequest($model, $context, $maxRequestBytes, $maxOutputTokens));
+            $response = $provider->interpret(new AiRequest($model, $context, $maxRequestBytes, $maxOutputTokens, $timeoutSeconds, $diagnostics));
             $response = $this->responseValidator->validate($response, $context);
         } catch (AiProviderException $exception) {
-            return new AiAnalysisResult('FAILED', $provider->name(), $model, $context, null, $exception->failureCode, ['AI interpretation failed; upstream findings were preserved.'], true, $exception->requestAttempted);
+            return new AiAnalysisResult('FAILED', $provider->name(), $model, $context, null, $exception->failureCode, ['AI interpretation failed; upstream findings were preserved.'], true, $exception->requestAttempted, false, $diagnostics);
         } catch (Throwable) {
-            return new AiAnalysisResult('FAILED', $provider->name(), $model, $context, null, 'PROVIDER_ERROR', ['AI interpretation failed; upstream findings were preserved.'], true, true);
+            return new AiAnalysisResult('FAILED', $provider->name(), $model, $context, null, 'PROVIDER_ERROR', ['AI interpretation failed; upstream findings were preserved.'], true, true, false, $diagnostics);
         }
         $status = (($v5Report['analysis']['status'] ?? null) === 'PARTIAL' || $context->isTruncated()) ? 'PARTIAL' : 'COMPLETE';
-        return new AiAnalysisResult($status, $provider->name(), $model, $context, $response, null, [], true, true);
+        return new AiAnalysisResult($status, $provider->name(), $model, $context, $response, null, [], true, true, false, $diagnostics);
     }
 }

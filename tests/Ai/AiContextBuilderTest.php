@@ -8,6 +8,7 @@ use ExtensionLens\Ai\AiAnalysisService;
 use ExtensionLens\Ai\AiContextBuilder;
 use ExtensionLens\Ai\AiContextLimits;
 use ExtensionLens\Ai\AiContextMode;
+use ExtensionLens\Ai\AiDiagnosticsFormatter;
 use ExtensionLens\Ai\AiProviderException;
 use ExtensionLens\Ai\AiProviderInterface;
 use ExtensionLens\Ai\AiRequest;
@@ -194,6 +195,73 @@ final class AiContextBuilderTest extends TestCase
         self::assertSame('REQUEST_LIMIT', $result->errorCode);
         self::assertTrue($result->transmissionAuthorized);
         self::assertFalse($result->providerRequestAttempted);
+    }
+
+    public function testProviderFailureDiagnosticsMatchReportWhenProviderDoesNotPopulateExecutionMetadata(): void
+    {
+        [$source, $report] = $this->fixture();
+        $provider = new class () implements AiProviderInterface {
+            public function name(): string
+            {
+                return 'fixture';
+            }
+
+            public function interpret(AiRequest $request): AiResponse
+            {
+                throw new AiProviderException('MOCKED_FAILURE');
+            }
+        };
+        $result = (new AiAnalysisService())->analyze($report, $source->ast->sourceIndex, AiContextMode::FactsOnly, 'fixture-model', $provider, true);
+        $diagnostics = (new AiDiagnosticsFormatter())->format($result, new AiContextLimits(), AiRequest::DEFAULT_TIMEOUT_SECONDS);
+
+        self::assertTrue($result->providerRequestAttempted);
+        self::assertTrue($result->toArray()['transmission']['attempted']);
+        self::assertStringContainsString('request_attempted=yes', $diagnostics);
+    }
+
+    public function testReportTransmissionFlagIsAuthoritativeWhenProviderDiagnosticStateConflicts(): void
+    {
+        [$source, $report] = $this->fixture();
+        $provider = new class () implements AiProviderInterface {
+            public function name(): string
+            {
+                return 'fixture';
+            }
+
+            public function interpret(AiRequest $request): AiResponse
+            {
+                $request->diagnostics?->recordTransportFailure(true);
+                throw new AiProviderException('LOCAL_REJECTION', false);
+            }
+        };
+        $result = (new AiAnalysisService())->analyze($report, $source->ast->sourceIndex, AiContextMode::FactsOnly, 'fixture-model', $provider, true);
+        $diagnostics = (new AiDiagnosticsFormatter())->format($result, new AiContextLimits(), AiRequest::DEFAULT_TIMEOUT_SECONDS);
+
+        self::assertFalse($result->providerRequestAttempted);
+        self::assertFalse($result->toArray()['transmission']['attempted']);
+        self::assertStringContainsString('request_attempted=no', $diagnostics);
+    }
+
+    public function testSuccessfulProviderWithoutExecutionDiagnosticsMatchesReportAttemptFlag(): void
+    {
+        [$source, $report] = $this->fixture();
+        $provider = new class () implements AiProviderInterface {
+            public function name(): string
+            {
+                return 'fixture';
+            }
+
+            public function interpret(AiRequest $request): AiResponse
+            {
+                return new AiResponse([], []);
+            }
+        };
+        $result = (new AiAnalysisService())->analyze($report, $source->ast->sourceIndex, AiContextMode::FactsOnly, 'fixture-model', $provider, true);
+        $diagnostics = (new AiDiagnosticsFormatter())->format($result, new AiContextLimits(), AiRequest::DEFAULT_TIMEOUT_SECONDS);
+
+        self::assertTrue($result->providerRequestAttempted);
+        self::assertTrue($result->toArray()['transmission']['attempted']);
+        self::assertStringContainsString('request_attempted=yes', $diagnostics);
     }
 
     /** @return array{\ExtensionLens\Analysis\SourceAnalysisResult, array<string, mixed>} */
