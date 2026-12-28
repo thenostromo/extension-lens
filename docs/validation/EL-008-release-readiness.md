@@ -16,12 +16,12 @@
 
 | Check | Result | Evidence / qualification |
 |---|---|---|
-| Clean source checkout | CI pending for this PR | Local source tree has installed development dependencies; CI must verify a fresh checkout. |
+| Clean source checkout | Passed in GitHub Actions | Both PHP matrix jobs checked out the commit and completed the quality pipeline. |
 | Production-only `composer install --no-dev --prefer-dist` | Blocked locally by DNS | A clean archive install attempted to resolve `api.github.com`; the container could not resolve it. |
 | CLI without development dependencies | Not independently completed locally | The clean install above was blocked before dependency installation. |
-| Separate Composer consumer with custom `vendor-dir` | Script present; local run pending network | `tools/test-installed-binary.sh` uses an isolated consumer project and custom vendor location. |
-| Composer-installed binary | Script present; local run pending network | The script invokes Composer's generated bin proxy. |
-| Valid / invalid / empty target exit codes | CLI smoke suite passed | Empty target returned 3; invalid and unauthorized input paths are covered by the smoke script. |
+| Separate Composer consumer with custom `vendor-dir` | Passed in GitHub Actions, PHP 8.4 and 8.5 | `tools/test-installed-binary.sh` installs the package as a runtime dependency in an isolated consumer with `custom_vendor`. |
+| Composer-installed binary | Passed in GitHub Actions, PHP 8.4 and 8.5 | Verified `--version`, `analyze --help`, empty target, and useful v4 JSON, v5.0.1 JSON, v7.0.1 JSON, and semantic+QA Markdown modes. |
+| Valid / invalid / empty target exit codes | Passed in local smoke suite and Actions | Useful synthetic reports returned 0; invalid input paths returned 2; empty target returned 3. |
 | Composer archive completeness | Passed | A generated Composer source archive contains `composer.json`, `composer.lock`, `LICENSE`, `bin/extension-lens`, and `src/`; `.env`, vendor, tests, fixtures, and local caches are excluded by `.gitattributes`. |
 | Local tag-based Composer resolution simulation | Not yet run | Optional if a local VCS simulation is practical; no real repository tag may be created. |
 
@@ -29,9 +29,9 @@ No Composer registry installation is claimed. Packagist availability has not bee
 
 ## Quality status
 
-Local checks completed: PHPUnit passed (189 tests, 7,686 assertions); PHPStan passed; PHP-CS-Fixer passed; `composer validate --strict` passed; PHP syntax checks passed; active schema meta-validation and report validation passed; CLI smoke tests passed; and committed Markdown examples matched fresh output byte-for-byte. The schema check separately reported the known frozen v5.0.0 defect and v7.0.0 transitive dependency on it; active 5.0.1/7.0.1 references resolve locally.
+Local checks completed: PHPUnit passed (189 tests, 7,686 assertions); PHPStan passed; PHP-CS-Fixer passed; `composer validate --strict` passed; PHP syntax checks passed; active schema meta-validation and report validation passed; CLI smoke tests passed; committed Markdown examples matched fresh output byte-for-byte; and Composer archive contents/exclusions passed. The schema check separately reported the known frozen v5.0.0 defect and v7.0.0 transitive dependency on it; active 5.0.1/7.0.1 references resolve locally.
 
-`composer audit --locked` and a production-only clean install were blocked by container DNS failures for `repo.packagist.org` / `api.github.com`. The installed-binary test still needs the PR CI run. Final GitHub Actions status must be attached after the PR is opened and both PHP matrix jobs finish. The successful PR #14 and post-merge runs above are acceptance evidence for the preceding task, not a substitute for EL-008 CI.
+GitHub Actions run 139 passed all checks on PHP 8.4 and 8.5, including `composer audit --locked`, CLI smoke tests, example comparisons, and the installed-binary consumer test. [Run 139](https://github.com/thenostromo/extension-lens/actions/runs/52253632405). Local `composer audit --locked` and direct clean archive production install were blocked by container DNS failures for `repo.packagist.org` / `api.github.com`; Actions verified audit and package installation from a clean CI environment. Contract/schema files 1.0.0–7.0.0 and patch revisions 5.0.1/7.0.1 were not modified; this PR changes no schema or contract path.
 
 ## Publication-only checks
 
