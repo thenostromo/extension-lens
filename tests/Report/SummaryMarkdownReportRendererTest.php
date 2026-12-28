@@ -127,6 +127,34 @@ final class SummaryMarkdownReportRendererTest extends TestCase
         self::assertStringContainsString('additional titles summarized', $summary);
     }
 
+    public function testGroupedQaExplicitlyCountsOmittedScenarioSpecificInstructions(): void
+    {
+        $tester = new ApplicationTester((new ApplicationFactory())->create());
+        self::assertSame(0, $tester->run(['command' => 'analyze', 'target' => 'fixtures/shopware/SyntheticIntegration', '--semantic' => 'static', '--qa' => 'static']));
+        $report = json_decode($tester->getDisplay(), true, flags: JSON_THROW_ON_ERROR);
+        $template = $report['qa']['scenarios'][0];
+        $scenarios = [];
+        for ($index = 1; $index <= 10; ++$index) {
+            $scenario = $template;
+            $scenario['id'] = 'qa-summary-detail-' . $index;
+            $scenario['category'] = 'EL012_TEST_CATEGORY';
+            $scenario['title'] = 'Grouped declaration ' . $index;
+            $scenario['verification_question'] = 'Verify the supported declaration in isolation?';
+            $scenario['steps'] = ['Inspect scenario-specific target ' . $index . ' in isolation.'];
+            $scenarios[] = $scenario;
+        }
+        $report['qa']['scenarios'] = $scenarios;
+        $report['qa']['coverage']['scenario_count'] = count($scenarios);
+        $report['qa']['coverage']['candidate_count'] = count($scenarios);
+        $report['qa']['coverage']['omitted_count'] = 0;
+
+        $summary = (new SummaryMarkdownReportRenderer())->renderReport($report);
+        self::assertStringContainsString('2 additional scenario-specific details omitted', $summary);
+        $presentationCoverage = substr($summary, (int) strpos($summary, 'Presentation coverage'));
+        self::assertStringContainsString('PARTIAL', $presentationCoverage);
+        self::assertStringContainsString('Q010', substr($summary, (int) strpos($summary, '## Evidence appendix')));
+    }
+
     public function testQaAndUnresolvedAppendixEntriesRemainVisibleWithoutFactReferences(): void
     {
         $tester = new ApplicationTester((new ApplicationFactory())->create());
