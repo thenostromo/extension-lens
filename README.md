@@ -48,6 +48,20 @@ To pin the current release explicitly:
 composer require thenostromo/extension-lens:0.2.0
 ~~~
 
+## GitHub Source Checkout
+
+Use a source checkout when contributing or when you prefer to run the repository directly:
+
+~~~sh
+git clone --branch v0.2.0 https://github.com/thenostromo/extension-lens.git
+cd extension-lens
+composer install --no-dev --prefer-dist
+php bin/extension-lens --version
+php bin/extension-lens analyze /path/to/plugin --semantic=static --qa=static --format=markdown --view=summary
+~~~
+
+Contributors can run composer install without --no-dev to install development tools. Packagist remains the recommended installation path for ordinary project use.
+
 ## What ExtensionLens reports
 
 - A bounded index of local PHP, XML, JSON, YAML, JavaScript, TypeScript, and Twig files.
