@@ -7,6 +7,8 @@ demo_file="$root_dir/docs/examples/cli-summary-demo.md"
 actual_output="$(php "$root_dir/bin/extension-lens" analyze "$root_dir/fixtures/shopware/SyntheticIntegration" --semantic=static --qa=static --format=markdown --view=summary)"
 
 inside_output=false
+command_seen=false
+expected_command='$ php bin/extension-lens analyze fixtures/shopware/SyntheticIntegration --semantic=static --qa=static --format=markdown --view=summary'
 while IFS= read -r line; do
     if [[ "$line" == '~~~text' ]]; then
         inside_output=true
@@ -15,7 +17,15 @@ while IFS= read -r line; do
     if [[ "$inside_output" == true && "$line" == '~~~' ]]; then
         break
     fi
-    if [[ "$inside_output" != true || "$line" == '$ '* || -z "$line" ]]; then
+    if [[ "$inside_output" != true || -z "$line" ]]; then
+        continue
+    fi
+    if [[ "$line" == '$ '* ]]; then
+        if [[ "$line" != "$expected_command" ]]; then
+            echo "CLI demo command does not match the checked synthetic invocation." >&2
+            exit 1
+        fi
+        command_seen=true
         continue
     fi
     if ! grep -F -x -q -- "$line" <<<"$actual_output"; then
@@ -23,6 +33,10 @@ while IFS= read -r line; do
         exit 1
     fi
 done < "$demo_file"
+if [[ "$command_seen" != true ]]; then
+    echo "CLI demo command is missing." >&2
+    exit 1
+fi
 
 python3 - "$root_dir" <<'PY'
 from pathlib import Path

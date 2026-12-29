@@ -31,6 +31,8 @@ No repository settings were changed. The owner may consider setting the reposito
 
 ## Documentation checks
 
+The README badge markup uses the standard Packagist, GitHub Actions, PHP requirement, and MIT badge endpoints, with each badge linked to its package, workflow, or license page. The markup and destinations were reviewed, but image rendering could not be independently observed because this environment could not fetch external badge images.
+
 The updated README links to Packagist, the published Release, the active report contracts, existing synthetic reports, and the pinned real-world summary examples. The real-world comparison reuses the measured line counts from the [EL-012 validation](EL-012-functional-summary-validation.md). Those analyses were partial static reviews, not runtime verification.
 
 The CLI demonstration uses only the synthetic integration fixture. It includes actual output lines, F/Q evidence references, and the report's PARTIAL coverage statuses. No target code, target dependencies, private source, or real AI response was used.
