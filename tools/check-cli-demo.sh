@@ -4,7 +4,16 @@ set -euo pipefail
 
 root_dir="$(cd "$(dirname "$0")/.." && pwd)"
 demo_file="$root_dir/docs/examples/cli-summary-demo.md"
-actual_output="$(php "$root_dir/bin/extension-lens" analyze "$root_dir/fixtures/shopware/SyntheticIntegration" --semantic=static --qa=static --format=markdown --view=summary)"
+summary_file="$root_dir/docs/examples/report-summary-synthetic.md"
+temporary_summary="$(mktemp)"
+trap 'rm -f "$temporary_summary"' EXIT
+
+php "$root_dir/bin/extension-lens" analyze "$root_dir/fixtures/shopware/SyntheticIntegration" --semantic=static --qa=static --format=markdown --view=summary > "$temporary_summary"
+if ! cmp -s "$temporary_summary" "$summary_file"; then
+    echo "Committed synthetic Summary Markdown differs from fresh CLI output." >&2
+    exit 1
+fi
+actual_output="$(cat "$temporary_summary")"
 
 inside_output=false
 command_seen=false
@@ -47,6 +56,7 @@ root = Path(sys.argv[1])
 documents = [
     root / "README.md",
     root / "docs/examples/cli-summary-demo.md",
+    root / "docs/examples/report-summary-synthetic.md",
     root / "docs/validation/EL-014-post-release-documentation.md",
 ]
 errors = []
@@ -57,11 +67,46 @@ for document in documents:
             continue
         path = destination.split("#", 1)[0]
         if path and not (document.parent / path).exists():
-            errors.append(f"{document.relative_to(root)}: {destination}")
+            errors.append(f"{document.relative_to(root)}: broken link {destination}")
+
+demo = (root / "docs/examples/cli-summary-demo.md").read_text(encoding="utf-8")
+summary = (root / "docs/examples/report-summary-synthetic.md").read_text(encoding="utf-8")
+if "## Evidence appendix" not in summary:
+    errors.append("Synthetic Summary Markdown has no Evidence appendix.")
+else:
+    appendix = summary.split("## Evidence appendix", 1)[1]
+    code_block = re.search(r"~~~text\n(.*?)\n~~~", demo, re.DOTALL)
+    if code_block is None:
+        errors.append("CLI demonstration output block is missing.")
+    else:
+        aliases = set(re.findall(r"\b([FQ]\d{3})\b", code_block.group(1)))
+        fact_mappings = {
+            match.group(1): {
+                "fact": match.group(2),
+                "evidence": match.group(3),
+                "path": match.group(4),
+                "start_line": match.group(5),
+            }
+            for match in re.finditer(
+                r"\[(F\d{3})\] \x60(fact-[0-9a-f]+)\x60 / \x60(ev-[0-9a-f]+)\x60 — \x60([^\x60]+)\x60:(\d+)(?:–(\d+))?",
+                appendix,
+            )
+        }
+        qa_mappings = {
+            match.group(1): match.group(2)
+            for match in re.finditer(r"\[(Q\d{3})\] QA scenario \x60(qa-[0-9a-f]+)\x60", appendix)
+        }
+        for alias in aliases:
+            if alias.startswith("F"):
+                if alias not in fact_mappings:
+                    errors.append(f"{alias} in the CLI excerpt has no generated fact/evidence/path mapping.")
+            elif alias not in qa_mappings:
+                errors.append(f"{alias} in the CLI excerpt has no generated QA scenario mapping.")
+
 if errors:
     print("\n".join(errors), file=sys.stderr)
     raise SystemExit(1)
-print(f"Checked internal links in {len(documents)} public documents.")
+print(f"Checked internal links in {len(documents)} public documents and resolved all demo F/Q aliases.")
 PY
 
-echo "Synthetic CLI demo matches fresh output."
+echo "Synthetic CLI demo and evidence mappings match fresh output."

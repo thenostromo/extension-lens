@@ -16,4 +16,4 @@ $ php bin/extension-lens analyze fixtures/shopware/SyntheticIntegration --semant
 - **Plugin lifecycle (1 checks):** Lifecycle method: install [Q010] [F018].
 ~~~
 
-The F references resolve to direct facts and evidence in the [complete synthetic QA report](report-v7.0.1-qa-static.json). Q references identify manual recommendations. PARTIAL status is retained even though this fixture's QA scenario output omitted no candidates; upstream static analysis has an unresolved declaration. The findings do not establish effective service wiring or route behavior.
+The complete [reproducible Summary Markdown report](report-summary-synthetic.md) contains the generated Evidence appendix: each F alias maps to its original fact ID, evidence ID, relative path, and line range; each Q alias maps to its original QA scenario ID. The [JSON QA report](report-v7.0.1-qa-static.json) is also available. PARTIAL status is retained even though this fixture's QA scenario output omitted no candidates; upstream static analysis has an unresolved declaration. The findings do not establish effective service wiring or route behavior.

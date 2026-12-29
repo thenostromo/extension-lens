@@ -114,9 +114,10 @@ For all options, run vendor/bin/extension-lens analyze --help. The default Markd
 
 ## CLI Demonstration
 
-The short terminal excerpt below was captured from an actual ExtensionLens 0.2.0 run against the repository's synthetic Shopware fixture. It contains no customer source or runtime claims.
+The linked terminal excerpt was captured from an actual ExtensionLens 0.2.0 run against the repository's synthetic Shopware fixture. It contains no customer source or runtime claims. The full generated Summary Markdown, including its Evidence appendix and F/Q alias mappings, is also available.
 
-[Open the reproducible CLI demonstration and evidence-backed preview](docs/examples/cli-summary-demo.md).
+- [CLI demonstration excerpt](docs/examples/cli-summary-demo.md)
+- [Full reproducible synthetic Summary Markdown](docs/examples/report-summary-synthetic.md)
 
 ## Real-World Examples
 
