@@ -1,212 +1,161 @@
 # ExtensionLens
 
+[![Latest Stable Version](https://img.shields.io/packagist/v/thenostromo/extension-lens?label=stable)](https://packagist.org/packages/thenostromo/extension-lens)
+[![Total Downloads](https://img.shields.io/packagist/dt/thenostromo/extension-lens)](https://packagist.org/packages/thenostromo/extension-lens)
+[![CI Status](https://img.shields.io/github/actions/workflow/status/thenostromo/extension-lens/ci.yml?branch=main&label=CI)](https://github.com/thenostromo/extension-lens/actions/workflows/ci.yml)
+[![PHP Version](https://img.shields.io/packagist/php-v/thenostromo/extension-lens)](https://packagist.org/packages/thenostromo/extension-lens)
+[![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Evidence-backed extension intelligence for Shopware.**
 
-ExtensionLens helps developers and QA teams understand an unfamiliar extension through bounded static source analysis, evidence-backed findings, optional AI interpretation, and actionable manual QA recommendations. The product core is platform-neutral; Shopware 6 is its first platform adapter.
+ExtensionLens is an offline-first CLI that helps Shopware developers, QA engineers, technical leads, and agencies understand unfamiliar extensions. It statically indexes supported source files, extracts declarations with source evidence, groups them into deterministic observations, and recommends areas for manual review. Shopware 6 is the first adapter; the product core is platform-neutral.
 
-```sh
-php bin/extension-lens analyze /path/to/plugin \
-  --semantic=static \
-  --qa=static \
-  --format=markdown \
-  --view=summary
-```
-
-This command runs locally and offline. It needs neither an AI provider nor a running Shopware installation. It does not execute the analyzed extension.
-
-## What ExtensionLens helps with
-
-An extension can contain service wiring, event subscribers, routes, configuration, migrations, data definitions, and lifecycle hooks spread across many files. ExtensionLens collects supported declarations, links findings to source evidence, and points reviewers toward areas to investigate manually.
-
-It is intended for:
-
-- Shopware developers exploring an extension they did not write.
-- Technical leads reviewing integrations and declarations.
-- QA engineers planning focused manual checks.
-- Agencies maintaining unfamiliar client extensions.
-
-## Supported capabilities
-
-- Bounded indexing of local PHP, XML, JSON, YAML, JavaScript, TypeScript, and Twig files.
-- PHP declaration and call extraction with source-linked evidence.
-- Static Shopware plugin metadata, service declarations, subscribers, configuration access, routes, commands, scheduled tasks, migrations, supported DAL declarations, and lifecycle methods.
-- Deterministic semantic grouping and explicit component relationships.
-- Optional provider-assisted AI interpretation after explicit authorization.
-- Evidence-backed manual QA recommendations.
-- JSON reports and readable Markdown presentation.
-
-Static records describe declarations visible in the selected source snapshot. Semantic observations group those records. AI output is provider-generated interpretation. QA items are recommendations for human review. These are separate kinds of information.
-
-## Requirements
-
-- PHP 8.4 or newer.
-- PHP extension `ext-dom`.
-- Composer 2.2 or newer.
-- A local directory containing the extension source.
-
-Shopware, a database, and target extension dependencies are not needed for analysis.
-
-## Installation
-
-### From a source checkout
-
-```sh
-git clone --branch v0.2.0 https://github.com/thenostromo/extension-lens.git
-cd extension-lens
-composer install --no-dev --prefer-dist
-php bin/extension-lens --version
-php bin/extension-lens analyze /path/to/plugin \
-  --semantic=static --qa=static --format=markdown --view=summary
-```
-
-The checkout includes the executable `bin/extension-lens`. This command runs offline and does not need a Shopware installation.
-
-### As a Composer dependency
-
-Install the exact stable version from GitHub using a VCS repository entry in the consuming project's `composer.json`:
-
-```json
-{
-  "repositories": [
-    { "type": "vcs", "url": "https://github.com/thenostromo/extension-lens" }
-  ],
-  "require": {
-    "thenostromo/extension-lens": "0.2.0"
-  }
-}
-```
-
-Then run `composer install` and use the installed binary:
-
-```sh
-vendor/bin/extension-lens --version
-vendor/bin/extension-lens analyze /path/to/plugin \
-  --semantic=static --qa=static --format=markdown --view=summary
-```
-
-Composer exposes the executable under the consuming project's `vendor/bin/` directory, or under the configured custom vendor directory. These instructions use GitHub VCS directly and do not depend on Packagist.
+It addresses a practical gap: service wiring, routes, subscribers, configuration, migrations, data definitions, and lifecycle hooks can be spread across a codebase. ExtensionLens provides a bounded map of supported declarations and points reviewers to their source locations. It complements tools such as PHPStan and Shopware validation; it does not replace them.
 
 ## Quick Start
 
-```sh
-./bin/extension-lens analyze /path/to/plugin \
-  --semantic=static \
-  --qa=static \
-  --format=markdown \
-  --view=summary
-```
+Requirements: PHP 8.4+, the DOM extension, and Composer 2.2+.
 
-This is the recommended starting report: it groups the most relevant evidence-backed declarations and manual QA checks while retaining references to their source facts. Use detailed Markdown or JSON when you need the full supported record inventory.
+1. Install ExtensionLens in your project:
 
-JSON is the default output. Useful alternatives:
+~~~sh
+composer require thenostromo/extension-lens
+~~~
 
-```sh
-# Static report, contract 4.0.0
-./bin/extension-lens analyze /path/to/plugin
+2. Choose a local Shopware extension directory. For example, set PLUGIN_DIR to its path:
+
+~~~sh
+PLUGIN_DIR=/path/to/plugin
+~~~
+
+3. Generate a compact, evidence-backed Markdown report:
+
+~~~sh
+vendor/bin/extension-lens analyze "$PLUGIN_DIR" --semantic=static --qa=static --format=markdown --view=summary > extension-lens-summary.md
+~~~
+
+4. Save the structured JSON report when you need the full supported record inventory:
+
+~~~sh
+vendor/bin/extension-lens analyze "$PLUGIN_DIR" --semantic=static --qa=static --format=json > extension-lens-report.json
+~~~
+
+Open extension-lens-summary.md to review the overview, declared integrations, coverage, evidence references, and proposed manual checks. JSON remains the CLI default. The static workflow works offline and does not require Shopware to be running, an AI provider, or installation of the target extension's dependencies. ExtensionLens does not execute target code.
+
+To pin the current release explicitly:
+
+~~~sh
+composer require thenostromo/extension-lens:0.2.0
+~~~
+
+## What ExtensionLens reports
+
+- A bounded index of local PHP, XML, JSON, YAML, JavaScript, TypeScript, and Twig files.
+- PHP declarations and supported Shopware metadata, services, subscribers, routes, commands, scheduled tasks, configuration accesses, migrations, DAL declarations, and lifecycle methods.
+- Direct source facts linked to relative paths and line ranges.
+- Deterministic semantic observations and explicitly established component relationships.
+- Manual QA recommendations based on validated declarations.
+- Optional AI interpretation only when the user explicitly authorizes transmission.
+
+These record types remain distinct. A direct fact records a source declaration. A deterministic observation groups validated facts. An AI observation is provider-generated interpretation. A QA item is a recommendation, not a completed test.
+
+## Practical Use Cases
+
+### Extension onboarding
+Map the supported declarations in an unfamiliar extension before taking over maintenance. Follow evidence references to the original files and identify areas that need deeper review.
+
+### Technical review
+Review declared Shopware integration points such as services and decorators, event subscriptions, routes, configuration accesses, migrations, and DAL declarations.
+
+### QA planning
+Use evidence-backed recommendations to plan focused manual checks in a disposable or staging installation with synthetic data. Review handlers and side effects before exercising operations.
+
+### Agency maintenance
+Create a repeatable first-pass technical overview of customer extensions without installing their dependencies or running their code.
+
+### AI-assisted understanding
+Optionally ask a supported provider to interpret validated facts and selected sanitized excerpts. Transmission requires explicit authorization. Review the context preview first; redaction is heuristic and cannot guarantee removal of every sensitive value.
+
+## CLI Modes
+
+~~~sh
+# Default static report, contract 4.0.0
+vendor/bin/extension-lens analyze "$PLUGIN_DIR"
 
 # Deterministic semantic report, contract 5.0.1
-./bin/extension-lens analyze /path/to/plugin --semantic=static
+vendor/bin/extension-lens analyze "$PLUGIN_DIR" --semantic=static
 
-# QA wrapper, contract 7.0.1
-./bin/extension-lens analyze /path/to/plugin --qa=static
+# Static semantic and QA report, contract 7.0.1
+vendor/bin/extension-lens analyze "$PLUGIN_DIR" --semantic=static --qa=static
 
-# Compact human-readable summary (recommended; requires Markdown output)
-./bin/extension-lens analyze /path/to/plugin --semantic=static --qa=static --format=markdown --view=summary
+# Detailed Markdown or compact summary
+vendor/bin/extension-lens analyze "$PLUGIN_DIR" --semantic=static --qa=static --format=markdown
+vendor/bin/extension-lens analyze "$PLUGIN_DIR" --semantic=static --qa=static --format=markdown --view=summary
 
-# Source-only analysis with no platform adapter
-./bin/extension-lens analyze /path/to/plugin --platform=none --format=markdown
-```
+# Source-only mode, without the Shopware adapter
+vendor/bin/extension-lens analyze "$PLUGIN_DIR" --platform=none
+~~~
 
-`--view=detail` is the default for Markdown. `--view=summary` groups repeated findings and QA recommendations by their supported verification objective, shows presentation omissions, and retains short references to original facts, evidence, and QA scenarios. It does not change JSON output or report contracts.
+For all options, run vendor/bin/extension-lens analyze --help. The default Markdown view is detail. The summary view groups findings and manual checks while retaining references and accounting for presentation omissions.
 
-Run `./bin/extension-lens analyze --help` for all options. `--platform=auto` is the default; `--platform=shopware` requests the Shopware adapter and `--platform=none` disables platform analysis.
+## CLI Demonstration
 
-CLI exit codes are stable: `0` means useful analysis output was produced; `2` means invalid input; `3` means analysis was not performed or produced no useful result; `4` is reserved for a failure from an explicitly requested AI provider.
+The short terminal excerpt below was captured from an actual ExtensionLens 0.2.0 run against the repository's synthetic Shopware fixture. It contains no customer source or runtime claims.
 
-## Example output
+[Open the reproducible CLI demonstration and evidence-backed preview](docs/examples/cli-summary-demo.md).
 
-The synthetic integration fixture demonstrates plugin metadata, declared routes, subscribers, services, configuration access, migrations, DAL declarations, lifecycle methods, unresolved declarations, and manual QA recommendations:
+## Real-World Examples
 
-- [Complete static QA report (JSON)](docs/examples/report-v7.0.1-qa-static.json)
-- [Readable static QA report (Markdown)](docs/examples/report-v7.0.1-qa-static.md)
-- [Static semantic report (JSON)](docs/examples/report-v5.0.1-semantic.json)
-- [Static semantic report (Markdown)](docs/examples/report-v5.0.1-markdown.md)
-- [Mocked AI interpretation (JSON)](docs/examples/report-v6-ai-mocked.json)
-- [Mocked AI interpretation (Markdown)](docs/examples/report-v6-ai-mocked.md)
-- [Mocked AI plus QA example](docs/examples/report-v7.0.1-qa-ai-mocked.md)
+These examples were generated from pinned source snapshots during the documented static evaluations. Every target report was partial; this is not runtime verification.
 
-The examples are generated from synthetic project material. The AI example is explicitly mocked; it is not a real provider response. In these reports, direct source facts are linked to evidence, deterministic semantic observations group supported facts, mocked AI text is interpretation, and QA records are manual recommendations.
+| Extension | Detailed Markdown | Summary Markdown | Example |
+| --- | ---: | ---: | --- |
+| OpenBlogware 5.5.0 | 1,300 lines | 301 lines | [Summary](docs/examples/report-summary-openblogware-5.5.0.md) |
+| FroshPlatformTemplateMail 4.0.0 | 449 lines | 160 lines | [Summary](docs/examples/report-summary-frosh-platform-template-mail-4.0.0.md) |
+| SwagMigrationAssistant 20.0.0 | 1,532 lines | 274 lines | [Summary](docs/examples/report-summary-swag-migration-assistant-20.0.0.md) |
 
-The compact summaries below were generated from fixed, locally scanned EL-007 extension snapshots. They are static reports, not runtime verification:
+See the [functional summary validation](docs/validation/EL-012-functional-summary-validation.md) for revisions, source scope, counts, limitations, and evaluation methodology. Compact synthetic reports are available as [JSON](docs/examples/report-v7.0.1-qa-static.json) and [detailed Markdown](docs/examples/report-v7.0.1-qa-static.md). Third-party reports are represented by reviewed compact summaries rather than published raw report dumps.
 
-- [OpenBlogware 5.5.0 summary](docs/examples/report-summary-openblogware-5.5.0.md)
-- [FroshPlatformTemplateMail 4.0.0 summary](docs/examples/report-summary-frosh-platform-template-mail-4.0.0.md)
-- [SwagMigrationAssistant 20.0.0 summary](docs/examples/report-summary-swag-migration-assistant-20.0.0.md)
-- [Summary view validation and limitations](docs/validation/EL-012-functional-summary-validation.md)
+## AI Privacy and Authorization
 
-### A short generated excerpt
+AI is optional and is never enabled implicitly. A provider request requires AI mode, a selected provider and model, an explicit allow-transmission flag, and credentials supplied through OPENAI_API_KEY. Credentials must not be put in command arguments, reports, or source control.
 
-The following lines are copied exactly from the [v7.0.1 example report](docs/examples/report-v7.0.1-qa-static.md), generated by the CLI for `fixtures/shopware/SyntheticIntegration`:
+Metadata-only and detailed offline previews are available without credentials or a provider request:
 
-```md
-- Route declaration `fixture.synthetic.item` at `/item` (GET) declared on `Fixture\SyntheticIntegration\Controller::show`. Scope: store-api. [F009]
-- Subscriber `Fixture\SyntheticIntegration\Subscriber\FixtureSubscriber` declares `fixture.synthetic.event` → `onFixtureEvent`. Registration evidence is static and does not establish runtime registration. [F013] [F014] [F015]
-- Handler relationship: `Fixture\SyntheticIntegration\Scheduled\RebuildTask` → `Fixture\SyntheticIntegration\Scheduled\RebuildTaskHandler`::`run`. [F021] [F019]
-```
+~~~sh
+# Metadata-only selection preview
+vendor/bin/extension-lens analyze "$PLUGIN_DIR" --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-preview
 
-The `F...` labels resolve in the linked report's evidence appendix. The excerpt combines direct declarations and a semantic relationship; it does not assert runtime behavior.
+# Detailed sanitized context preview (JSON only; may contain sensitive source material)
+vendor/bin/extension-lens analyze "$PLUGIN_DIR" --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-context=selected-source --ai-preview --ai-preview-context --format=json
+~~~
 
-## AI privacy and authorization
+Detailed previews can include selected source excerpts after heuristic redaction. Treat them as sensitive, inspect them locally, and do not commit or post them publicly. Provider-generated text can also contain sensitive strings. Redaction is not guaranteed. AI interpretations may be incomplete or incorrect and do not prove runtime behavior.
 
-AI interpretation is optional and is never enabled implicitly. A provider request requires `--semantic=ai`, an explicit model, `--allow-ai-transmission`, and credentials in `OPENAI_API_KEY`. Credentials must not be put in command arguments, reports, or source control. Both preview commands below are offline and require no credentials:
+AI request timeouts and safe opt-in diagnostics are supported. The timeout defaults to 30 seconds and accepts 1–180 seconds. Diagnostics go to stderr and can show effective request settings, provider status, available token counts, elapsed time, and safe failure codes; they do not add fields to frozen report contracts. The stream transport fallback applies per-operation timeouts and may exceed the requested wall-clock duration. Larger request limits do not guarantee an exact provider cost or a complete response. ExtensionLens does not retry failed requests automatically.
 
-```sh
-# Metadata-only context selection preview
-./bin/extension-lens analyze /path/to/plugin \
-  --semantic=ai --ai-provider=openai --ai-model=your-model-name --ai-preview
+## Report Contracts
 
-# Inspect the sanitized context payload locally (JSON only)
-./bin/extension-lens analyze /path/to/plugin \
-  --semantic=ai --ai-provider=openai --ai-model=your-model-name \
-  --ai-context=selected-source \
-  --ai-preview --ai-preview-context --format=json
-```
+- 4.0.0: default static platform analysis.
+- 5.0.1: deterministic semantic analysis.
+- 6.0.0: explicitly authorized AI interpretation.
+- 7.0.1: static QA recommendation wrapper.
 
-Detailed context preview is JSON-only and may contain selected source material even after heuristic redaction. Treat its output as sensitive: inspect locally, do not paste it into public issues, and do not commit it. The preview does not authorize or send a request.
+The accepted contracts and schemas are versioned and immutable. Historical revisions remain readable. See the [v4](docs/report-contract-v4.md), [v5.0.1](docs/report-contract-v5.0.1.md), [v6](docs/report-contract-v6.md), and [v7.0.1](docs/report-contract-v7.0.1.md) documentation.
 
-Selected source context is bounded and heuristically redacted. Redaction cannot guarantee removal of every sensitive value. Provider-generated prose can itself quote sensitive content. Review the inspectable context before authorizing transmission of proprietary or customer source. AI interpretations may be incomplete or incorrect and do not establish runtime behavior. See [the AI report contract](docs/report-contract-v6.md) and [security policy](SECURITY.md).
+## Limitations
 
-For a larger explicitly authorized request, the byte, excerpt, output, and timeout limits can be raised within their supported ranges:
-
-```sh
-./bin/extension-lens analyze /path/to/plugin \
-  --semantic=ai --ai-provider=openai --ai-model=your-model-name \
-  --ai-context=selected-source --allow-ai-transmission \
-  --ai-max-request-bytes=262144 --ai-max-excerpts=64 \
-  --ai-max-output-tokens=4096 --ai-timeout-seconds=120 \
-  --ai-diagnostics
-```
-
-`--ai-timeout-seconds` defaults to 30 and accepts 1–180 seconds. `--ai-max-output-tokens` accepts 16–16384. `--ai-diagnostics` is opt-in and writes effective settings, safe HTTP/provider status, available token counts, elapsed time, and safe failure codes to stderr; it does not add fields to JSON reports. With cURL, the timeout bounds the HTTP operation subject to resolver behavior; the stream fallback applies per-operation timeouts and can exceed the requested wall-clock duration. Larger request and output limits do not guarantee an exact monetary cost, prevent provider-side output exhaustion, or ensure a complete interpretation. No automatic retry is performed.
-
-## Report contracts
-
-The CLI defaults to report contract 4.0.0. Opt-in static semantic output uses 5.0.1; AI mode uses 6.0.0; static QA wraps a supported upstream report in 7.0.1. Accepted contracts and schemas are versioned and immutable. Historical revisions remain available for reading; patch revisions use separate schema files. Read the [v4](docs/report-contract-v4.md), [v5.0.1](docs/report-contract-v5.0.1.md), [v6](docs/report-contract-v6.md), and [v7.0.1](docs/report-contract-v7.0.1.md) contract documentation.
-
-## Known limitations
-
-- Analysis covers a bounded, explicitly supported static subset. Dynamic or unsupported declarations remain unresolved or may not be represented.
-- File, byte, fact, unresolved-record, platform, semantic, context, and QA output limits can produce partial reports. Read each report's coverage and limitations.
+- Analysis covers a bounded static subset. Unsupported and dynamic declarations may remain unresolved or may not be represented.
+- File, byte, fact, unresolved-record, platform, semantic, context, and QA limits can produce partial reports. Review coverage and limitations in each report.
 - A declared dependency or compatibility constraint is not a compatibility guarantee.
-- Static declarations do not establish effective container configuration, runtime registration, route accessibility, event dispatch, task execution, or database state.
-- Shopware-specific patterns outside the implemented subset, including broader Administration, Storefront, and Twig behavior, may not be analyzed.
-- ExtensionLens is not a vulnerability scanner, does not replace PHPStan or Shopware validation tools, and does not run runtime tests.
-- It does not reconstruct complete business logic or provide a proven upgrade-risk assessment.
-- AI interpretation can be inaccurate and may incur provider charges when explicitly used.
-- QA output is a set of manual recommendations. A person must review side effects and use an isolated test environment; recommendations are not completed tests.
+- Static declarations do not establish effective container configuration, route accessibility, event dispatch, task execution, database state, or runtime side effects.
+- Shopware patterns outside the implemented subset, including broader Administration, Storefront, and Twig behavior, may not be analyzed. An unlisted area is not proof that the extension has no such behavior.
+- ExtensionLens is not a vulnerability scanner, runtime profiler, automated test runner, or replacement for PHPStan and Shopware validation tools.
+- It does not reconstruct all business logic or provide a proven upgrade-risk assessment.
+- QA recommendations require human review and safe test environments; they are not executed tests.
 
-## Development and contribution
+## Development and Contribution
 
-See [contribution guidance](CONTRIBUTING.md), [architecture](docs/architecture.md), [CLI and report documentation](docs/), [current changelog](CHANGELOG.md), [archived engineering history](docs/development-history/pre-release-changelog.md), and [security policy](SECURITY.md). The project is MIT licensed; see [LICENSE](LICENSE).
+Read [contribution guidance](CONTRIBUTING.md), [architecture](docs/architecture.md), [CLI and report documentation](docs/), [changelog](CHANGELOG.md), [security policy](SECURITY.md), and the [MIT license](LICENSE).
 
-Run the local checks with `composer test`, `composer analyse`, `composer style`, and `composer validate-schema`. The CI workflow also checks Composer metadata and advisories, PHP syntax, CLI binaries, and deterministic examples on PHP 8.4 and 8.5.
+The v0.2.0 [GitHub Release](https://github.com/thenostromo/extension-lens/releases/tag/v0.2.0) is published. The package is available from [Packagist](https://packagist.org/packages/thenostromo/extension-lens).
